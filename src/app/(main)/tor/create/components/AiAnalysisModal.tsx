@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   Sparkles,
@@ -13,17 +13,24 @@ import {
   Send,
   PencilLine,
   ArrowUpRight,
+  Minimize2,
+  Maximize2,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import type { TorAnalysisResult, AiFinding } from "@/lib/ai/tor-analyzer";
 import type { TabId } from "../types";
 
 interface AiAnalysisModalProps {
   isOpen: boolean;
+  isMinimized: boolean;
   analyzing: boolean;
   submitting: boolean;
   error: string | null;
   result: TorAnalysisResult | null;
   onClose: () => void;
+  onMinimize: () => void;
+  onRestore: () => void;
   onRetry: () => void;
   onRevise: (tabId?: TabId) => void;
   onProceedSubmit: () => void;
@@ -38,19 +45,28 @@ const CATEGORY_ORDER: AiFinding["category"][] = [
 
 export default function AiAnalysisModal({
   isOpen,
+  isMinimized,
   analyzing,
   submitting,
   error,
   result,
   onClose,
+  onMinimize,
+  onRestore,
   onRetry,
   onRevise,
   onProceedSubmit,
 }: AiAnalysisModalProps) {
+  // Saat minimized (sticky), user bisa expand/collapse panel ringkas untuk melihat daftar temuan sambil mengedit form
+  const [stickyExpanded, setStickyExpanded] = useState(true);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isMinimized) {
+      document.body.style.overflow = "unset";
+      return;
+    }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submitting) onClose();
+      if (e.key === "Escape" && !submitting) onMinimize();
     };
     document.addEventListener("keydown", handleEsc);
     document.body.style.overflow = "hidden";
@@ -58,15 +74,15 @@ export default function AiAnalysisModal({
       document.removeEventListener("keydown", handleEsc);
       document.body.style.overflow = "unset";
     };
-  }, [isOpen, submitting, onClose]);
+  }, [isOpen, isMinimized, submitting, onMinimize]);
 
   if (!isOpen) return null;
 
   const criticalCount = result?.findings.filter((f) => f.severity === "critical").length || 0;
   const warningCount = result?.findings.filter((f) => f.severity === "warning").length || 0;
   const infoCount = result?.findings.filter((f) => f.severity === "info").length || 0;
+  const totalFindings = result?.findings.length || 0;
 
-  // Group findings by category in consistent order
   const groupedFindings = CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: (result?.findings || []).filter((f) => f.category === cat),
@@ -77,27 +93,208 @@ export default function AiAnalysisModal({
       ? {
           label: "Siap Disubmit",
           badgeClass: "bg-[#42ff6b]/20 text-[#42ff6b] border-[#42ff6b]/40",
+          borderAccent: "border-[#42ff6b]/40",
           icon: <CheckCircle2 className="w-5 h-5 text-[#42ff6b]" />,
         }
       : result?.status === "critical_issues"
       ? {
           label: "Perlu Perbaikan Penting",
           badgeClass: "bg-red-500/20 text-red-300 border-red-500/40",
+          borderAccent: "border-red-500/40",
           icon: <AlertCircle className="w-5 h-5 text-red-400" />,
         }
       : {
           label: "Disarankan Revisi",
           badgeClass: "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
+          borderAccent: "border-yellow-500/40",
           icon: <AlertTriangle className="w-5 h-5 text-yellow-400" />,
         };
 
+  // =========================================================================
+  // MODE MINIMIZED (STICKY FLOATING WIDGET DI POJOK KANAN BAWAH)
+  // =========================================================================
+  if (isMinimized) {
+    return (
+      <div className="fixed bottom-5 right-5 z-40 w-[380px] max-w-[calc(100vw-2rem)] text-white">
+        <div
+          className={`neu-card rounded-2xl border ${
+            error ? "border-red-500/40" : statusConfig.borderAccent
+          } shadow-2xl overflow-hidden flex flex-col`}
+        >
+          {/* Sticky Header Bar */}
+          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-black/30 border-b border-white/10">
+            <button
+              type="button"
+              onClick={() => setStickyExpanded((v) => !v)}
+              className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
+              title={stickyExpanded ? "Lipat daftar temuan" : "Tampilkan daftar temuan"}
+            >
+              <Sparkles className="w-4 h-4 text-[#42ff6b] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white truncate">
+                  Analisa AI {result ? `(${result.score}/100)` : ""}
+                </div>
+                <div className="text-[10px] text-gray-400 flex items-center gap-1.5">
+                  {analyzing ? (
+                    <span>Menganalisa...</span>
+                  ) : error ? (
+                    <span className="text-red-400">Analisa gagal</span>
+                  ) : totalFindings === 0 ? (
+                    <span className="text-[#42ff6b]">Siap disubmit</span>
+                  ) : (
+                    <>
+                      {criticalCount > 0 && (
+                        <span className="text-red-300 font-medium">{criticalCount} Kritis</span>
+                      )}
+                      {warningCount > 0 && (
+                        <span className="text-yellow-300 font-medium">{warningCount} Peringatan</span>
+                      )}
+                      {infoCount > 0 && (
+                        <span className="text-blue-300">{infoCount} Info</span>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setStickyExpanded((v) => !v)}
+                className="p-1.5 rounded-lg neu-btn text-gray-300 hover:text-white cursor-pointer"
+                title={stickyExpanded ? "Perkecil" : "Lihat daftar temuan"}
+              >
+                {stickyExpanded ? (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onRestore}
+                className="p-1.5 rounded-lg neu-btn text-[#42ff6b] hover:text-white cursor-pointer"
+                title="Buka tampilan penuh"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={submitting}
+                className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-red-300 disabled:opacity-40 cursor-pointer"
+                title="Tutup panel analisa"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Sticky Expanded Checklist */}
+          {stickyExpanded && (
+            <>
+              <div className="p-3 overflow-y-auto max-h-[45vh] space-y-2 bg-[#1c1c1c]/95">
+                {analyzing ? (
+                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-300">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#42ff6b]" />
+                    <span>Sedang menganalisa ulang...</span>
+                  </div>
+                ) : error ? (
+                  <p className="text-xs text-red-300 leading-relaxed p-1">{error}</p>
+                ) : result && result.findings.length > 0 ? (
+                  result.findings.map((item, idx) => {
+                    const dotColor =
+                      item.severity === "critical"
+                        ? "bg-red-400"
+                        : item.severity === "warning"
+                        ? "bg-yellow-400"
+                        : "bg-blue-400";
+                    return (
+                      <div
+                        key={`sticky-finding-${idx}`}
+                        className="neu-inset-sm p-2.5 rounded-xl border border-white/5 space-y-1"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${dotColor}`} />
+                            <span className="text-xs font-semibold text-white leading-snug">
+                              {item.title}
+                            </span>
+                          </div>
+                          {item.tabId && (
+                            <button
+                              type="button"
+                              onClick={() => onRevise(item.tabId)}
+                              className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-[#42ff6b]/20 text-[10px] text-[#42ff6b] shrink-0 flex items-center gap-0.5 cursor-pointer"
+                              title={`Lompat ke ${item.tabLabel || item.tabId}`}
+                            >
+                              <span>{item.tabLabel?.replace(/^Tab \d+:\s*/, "") || item.tabId}</span>
+                              <ArrowUpRight className="w-2.5 h-2.5" />
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-gray-300 leading-relaxed pl-4">
+                          {item.detail}
+                        </p>
+                        {item.suggestion && (
+                          <p className="text-[11px] text-[#42ff6b]/85 leading-relaxed pl-4">
+                            <strong>Saran:</strong> {item.suggestion}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="py-4 text-center text-xs text-[#42ff6b]">
+                    Tidak ada temuan. Dokumen siap disubmit!
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky Footer Actions */}
+              <div className="px-3 py-2.5 border-t border-white/10 bg-black/30 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  disabled={analyzing || submitting}
+                  className="neu-btn px-2.5 py-1.5 text-[11px] text-gray-200 hover:text-white flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Analisa Ulang
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onProceedSubmit}
+                  disabled={analyzing || submitting}
+                  className="neu-btn-accent px-3.5 py-1.5 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                >
+                  {submitting ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Send className="w-3 h-3" />
+                  )}
+                  {submitting ? "Mengirim..." : "Langsung Submit"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MODE MODAL PENUH
+  // =========================================================================
   return (
     <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center p-4 text-white">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={() => {
-          if (!submitting) onClose();
+          if (!submitting) onMinimize();
         }}
       />
 
@@ -122,15 +319,30 @@ export default function AiAnalysisModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-white disabled:opacity-40 cursor-pointer"
-            aria-label="Tutup modal"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {!analyzing && (
+              <button
+                type="button"
+                onClick={onMinimize}
+                disabled={submitting}
+                className="p-1.5 rounded-lg neu-btn text-gray-300 hover:text-[#42ff6b] disabled:opacity-40 cursor-pointer"
+                title="Minimize ke panel sticky sambil revisi"
+                aria-label="Minimize modal"
+              >
+                <Minimize2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-white disabled:opacity-40 cursor-pointer"
+              title="Tutup"
+              aria-label="Tutup modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Body */}
@@ -296,7 +508,7 @@ export default function AiAnalysisModal({
                                     onClick={() => onRevise(item.tabId)}
                                     disabled={submitting}
                                     className="neu-btn px-2.5 py-1.5 text-[11px] text-gray-200 hover:text-[#42ff6b] shrink-0 flex items-center gap-1 cursor-pointer"
-                                    title={`Buka ${item.tabLabel || item.tabId} untuk revisi`}
+                                    title={`Buka ${item.tabLabel || item.tabId} dan minimize panel analisa`}
                                   >
                                     <span>{item.tabLabel || item.tabId}</span>
                                     <ArrowUpRight className="w-3 h-3" />

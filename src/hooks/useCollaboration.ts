@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 
@@ -57,7 +57,12 @@ export function useCollaboration(
   const providerRef = useRef<WebsocketProvider | null>(null);
   const [connected, setConnected] = useState(false);
   const [collaborators, setCollaborators] = useState<CollaboratorInfo[]>([]);
-  const userColor = useMemo(() => getSessionColor(), []);
+  const [userColor, setUserColor] = useState<string>(USER_COLORS[0]);
+
+  // Baca/simpan warna sesi hanya di client setelah hidrasi untuk menghindari hydration mismatch
+  useEffect(() => {
+    setUserColor(getSessionColor());
+  }, []);
 
   useEffect(() => {
     if (!torId || !ydoc) return;

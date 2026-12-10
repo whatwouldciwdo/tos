@@ -202,6 +202,7 @@ export default function TorFormLayout({
 
   // Pre-submit AI Analysis Modal state
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiMinimized, setAiMinimized] = useState(false);
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<TorAnalysisResult | null>(null);
@@ -528,6 +529,7 @@ export default function TorFormLayout({
       }
 
       setAiModalOpen(false);
+      setAiMinimized(false);
       alertModal.showAlert("ToR submitted successfully!", "success");
       router.push("/tor");
     } catch (error: any) {
@@ -540,6 +542,7 @@ export default function TorFormLayout({
 
   const runPreSubmitAiAnalysis = async () => {
     setAiModalOpen(true);
+    setAiMinimized(false);
     setAiAnalyzing(true);
     setAiError(null);
     setAiResult(null);
@@ -591,7 +594,7 @@ export default function TorFormLayout({
   };
 
   const handleReviseFromAi = (targetTabId?: TabId) => {
-    setAiModalOpen(false);
+    setAiMinimized(true);
     if (targetTabId) {
       setActiveTab(targetTabId);
       setTabEditingState((prev) => ({ ...prev, [targetTabId]: true }));
@@ -1205,11 +1208,17 @@ export default function TorFormLayout({
       />
       <AiAnalysisModal
         isOpen={aiModalOpen}
+        isMinimized={aiMinimized}
         analyzing={aiAnalyzing}
         submitting={submitting}
         error={aiError}
         result={aiResult}
-        onClose={() => setAiModalOpen(false)}
+        onClose={() => {
+          setAiModalOpen(false);
+          setAiMinimized(false);
+        }}
+        onMinimize={() => setAiMinimized(true)}
+        onRestore={() => setAiMinimized(false)}
         onRetry={runPreSubmitAiAnalysis}
         onRevise={handleReviseFromAi}
         onProceedSubmit={executeActualSubmit}
