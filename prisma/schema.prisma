@@ -356,3 +356,20 @@ model LoginLog {
   @@index([userId])
 }
 
+// 12. AiSettings (Pengaturan AI Pre-Submit Analysis)
+model AiSettings {
+  id                 Int      @id @default(1)
+  isEnabled          Boolean  @default(true)
+  provider           String   @default("gemini") // "gemini" | "openai" | "claude" | "local"
+  model              String   @default("gemini-3.5-flash-lite")
+  apiKey             String?  @db.Text
+  baseUrl            String?  // Untuk LLM Lokal (Ollama/vLLM/LM Studio) atau custom endpoint
+  temperature        Float    @default(0.2)
+  customInstructions String?  @db.Text
+
+  updatedByUserId    Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+

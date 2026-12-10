@@ -17,6 +17,8 @@ import { useAlertModal, useConfirmModal } from "@/hooks/useModal";
 import { useCollaboration } from "@/hooks/useCollaboration";
 import { useFieldSync } from "@/hooks/useFieldSync";
 import CollabPresence from "@/components/CollabPresence";
+import AiAnalysisModal from "./components/AiAnalysisModal";
+import type { TorAnalysisResult } from "@/lib/ai/tor-analyzer";
 
 // Map fields to their corresponding tab IDs for robust comment counting & navigation
 export const TAB_FIELD_MAP: Record<TabId, string[]> = {
@@ -197,6 +199,12 @@ export default function TorFormLayout({
   
   const [isSaving, setIsSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Pre-submit AI Analysis Modal state
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiAnalyzing, setAiAnalyzing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<TorAnalysisResult | null>(null);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isReloading, setIsReloading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -505,43 +513,89 @@ export default function TorFormLayout({
     };
   }, [torId, formData, handleSave]);
 
+  const executeActualSubmit = async () => {
+    setSubmitting(true);
+    try {
+      await handleSave(true);
+
+      const response = await fetch(`/api/tor/${torId}/submit`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to submit");
+      }
+
+      setAiModalOpen(false);
+      alertModal.showAlert("ToR submitted successfully!", "success");
+      router.push("/tor");
+    } catch (error: any) {
+      console.error("Submit error:", error);
+      alertModal.showAlert(error.message || "Failed to submit ToR", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const runPreSubmitAiAnalysis = async () => {
+    setAiModalOpen(true);
+    setAiAnalyzing(true);
+    setAiError(null);
+    setAiResult(null);
+
+    try {
+      await handleSave(true);
+
+      const res = await fetch(`/api/tor/${torId}/analyze`, {
+        method: "POST",
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Gagal menjalankan analisa AI");
+      }
+
+      // Jika fitur AI dinonaktifkan oleh Admin, langsung fallback ke konfirmasi submit biasa
+      if (data.skipped || data.enabled === false) {
+        setAiModalOpen(false);
+        setAiAnalyzing(false);
+        confirmModal.showConfirm(
+          "Submit this ToR for approval? You won't be able to edit it after submission.",
+          executeActualSubmit,
+          "warning"
+        );
+        return;
+      }
+
+      setAiResult(data.analysis);
+    } catch (err: any) {
+      console.error("AI analyze error:", err);
+      setAiError(err.message || "Gagal melakukan analisa AI terhadap dokumen TOR.");
+    } finally {
+      setAiAnalyzing(false);
+    }
+  };
+
   const handleSubmit = async () => {
     // Validation
     if (!formData.title || !formData.background || !formData.objective) {
       alertModal.showAlert(
-        'Please fill in required fields: Title, Background, and Objective',
-        'warning'
+        "Please fill in required fields: Title, Background, and Objective",
+        "warning"
       );
       return;
     }
-    
-    confirmModal.showConfirm(
-      'Submit this ToR for approval? You won\'t be able to edit it after submission.',
-      async () => {
-        setSubmitting(true);
-        try {
-          await handleSave();
 
-          const response = await fetch(`/api/tor/${torId}/submit`, {
-            method: "POST",
-          });
+    await runPreSubmitAiAnalysis();
+  };
 
-          if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || "Failed to submit");
-          }
-
-          alertModal.showAlert("ToR submitted successfully!", 'success');
-          router.push("/tor");
-        } catch (error: any) {
-          console.error("Submit error:", error);
-          alertModal.showAlert(error.message || "Failed to submit ToR", 'error');
-        } finally {
-          setSubmitting(false);
-        }
-      },
-      'warning'
-    );
+  const handleReviseFromAi = (targetTabId?: TabId) => {
+    setAiModalOpen(false);
+    if (targetTabId) {
+      setActiveTab(targetTabId);
+      setTabEditingState((prev) => ({ ...prev, [targetTabId]: true }));
+    }
   };
 
   const tabs = [
@@ -1148,6 +1202,17 @@ export default function TorFormLayout({
         onConfirm={confirmModal.confirmCallback || (() => {})}
         message={confirmModal.confirmMessage}
         type={confirmModal.confirmType}
+      />
+      <AiAnalysisModal
+        isOpen={aiModalOpen}
+        analyzing={aiAnalyzing}
+        submitting={submitting}
+        error={aiError}
+        result={aiResult}
+        onClose={() => setAiModalOpen(false)}
+        onRetry={runPreSubmitAiAnalysis}
+        onRevise={handleReviseFromAi}
+        onProceedSubmit={executeActualSubmit}
       />
     </div>
   );

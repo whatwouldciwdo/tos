@@ -1,7 +1,7 @@
 // src/app/(main)/admin/page.tsx
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { Shield, UserPlus } from "lucide-react";
+import { Shield, UserPlus, Sparkles } from "lucide-react";
 import AdminTorCompletionSection, {
   AdminTorItem,
   AdminTorStats,
@@ -159,8 +159,15 @@ export default async function AdminPage() {
           <div className="flex flex-col items-start md:items-end gap-3">
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <Link
-                href="/admin/logs"
+                href="/admin/ai-settings"
                 className="neu-btn px-3.5 py-2 text-xs text-[#42ff6b] font-semibold flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Pengaturan AI
+              </Link>
+              <Link
+                href="/admin/logs"
+                className="neu-btn px-3.5 py-2 text-xs text-gray-200 hover:text-[#42ff6b] font-medium flex items-center gap-1.5"
               >
                 <Shield className="w-3.5 h-3.5" />
                 Audit Log Login
