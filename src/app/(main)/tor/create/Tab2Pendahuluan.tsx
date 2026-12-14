@@ -11,12 +11,11 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   
-  // Modal hooks
   const alertModal = useAlertModal();
   const confirmModal = useConfirmModal();
 
   const handleInputChange = (field: string, value: any) => {
-    if (!isEditing) return; // Prevent changes when not editing
+    if (!isEditing) return;
     onChange({ [field]: value });
   };
 
@@ -27,7 +26,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
     setUploadError(null);
     setUploading(true);
 
-    // Validate file type
     const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
       setUploadError("Format file tidak valid. Hanya gambar yang diperbolehkan.");
@@ -36,8 +34,7 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
       return;
     }
 
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
       setUploadError("Ukuran file melebihi 5MB");
       setUploading(false);
@@ -72,7 +69,7 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
       console.log("   - Size:", data.size);
       console.log("   - Type:", data.type);
       
-      // Update form data dengan path image (WITHOUT leading slash)
+      // Stored without leading slash; image preview prepends '/'
       handleInputChange("coverImage", data.url);
       
       alertModal.showAlert("Gambar berhasil diupload!", "success");
@@ -120,14 +117,12 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         </div>
       </FieldWithComment>
       
-      {/* Cover Image */}
       <FieldWithComment fieldKey="coverImage" fieldLabel="Cover Image (Opsional)">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Cover Image (Opsional)
           </label>
           <div className="space-y-3">
-            {/* Upload Input */}
             <div className="flex items-center gap-3">
               <input
                 type="file"
@@ -147,14 +142,12 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
               )}
             </div>
 
-            {/* Upload Error */}
             {uploadError && (
               <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
                 ⚠️ {uploadError}
               </div>
             )}
             
-            {/* Image Preview */}
             {formData.coverImage && (
               <div className="space-y-2">
                 <div className="relative inline-block">
@@ -166,7 +159,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
                       onLoad={() => console.log("✅ Image preview loaded successfully")}
                       onError={(e) => {
                         console.error("❌ Failed to load image preview:", formData.coverImage);
-                        // Fallback to placeholder
                         e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='112'%3E%3Crect fill='%23f0f0f0' width='160' height='112'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='12'%3EImage Error%3C/text%3E%3C/svg%3E";
                       }}
                     />
@@ -182,7 +174,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
                   </button>
                 </div>
                 
-                {/* Path Info */}
                 <div className="text-xs space-y-1">
                   <div className="flex items-center gap-2 text-gray-600">
                     <span className="font-medium">Path:</span>
@@ -197,7 +188,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
             )}
           </div>
           
-          {/* Help Text */}
           <div className="mt-2 space-y-1">
             <p className="text-xs text-gray-500">
               Format: JPG, PNG, GIF, WebP | Max: 5MB
@@ -209,7 +199,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         </div>
       </FieldWithComment>
 
-      {/* Pendahuluan */}
       <FieldWithComment fieldKey="introduction" fieldLabel="Pendahuluan">
         <TiptapEditor
           label="Pendahuluan"
@@ -224,7 +213,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Latar Belakang */}
       <FieldWithComment fieldKey="background" fieldLabel="Latar Belakang">
         <TiptapEditor
           label="Latar Belakang"
@@ -240,7 +228,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Tujuan */}
       <FieldWithComment fieldKey="objective" fieldLabel="Tujuan">
         <TiptapEditor
           label="Tujuan"
@@ -256,7 +243,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Ruang Lingkup */}
       <FieldWithComment fieldKey="scope" fieldLabel="Ruang Lingkup Pekerjaan">
         <TiptapEditor
           label="Ruang Lingkup Pekerjaan"
@@ -272,7 +258,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Garansi */}
       <FieldWithComment fieldKey="warranty" fieldLabel="Garansi">
         <TiptapEditor
           label="Garansi"
@@ -287,7 +272,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Kriteria yang Diterima */}
       <FieldWithComment fieldKey="acceptanceCriteria" fieldLabel="Kriteria yang Diterima">
         <TiptapEditor
           label="Kriteria yang Diterima"
@@ -302,7 +286,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         />
       </FieldWithComment>
 
-      {/* Deskripsi Tambahan */}
       <FieldWithComment fieldKey="description" fieldLabel="Deskripsi Tambahan (Opsional)">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -319,7 +302,6 @@ export default function Tab2Pendahuluan({ formData, onChange, isEditing = false,
         </div>
       </FieldWithComment>
       
-      {/* Modals */}
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={alertModal.close}

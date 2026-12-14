@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function verifyOutageWorkflow() {
   console.log('🔍 Verifying Bidang Outage Workflow...\n');
 
-  // Get Bidang Outage
   const outage = await prisma.bidang.findUnique({
     where: { code: 'OUTAGE' },
     include: {
@@ -42,7 +41,6 @@ async function verifyOutageWorkflow() {
   console.log(`   Code: ${outage.code}`);
   console.log(`   Name: ${outage.name}\n`);
 
-  // Show creator positions
   console.log('📝 Creator Positions:');
   const creators = outage.positions.filter(p => 
     p.positionRoles.some(pr => pr.role.name === 'CREATOR')
@@ -56,7 +54,6 @@ async function verifyOutageWorkflow() {
 
   console.log('');
 
-  // Show workflow
   const workflow = outage.workflows?.[0];
   if (workflow) {
     console.log('🔄 Workflow Steps:');

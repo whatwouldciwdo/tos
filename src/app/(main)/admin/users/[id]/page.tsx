@@ -1,4 +1,3 @@
-// src/app/(main)/admin/users/[id]/page.tsx
 import { prisma } from "@/lib/prisma";
 import UserForm, { type PositionOption } from "../UserForm";
 

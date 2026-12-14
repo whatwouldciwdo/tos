@@ -70,7 +70,6 @@ export async function POST(req: NextRequest) {
       return errorResponse("Username dan password wajib diisi", 400, "MISSING_FIELDS");
     }
 
-    // Use retry logic for database query
     const user = await withRetry(async () => {
       return await prisma.user.findUnique({
         where: { username },
@@ -125,7 +124,6 @@ export async function POST(req: NextRequest) {
       return errorResponse("Username atau password tidak valid", 401, "INVALID_CREDENTIALS");
     }
 
-    // Record login audit log for success
     await recordLoginAudit({
       userId: user.id,
       username: user.username || username,
@@ -140,7 +138,7 @@ export async function POST(req: NextRequest) {
       (pr) => pr.role?.name?.toUpperCase() === "SUPER_ADMIN" || pr.role?.name?.toUpperCase() === "ADMIN"
     );
 
-    // Buat token (keep email for notifications)
+    // Include email in token payload for notifications.
     const token = jwt.sign(
       {
         sub: user.id,
@@ -151,25 +149,23 @@ export async function POST(req: NextRequest) {
         isSuperAdmin: Boolean(user.isSuperAdmin || hasSuperAdminRole),
       },
       JWT_SECRET,
-      { expiresIn: "1d" } // 1 hari
+      { expiresIn: "1d" }
     );
 
     const res = NextResponse.json({ message: "Login berhasil" });
 
     const isHttps = process.env.NEXT_PUBLIC_APP_URL ? process.env.NEXT_PUBLIC_APP_URL.startsWith("https://") : false;
 
-    // set cookie httpOnly
     res.cookies.set("auth-token", token, {
       httpOnly: true,
       secure: isHttps,
-      maxAge: 60 * 60 * 24, // 1 hari
+      maxAge: 60 * 60 * 24,
       sameSite: "lax",
       path: "/",
     });
 
     return res;
   } catch (err: any) {
-    // Check if it's a Prisma error
     if (err.code && err.code.startsWith('P')) {
       return handlePrismaError(err);
     }

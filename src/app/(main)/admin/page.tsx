@@ -1,4 +1,3 @@
-// src/app/(main)/admin/page.tsx
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Shield, UserPlus, Sparkles } from "lucide-react";
@@ -76,7 +75,6 @@ export default async function AdminPage() {
     }),
   ]);
 
-  // Compute TOR Items & Duration
   const torItems: AdminTorItem[] = tors.map((tor) => {
     const submitEvent = tor.history.find((h) => h.action === "SUBMIT");
     const startTimeDate = submitEvent
@@ -123,7 +121,6 @@ export default async function AdminPage() {
     };
   });
 
-  // Calculate Aggregated Stats
   const completedDurations = torItems
     .filter((t) => t.isCompleted && t.durationMs !== null)
     .map((t) => t.durationMs!);
@@ -147,7 +144,6 @@ export default async function AdminPage() {
   return (
     <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
       <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
         <header className="neu-card p-6 md:p-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-3xl font-semibold">Super Admin Panel</h1>
@@ -201,10 +197,8 @@ export default async function AdminPage() {
           </div>
         </header>
 
-        {/* Waktu TOR Selesai Sesuai Judul */}
         <AdminTorCompletionSection stats={stats} tors={torItems} />
 
-        {/* User Management Section */}
         <section className="neu-card p-5 md:p-7">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-lg font-semibold">Daftar Akun Pengguna</h2>

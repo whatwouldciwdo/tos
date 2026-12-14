@@ -5,16 +5,12 @@ import { rateLimiter, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-/**
- * Get client identifier for rate limiting
- * Uses userId for authenticated requests, IP for public endpoints
- */
 function getClientId(req: NextRequest, userId?: number): string {
   if (userId) {
     return `user:${userId}`;
   }
   
-  // Get IP from headers (NextRequest doesn't have .ip property directly)
+  // NextRequest lacks .ip directly; read from proxy headers.
   const forwarded = req.headers.get('x-forwarded-for');
   const realIp = req.headers.get('x-real-ip');
   const ip = forwarded ? forwarded.split(',')[0].trim() : realIp || 'unknown';
@@ -29,7 +25,7 @@ export function middleware(req: NextRequest) {
   let isSuperAdmin = false;
   let userId: number | undefined;
 
-  // Decode JWT payload using Web API atob (Edge runtime compatible)
+  // Use Web API atob for Edge runtime compatibility.
   if (token) {
     try {
       const parts = token.split(".");
@@ -45,12 +41,10 @@ export function middleware(req: NextRequest) {
         userId = payload.sub;
       }
     } catch {
-      // Fallback: actual verification is performed in Server Components (auth.ts) and API Routes
+      // Actual signature verification runs in Server Components and API routes.
     }
   }
 
-  // === RATE LIMITING ===
-  // Apply rate limiting to API routes
   if (pathname.startsWith('/api/')) {
     // Skip rate limiting for debugging
     if (true) {
@@ -61,7 +55,6 @@ export function middleware(req: NextRequest) {
     let rateLimitConfig = RATE_LIMIT_CONFIGS.general;
     let clientId = getClientId(req, userId);
 
-    // Special rate limits for specific endpoints
     if (pathname === '/api/login') {
       rateLimitConfig = RATE_LIMIT_CONFIGS.login;
       clientId = getClientId(req); // Use IP for login attempts
@@ -71,7 +64,6 @@ export function middleware(req: NextRequest) {
       rateLimitConfig = RATE_LIMIT_CONFIGS.updateTor;
     }
 
-    // Check rate limit
     const rateLimitResult = rateLimiter.check(clientId, rateLimitConfig);
 
     if (!rateLimitResult.allowed) {
@@ -94,13 +86,12 @@ export function middleware(req: NextRequest) {
       return response;
     }
 
-    // Add rate limit headers to successful response and return immediately for API routes
     const response = NextResponse.next();
     response.headers.set('X-RateLimit-Limit', rateLimitConfig.maxRequests.toString());
     response.headers.set('X-RateLimit-Remaining', rateLimitResult.remaining.toString());
     response.headers.set('X-RateLimit-Reset', Math.ceil(rateLimitResult.resetAt / 1000).toString());
     
-    return response; // Return here for API routes
+    return response;
   }
 
   const protectedPaths = ["/dashboard", "/admin", "/tor"];
@@ -109,13 +100,11 @@ export function middleware(req: NextRequest) {
     pathname === p || pathname.startsWith(p + "/")
   );
 
-  // Belum login tapi akses protected → ke /login
   if (isProtected && !isAuthenticated) {
     const loginUrl = new URL("/login?debug=not_auth&token=" + (token ? "present" : "missing"), req.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  // Sudah login tapi akses /login → lempar ke /dashboard
   if (pathname === "/login" && isAuthenticated) {
     const dashUrl = new URL("/dashboard", req.url);
     return NextResponse.redirect(dashUrl);

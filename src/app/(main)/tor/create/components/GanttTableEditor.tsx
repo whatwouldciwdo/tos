@@ -10,7 +10,6 @@ interface GanttTableEditorProps {
   isEditing?: boolean;
 }
 
-// Initialize default table with 2 years
 function createDefaultTable(): WorkStagesTable {
   const currentYear = new Date().getFullYear();
   const year1: WorkStageYear = {
@@ -115,7 +114,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
       return y;
     });
     
-    // Also update rows to remove schedule data for the deleted month
     const updatedRows = table.rows.map((r) => {
       const yearSchedule = r.schedule[yearId];
       if (!yearSchedule) return r;
@@ -126,7 +124,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
         if (idx < monthIndex) {
           newYearSchedule[idx] = val;
         } else if (idx > monthIndex) {
-          // Shift indices down
           newYearSchedule[idx - 1] = val;
         }
       });
@@ -142,10 +139,8 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
 
   return (
     <div className="space-y-4">
-      {/* Table Container */}
       <div className="overflow-x-auto border border-gray-300 rounded-lg">
         <table className="min-w-full border-collapse">
-          {/* Header Row 1: Year Labels */}
           <thead>
             <tr className="bg-cyan-400">
               <th
@@ -196,7 +191,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
               ))}
             </tr>
 
-            {/* Header Row 2: Month Labels */}
             <tr className="bg-cyan-400">
               {table.years.map((year) =>
                 year.months.map((month, idx) => (
@@ -231,16 +225,13 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
             </tr>
           </thead>
 
-          {/* Body: Data Rows */}
           <tbody>
             {table.rows.map((row) => (
               <tr key={row.id} className="hover:bg-gray-50">
-                {/* Row Number */}
                 <td className="border border-gray-400 px-2 py-2 text-center text-sm !text-black" style={{ color: 'black' }}>
                   {row.no}
                 </td>
 
-                {/* Description */}
                 <td className="border border-gray-400 px-2 py-2 text-sm !text-black" style={{ color: 'black' }}>
                   <div className="flex items-center gap-2">
                     {isEditing ? (
@@ -268,7 +259,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
                   </div>
                 </td>
 
-                {/* Schedule Cells */}
                 {table.years.map((year) =>
                   year.months.map((_, monthIdx) => {
                     const isActive = row.schedule[year.id]?.[monthIdx] || false;
@@ -287,7 +277,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
               </tr>
             ))}
 
-            {/* Empty State */}
             {table.rows.length === 0 && (
               <tr>
                 <td
@@ -302,7 +291,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
         </table>
       </div>
 
-      {/* Add Row Button */}
       {isEditing && (
         <button
           type="button"
@@ -314,7 +302,6 @@ export default function GanttTableEditor({ data, onChange, isEditing = false }: 
         </button>
       )}
 
-      {/* Instructions */}
       {isEditing && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800">
           <p className="font-semibold mb-1">Cara Menggunakan:</p>

@@ -12,7 +12,6 @@ export interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children, size = "md" }: ModalProps) {
-  // Close on Escape key
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -39,18 +38,15 @@ export function Modal({ isOpen, onClose, title, children, size = "md" }: ModalPr
 
   return (
     <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center p-4 text-white">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Modal */}
       <div
         className={`relative neu-card ${sizeClasses[size]} w-full max-h-[90vh] overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         {title && (
           <div className="flex items-center justify-between p-6 border-b border-white/10">
             <h2 className="text-xl font-semibold text-white">{title}</h2>
@@ -63,7 +59,6 @@ export function Modal({ isOpen, onClose, title, children, size = "md" }: ModalPr
           </div>
         )}
 
-        {/* Content */}
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-160px)]">
           {children}
         </div>
@@ -208,7 +203,6 @@ export function PromptModal({
 }: PromptModalProps) {
   const [value, setValue] = React.useState(defaultValue);
 
-  // Reset value when modal opens
   useEffect(() => {
     if (isOpen) {
       setValue(defaultValue);
@@ -260,5 +254,4 @@ export function PromptModal({
   );
 }
 
-// Add missing React import at the top
 import React from "react";

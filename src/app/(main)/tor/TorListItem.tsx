@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Send, User, Calendar, TrendingUp, DollarSign, Trash2 } from "lucide-react";
+import {
+  Send,
+  User,
+  Calendar,
+  TrendingUp,
+  DollarSign,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpRight,
+} from "lucide-react";
 import ApprovalProgressBar from "./components/ApprovalProgressBar";
 import TorStatusBadge from "./components/TorStatusBadge";
 import { AlertModal, ConfirmModal } from "@/components/Modal";
@@ -16,13 +26,22 @@ type TorListItemProps = {
   workflowSteps?: any[];
 };
 
-export default function TorListItem({ tor, isCreator, view, workflowSteps = [] }: TorListItemProps) {
+export default function TorListItem({
+  tor,
+  isCreator,
+  view,
+  workflowSteps = [],
+}: TorListItemProps) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-  
-  // Modal hooks
+  const [expanded, setExpanded] = useState(false);
+
   const alertModal = useAlertModal();
   const confirmModal = useConfirmModal();
+
+  const hasFlow = tor.statusStage !== "DRAFT" && workflowSteps.length > 0;
+  const canDraftActions =
+    (view === "mine" || view === "drafts") && isCreator && tor.statusStage === "DRAFT";
 
   const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -85,103 +104,136 @@ export default function TorListItem({ tor, isCreator, view, workflowSteps = [] }
   };
 
   return (
-    <Link
-      href={`/tor/${tor.id}`}
-      className="block neu-card-interactive overflow-hidden group"
+    <div
+      onClick={() => setExpanded((prev) => !prev)}
+      className="neu-card-interactive overflow-hidden group cursor-pointer transition-all"
     >
-      <div className="p-6">
-        {/* Header */}
-        <div className="flex justify-between items-start mb-3">
-          <div className="flex-1">
-            <div className="flex items-start gap-3">
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-white group-hover:text-[#42ff6b] transition-colors line-clamp-1">
-                  {tor.title || "Tanpa Judul"}
-                </h3>
-                <p className="text-sm text-gray-400 mt-1 line-clamp-2">
-                  {tor.description || "No description"}
-                </p>
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <Link
+              href={`/tor/${tor.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-base sm:text-lg font-semibold text-white hover:text-[#42ff6b] transition-colors line-clamp-1 inline-block max-w-full"
+            >
+              {tor.title || "Tanpa Judul"}
+            </Link>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-300 mt-2">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
+                <TrendingUp size={12} className="text-[#42ff6b]" />
+                <span>{tor.bidang?.name || "-"}</span>
               </div>
+
+              {view === "approve" && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
+                  <User size={12} className="text-[#42ff6b]" />
+                  <span>{tor.creator?.name || "-"}</span>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
+                <Calendar size={12} className="text-[#42ff6b]" />
+                <span>
+                  {new Date(tor.creationDate || tor.createdAt).toLocaleDateString("id-ID")}
+                </span>
+              </div>
+
+              {tor.budgetAmount && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm font-semibold text-[#42ff6b]">
+                  <DollarSign size={12} />
+                  <span>
+                    {new Intl.NumberFormat("id-ID", {
+                      style: "currency",
+                      currency: tor.budgetCurrency || "IDR",
+                      minimumFractionDigits: 0,
+                    }).format(tor.budgetAmount)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Status Badge */}
-          <TorStatusBadge 
-            status={tor.statusStage} 
-            isFinalApproved={tor.isFinalApproved}
-            className="ml-3 flex-shrink-0"
-          />
-        </div>
-
-        {/* Metadata */}
-        <div className="flex flex-wrap gap-2.5 text-xs text-gray-300 mb-4">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 neu-inset-sm">
-            <TrendingUp size={13} className="text-[#42ff6b]" />
-            <span>{tor.bidang?.name || "-"}</span>
-          </div>
-          
-          {view === "approve" && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 neu-inset-sm">
-              <User size={13} className="text-[#42ff6b]" />
-              <span>{tor.creator?.name || "-"}</span>
-            </div>
-          )}
-          
-          <div className="flex items-center gap-1.5 px-3 py-1.5 neu-inset-sm">
-            <Calendar size={13} className="text-[#42ff6b]" />
-            <span>{new Date(tor.creationDate || tor.createdAt).toLocaleDateString("id-ID")}</span>
-          </div>
-
-          {tor.budgetAmount && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 neu-inset-sm font-semibold text-[#42ff6b]">
-              <DollarSign size={13} />
-              <span>
-                {new Intl.NumberFormat("id-ID", {
-                  style: "currency",
-                  currency: tor.budgetCurrency || "IDR",
-                  minimumFractionDigits: 0,
-                }).format(tor.budgetAmount)}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Progress Bar - only show if not DRAFT */}
-        {tor.statusStage !== "DRAFT" && workflowSteps.length > 0 && (
-          <div className="mt-4 p-4 neu-inset">
-            <ApprovalProgressBar
-              workflowSteps={workflowSteps}
-              currentStepNumber={tor.currentStepNumber || 0}
-              isFinalApproved={tor.isFinalApproved || false}
-              variant="compact"
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <TorStatusBadge
+              status={tor.statusStage}
+              isFinalApproved={tor.isFinalApproved}
             />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExpanded((prev) => !prev);
+              }}
+              aria-expanded={expanded}
+              aria-label={expanded ? "Tutup detail flow" : "Lihat detail flow"}
+              className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-[#42ff6b] transition-colors cursor-pointer"
+              title={expanded ? "Minimize" : "Lihat Flow Approval"}
+            >
+              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
           </div>
-        )}
+        </div>
 
-        {/* Action Buttons */}
-        {(view === "mine" || view === "drafts") && isCreator && tor.statusStage === "DRAFT" && (
-          <div className="mt-4 pt-4 border-t border-white/5 flex gap-3">
-            <button
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="flex-1 sm:flex-initial px-4 py-2 neu-btn-accent text-sm font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <Send size={16} />
-              {submitting ? "Submitting..." : "Submit for Approval"}
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={submitting}
-              className="px-4 py-2 neu-btn text-red-400 hover:text-red-300 text-sm font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              title="Delete ToR"
-            >
-              <Trash2 size={16} />
-            </button>
+        {expanded && (
+          <div className="mt-4 pt-4 border-t border-white/5 space-y-4">
+            {tor.description && (
+              <p className="text-sm text-gray-400 line-clamp-2">{tor.description}</p>
+            )}
+
+            {hasFlow && (
+              <div
+                className="p-4 neu-inset"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <ApprovalProgressBar
+                  workflowSteps={workflowSteps}
+                  currentStepNumber={tor.currentStepNumber || 0}
+                  isFinalApproved={tor.isFinalApproved || false}
+                  variant="compact"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                {canDraftActions && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      disabled={submitting}
+                      className="px-4 py-2 neu-btn-accent text-xs font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Send size={14} />
+                      {submitting ? "Submitting..." : "Submit for Approval"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={submitting}
+                      className="px-3 py-2 neu-btn text-red-400 hover:text-red-300 text-xs font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                      title="Delete ToR"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <Link
+                href={`/tor/${tor.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="neu-btn px-4 py-2 text-xs font-semibold text-[#42ff6b] hover:text-white flex items-center gap-1.5"
+              >
+                <span>Buka Detail TOR</span>
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
           </div>
         )}
       </div>
-      
-      {/* Modals */}
+
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={alertModal.close}
@@ -195,6 +247,6 @@ export default function TorListItem({ tor, isCreator, view, workflowSteps = [] }
         message={confirmModal.confirmMessage}
         type={confirmModal.confirmType}
       />
-    </Link>
+    </div>
   );
 }

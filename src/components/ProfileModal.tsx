@@ -36,13 +36,11 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
     setError("");
     setSuccess("");
 
-    // Validate email
     if (!email) {
       setError("Email is required");
       return;
     }
 
-    // If changing password, validate password fields
     if (isChangingPassword) {
       if (!currentPassword) {
         setError("Current password is required");
@@ -61,12 +59,10 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
         return;
       }
 
-      // Show confirmation dialog
       setShowConfirmDialog(true);
       return;
     }
 
-    // If only updating email
     await performUpdate();
   };
 
@@ -89,7 +85,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
       setIsChangingPassword(false);
       setShowConfirmDialog(false);
       
-      // Close modal after 1.5 seconds
       setTimeout(() => {
         onClose();
       }, 1500);
@@ -103,10 +98,8 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
 
   return (
     <>
-      {/* Main Modal */}
       <div className="neu-modal fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] text-white">
         <div className="neu-card w-full max-w-md mx-4">
-          {/* Header */}
           <div className="flex justify-between items-center p-6 border-b border-white/10">
             <h2 className="text-xl font-semibold text-white">Profile Settings</h2>
             <button
@@ -117,9 +110,7 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
             </button>
           </div>
 
-          {/* Content */}
           <div className="p-6 space-y-4">
-            {/* Error/Success Messages */}
             {error && (
               <div className="neu-inset-sm border border-red-500/40 text-red-300 px-4 py-2 text-sm">
                 {error}
@@ -131,7 +122,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
               </div>
             )}
 
-            {/* Read-only Fields */}
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">
                 Name
@@ -184,7 +174,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
               />
             </div>
 
-            {/* Editable Email */}
             <div>
               <label className="block text-xs font-medium text-gray-300 mb-1.5">
                 Email *
@@ -198,7 +187,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
               />
             </div>
 
-            {/* Password Change Section */}
             <div className="pt-4 border-t border-white/10">
               <div className="flex items-center justify-between mb-4">
                 <label className="text-sm font-medium text-gray-300">
@@ -220,7 +208,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
 
               {isChangingPassword && (
                 <div className="space-y-3">
-                  {/* Current Password */}
                   <div>
                     <label className="block text-xs font-medium text-gray-300 mb-1.5">
                       Current Password *
@@ -243,7 +230,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
                     </div>
                   </div>
 
-                  {/* New Password */}
                   <div>
                     <label className="block text-xs font-medium text-gray-300 mb-1.5">
                       New Password *
@@ -266,7 +252,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
                     </div>
                   </div>
 
-                  {/* Confirm Password */}
                   <div>
                     <label className="block text-xs font-medium text-gray-300 mb-1.5">
                       Confirm New Password *
@@ -293,7 +278,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
             </div>
           </div>
 
-          {/* Footer */}
           <div className="flex justify-end gap-3 p-6 border-t border-white/10">
             <button
               onClick={onClose}
@@ -312,7 +296,6 @@ export default function ProfileModal({ isOpen, onClose, userData, onUpdate }: Pr
         </div>
       </div>
 
-      {/* Confirmation Dialog for Password Change */}
       {showConfirmDialog && (
         <div className="neu-modal fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[110] text-white">
           <div className="neu-card w-full max-w-sm mx-4">

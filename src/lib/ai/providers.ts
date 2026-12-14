@@ -29,7 +29,7 @@ function normalizeErrorMessage(provider: AiProvider, status: number, rawBody: st
       parsed?.error ||
       rawBody;
   } catch {
-    // keep rawBody
+    // Keep rawBody when response is not JSON
   }
 
   if (status === 401 || status === 403) {

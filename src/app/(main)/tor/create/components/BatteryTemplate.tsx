@@ -2,12 +2,12 @@
 
 import React from "react";
 
-// Shared cell styles - optimized for page fitting
+// Shared cell styles sized for print/page fitting.
 const TD = "align-top border border-black/60 p-0.5 text-[8px] leading-tight whitespace-pre-wrap break-words text-gray-900";
 const TH = "bg-[#cfe2f3] font-semibold border border-black p-0.5 text-[8px] leading-tight text-center text-gray-900";
 
 interface BatteryTemplateProps {
-  data: any[]; // Array of technical particulars data
+  data: any[];
   onChange: (updatedData: any[]) => void;
   isEditing: boolean;
 }
@@ -17,14 +17,12 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
     ? { contentEditable: true, suppressContentEditableWarning: true } as const
     : ({} as const);
 
-  // Helper to update a specific cell value
   const updateCell = (rowIndex: number, field: string, value: string) => {
     const updatedData = [...data];
     updatedData[rowIndex] = { ...updatedData[rowIndex], [field]: value };
     onChange(updatedData);
   };
 
-  // Get value safely with fallback
   const getValue = (rowIndex: number, field: string) => {
     return data[rowIndex]?.[field] || "";
   };
@@ -51,7 +49,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
           </tr>
         </thead>
         <tbody>
-          {/* GENERAL (1–4) */}
           <tr>
             <td className={TD}>1</td>
             <td className={`${TD} font-semibold text-center`}>GENERAL</td>
@@ -97,7 +94,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={`${TD} border-t border-dashed`}></td>
           </tr>
 
-          {/* APPROVAL STANDARDS (5–7) */}
           <tr>
             <td className={TD}>5</td>
             <td className={`${TD} font-semibold text-center`}>APPROVAL STANDARDS</td>
@@ -128,7 +124,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={`${TD} border-t border-dashed`}></td>
           </tr>
 
-          {/* STATIONARY BATTERY SPECIFICATION (8 header) */}
           <tr>
             <td className={TD}>8</td>
             <td className={`${TD} font-semibold text-center`}>STATIONARY BATTERY SPECIFICATION</td>
@@ -138,7 +133,7 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={TD}></td>
           </tr>
 
-          {/* 9–16: SPEC cell merged with nested table; vendor columns empty */}
+          {/* Rows 9–16 merge the spec column via rowSpan={8}; vendor columns stay empty. */}
           <tr>
             <td className={TD}>9</td>
             <td className={TD} rowSpan={8} data-spec-merge>
@@ -200,7 +195,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={TD}></td>
             <td className={TD}></td>
           </tr>
-          {/* Rows 10–16 (only NO + vendor + keterangan) */}
           <tr><td className={TD}>10</td><td className={TD}></td><td className={TD}></td><td className={TD}></td><td className={TD}></td></tr>
           <tr><td className={TD}>11</td><td className={TD}></td><td className={TD}></td><td className={TD}></td><td className={TD}></td></tr>
           <tr><td className={TD}>12</td><td className={TD}></td><td className={TD}></td><td className={TD}></td><td className={TD}></td></tr>
@@ -209,7 +203,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
           <tr><td className={TD}>15</td><td className={TD}></td><td className={TD}></td><td className={TD}></td><td className={TD}></td></tr>
           <tr><td className={TD}>16</td><td className={TD}></td><td className={TD}></td><td className={TD}></td><td className={TD}></td></tr>
 
-          {/* 17–22 */}
           <tr>
             <td className={TD}>17</td>
             <td className={`${TD} border-t border-dashed`}>
@@ -293,7 +286,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={`${TD} border-t border-dashed`}></td>
           </tr>
 
-          {/* 23–24: LOAD CHARACTERISTIC header section (after 22) */}
           <tr>
             <td className={TD}>23</td>
             <td className={`${TD} border-t border-dashed`}></td>
@@ -311,27 +303,23 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={TD}></td>
           </tr>
 
-          {/* 25: Chart row */}
           <tr>
             <td className={TD}>25</td>
             <td className={`${TD}`}>
               <div className="mb-1">Baterai harus dapat memenuhi load karakteristik berikut:</div>
               <div className="border border-black/60 h-[200px] relative">
                 <svg viewBox="0 0 900 200" className="w-full h-full">
-                  {/* Axes */}
                   <line x1="70" y1="20" x2="70" y2="255" stroke="black" strokeWidth="3" />
                   <polygon points="70,20 63,35 77,35" fill="black" />
                   <line x1="70" y1="255" x2="860" y2="255" stroke="black" strokeWidth="3" />
                   <polygon points="860,255 845,248 845,262" fill="black" />
 
-                  {/* Y dashed lines */}
                   <g stroke="black" strokeDasharray="8 6" strokeWidth="2" opacity="0.6">
-                    <line x1="70" y1="190" x2="860" y2="190" /> {/* 486 */}
-                    <line x1="70" y1="120" x2="860" y2="120" /> {/* 641*/}
-                    <line x1="70" y1="70" x2="860" y2="70" />  {/* 796*/}
+                    <line x1="70" y1="190" x2="860" y2="190" />
+                    <line x1="70" y1="120" x2="860" y2="120" />
+                    <line x1="70" y1="70" x2="860" y2="70" />
                   </g>
 
-                  {/* Y labels */}
                   <g fontSize="14">
                     <text x="35" y="195">486</text>
                     <text x="35" y="125">641</text>
@@ -339,12 +327,10 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
                     <text x="35" y="75">796</text>
                   </g>
 
-                  {/* Axis titles */}
                   <text x="90" y="28" fontSize="16">Current</text>
                   <text x="100" y="48" fontSize="16">(Ampere)</text>
                   <text x="750" y="272" fontSize="16">Time (minutes)</text>
 
-                  {/* X ticks/labels */}
                   <g fontSize="14">
                     <text x="65" y="272">0</text>
                     <text x="215" y="272">1</text>
@@ -353,18 +339,15 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
                     <text x="595" y="272">20</text>
                   </g>
 
-                  {/* Vertical guides at 1,20,21 */}
                   <g stroke="black" opacity="0.3">
                     <line x1="210" y1="55" x2="210" y2="255" />
                     <line x1="590" y1="55" x2="590" y2="255" />
                     <line x1="620" y1="55" x2="620" y2="255" />
                   </g>
 
-                  {/* Step profile A-B-C-D */}
                   <polyline fill="none" stroke="black" strokeWidth="6"
                     points="70,150 210,150 210,190 590,190 590,55 620,55 620,120 860,120 860,255" />
 
-                  {/* Area labels */}
                   <g fontSize="28" opacity="0.6">
                     <text x="140" y="200">A</text>
                     <text x="380" y="200">B</text>
@@ -380,7 +363,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={`${TD} border-t border-dashed`}></td>
           </tr>
 
-          {/* 26–29: BATTERY RACK SPECIFICATION */}
           <tr>
             <td className={TD}>26</td>
             <td className={`${TD} border-t border-dashed`}></td>
@@ -422,7 +404,6 @@ export default function BatteryTemplate({ data, onChange, isEditing }: BatteryTe
             <td className={`${TD} border-t border-dashed`}></td>
           </tr>
 
-          {/* 30–35: ACCESSORIES */}
           <tr>
             <td className={TD}>30</td>
             <td className={`${TD} font-semibold text-center`}>ACCESSORIES</td>

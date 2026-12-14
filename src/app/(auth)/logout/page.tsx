@@ -9,14 +9,12 @@ export default function LogoutPage() {
   useEffect(() => {
     const performLogout = async () => {
       try {
-        // Call logout API
         await fetch("/api/logout", {
           method: "POST",
         });
       } catch (error) {
         console.error("Logout error:", error);
       } finally {
-        // Always redirect to login, even if API call fails
         router.push("/login");
       }
     };

@@ -42,7 +42,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
   const view: "mine" | "approve" | "drafts" =
     rawView === "approve" ? "approve" : rawView === "drafts" ? "drafts" : "mine";
 
-  // Ambil data user lengkap
   const dbUser = await prisma.user.findUnique({
     where: { id: sessionUser.id },
     select: {
@@ -88,7 +87,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
   };
 
   if (view === "mine") {
-    // === TOR SAYA ===
     const whereClause = isSuperAdmin
       ? {}
       : { creatorUserId: sessionUser.id };
@@ -106,7 +104,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Calculate stats for creator's TORs
     stats.total = torList.length;
     stats.drafts = torList.filter((t) => t.statusStage === "DRAFT").length;
     stats.pending = torList.filter(
@@ -114,7 +111,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
     ).length;
     stats.completed = torList.filter((t) => t.isFinalApproved).length;
   } else if (view === "drafts") {
-    // === DRAFT SAYA ===
     const whereClause = isSuperAdmin
       ? {}
       : { creatorUserId: sessionUser.id };
@@ -141,25 +137,20 @@ export default async function TorListPage({ searchParams }: PageProps) {
 
     torList = allMyTors.filter((t) => t.statusStage === "DRAFT");
   } else {
-    // === TOR YANG PERLU SAYA APPROVE ===
-
     if (!isSuperAdmin && !dbUser?.positionId) {
       torList = [];
     } else {
-      // Get accessible bidang IDs for this position (cross-bidang access)
       const accessibleBidangs = await prisma.positionBidangAccess.findMany({
         where: { positionId: dbUser!.positionId! },
         select: { bidangId: true },
       });
 
-      // Determine which bidangs this user can approve
       const bidangIds: number[] = accessibleBidangs.length > 0
         ? accessibleBidangs.map(a => a.bidangId)
         : dbUser.position?.bidangId
           ? [dbUser.position.bidangId]
           : [];
 
-      // Get workflows for ALL accessible bidangs
       const workflows = await prisma.workflow.findMany({
         where: bidangIds.length > 0
           ? { bidangId: { in: bidangIds } }
@@ -205,16 +196,14 @@ export default async function TorListPage({ searchParams }: PageProps) {
           orderBy: { createdAt: "desc" },
         });
 
-        // Calculate stats for pending approvals
         stats.total = torList.length;
-        stats.pending = torList.length; // All are pending in this view
+        stats.pending = torList.length;
         stats.drafts = 0;
         stats.completed = 0;
       }
     }
   }
 
-  // Get workflow steps for each unique bidang
   const uniqueBidangIds = [...new Set(torList.map((t) => t.bidangId))];
   const workflows = await prisma.workflow.findMany({
     where: {
@@ -230,7 +219,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
     },
   });
 
-  // Create a map of bidangId -> workflow steps
   const workflowMap: Record<number, any[]> = {};
   workflows.forEach((workflow) => {
     workflowMap[workflow.bidangId] = workflow.steps.map((step) => ({
@@ -241,10 +229,9 @@ export default async function TorListPage({ searchParams }: PageProps) {
     }));
   });
 
-  // ⭐ FIX: convert semua Decimal → number sebelum dikirim ke Client Component
+  // Convert Prisma Decimal values to numbers before passing to Client Components.
   const torListSafe = cleanPrisma(torList);
 
-  // ⭐ STATISTIK KESELURUHAN (Hanya untuk Akun Role Admin / Super Admin)
   let overallStats: OverallTorStats | null = null;
   if (isSuperAdmin) {
     const allTorsForStats = await prisma.tor.findMany({
@@ -302,7 +289,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
     };
   }
 
-  // Get current date for header
   const now = new Date();
   const dayName = now.toLocaleDateString("id-ID", { weekday: "long" });
   const dayNumber = now.getDate();
@@ -313,7 +299,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
 
   return (
     <div className="min-h-screen flex neu-bg text-white">
-      {/* Sidebar */}
       <Sidebar
         userName={userName}
         userEmail={dbUser?.email || ""}
@@ -324,9 +309,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
         canCreate={true}
       />
 
-      {/* Main Content */}
       <main className="flex-1 min-w-0 flex flex-col px-8 md:px-16 py-10 transition-all duration-300">
-        {/* Welcome Header */}
         <div className="neu-card p-6 md:p-8 flex flex-col sm:flex-row justify-between items-start gap-6 mb-8">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -353,9 +336,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
           </div>
         </div>
 
-        {/* TOR Dashboard Section */}
         <div className="space-y-6 flex-1">
-          {/* Section Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h2 className="text-2xl font-bold">TOR Dashboard</h2>
@@ -375,14 +356,12 @@ export default async function TorListPage({ searchParams }: PageProps) {
             </Link>
           </div>
 
-          {/* Statistics: Khusus Akun Role Admin melihat Ringkasan Keseluruhan Sistem, User biasa melihat stats dokumen personal */}
           {isSuperAdmin && overallStats ? (
             <OverallTorSummary stats={overallStats} />
           ) : (
             <DashboardStats stats={stats} />
           )}
 
-          {/* Tabs filter */}
           <div className="neu-inset p-1.5 inline-flex gap-2">
             <Link
               href="/tor"
@@ -421,7 +400,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
             </Link>
           </div>
 
-          {/* List TOR */}
           <div className="space-y-5 pb-10">
             {torListSafe.length > 0 ? (
               torListSafe.map((tor) => (

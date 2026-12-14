@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function migrateDirectorFields() {
   console.log('🚀 Starting director fields migration...');
 
-  // Get ALL TORs and filter in memory
   const allTors = await prisma.tor.findMany({
     select: {
       id: true,
@@ -17,7 +16,6 @@ async function migrateDirectorFields() {
     }
   });
 
-  // Filter TORs that need migration
   const tors = allTors.filter(tor => 
     (tor.directorProposal && !tor.directorProposals) ||
     (tor.fieldDirectorProposal && !tor.fieldDirectorProposals)
@@ -31,7 +29,6 @@ async function migrateDirectorFields() {
     const updates: any = {};
     let needsUpdate = false;
 
-    // Migrate directorProposal (String) -> directorProposals (Json[])
     if (tor.directorProposal && !tor.directorProposals) {
       updates.directorProposals = [
         {
@@ -43,12 +40,10 @@ async function migrateDirectorFields() {
       console.log(`  ✓ Migrating directorProposal for TOR #${tor.id} (${tor.number})`);
     }
 
-    // Migrate fieldDirectorProposal (String/Json) -> fieldDirectorProposals (Json[])
     if (tor.fieldDirectorProposal && !tor.fieldDirectorProposals) {
       const oldValue = tor.fieldDirectorProposal;
       
       if (typeof oldValue === 'string') {
-        // Old format: single string
         updates.fieldDirectorProposals = [
           {
             id: '1',
@@ -56,13 +51,11 @@ async function migrateDirectorFields() {
           }
         ];
       } else if (Array.isArray(oldValue)) {
-        // Already in array format (edge case)
         updates.fieldDirectorProposals = oldValue.map((item: any, index: number) => ({
           id: item.id || `${index + 1}`,
           name: typeof item === 'string' ? item : item.name || ''
         }));
       } else if (oldValue && typeof oldValue === 'object') {
-        // Single object format
         const obj = oldValue as any;
         updates.fieldDirectorProposals = [
           {
@@ -71,7 +64,6 @@ async function migrateDirectorFields() {
           }
         ];
       } else {
-        // Unknown format, create empty array
         updates.fieldDirectorProposals = [];
       }
       

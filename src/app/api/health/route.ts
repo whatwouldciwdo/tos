@@ -4,13 +4,8 @@ import { PrismaClient } from '@prisma/client';
 // Create a local Prisma instance for health check to avoid import issues
 const prisma = new PrismaClient();
 
-/**
- * Health check endpoint for monitoring
- * GET /api/health
- */
 export async function GET() {
   try {
-    // Check database connectivity
     await prisma.$queryRaw`SELECT 1`;
     
     return NextResponse.json({

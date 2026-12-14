@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function verifyMesinWorkflow() {
   console.log('🔍 Verifying Bidang Pemeliharaan Mesin Workflow...\n');
 
-  // Get Bidang Pemeliharaan Mesin
   const mesin = await prisma.bidang.findFirst({
     where: {
       OR: [
@@ -47,7 +46,6 @@ async function verifyMesinWorkflow() {
   console.log(`   Code: ${mesin.code}`);
   console.log(`   Name: ${mesin.name}\n`);
 
-  // Show creator positions
   console.log('📝 Creator Positions (dapat membuat TOR):');
   const creators = mesin.positions.filter(p => 
     p.positionRoles.some(pr => pr.role.name === 'CREATOR')
@@ -61,7 +59,6 @@ async function verifyMesinWorkflow() {
 
   console.log('');
 
-  // Show workflow
   const workflow = mesin.workflows?.[0];
   if (workflow) {
     console.log('🔄 Approval Workflow Steps:');

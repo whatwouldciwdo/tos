@@ -16,7 +16,6 @@ const SpreadsheetEditor = dynamic(() => import("./SpreadsheetEditor"), {
   loading: () => <div className="p-4 text-center text-gray-500">Loading spreadsheet...</div>
 });
 
-// Dynamic import for Battery template
 const BatteryTemplate = dynamic(() => import("./components/BatteryTemplate"), {
   ssr: false,
   loading: () => <div className="p-4 text-center text-gray-500">Loading battery template...</div>
@@ -26,7 +25,7 @@ interface LampiranTemplate {
   id: number;
   name: string;
   description: string | null;
-  renderMode: "table" | "spreadsheet"; // "table" or "spreadsheet"
+  renderMode: "table" | "spreadsheet";
   tpgColumns?: ColumnConfig[];
   itpColumns?: ColumnConfig[];
   drsColumns?: ColumnConfig[];
@@ -72,19 +71,16 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
 
   const removeAttachment = (id: string) => onChange({ attachments: (formData.attachments || []).filter((item) => item.id !== id) });
 
-  // Generic helper to add item
   const addItem = (field: keyof typeof formData, newItem: any) => {
     const currentArray = (formData[field] as any[]) || [];
     onChange({ [field]: [...currentArray, newItem] });
   };
 
-  // Generic helper to remove item
   const removeItem = (field: keyof typeof formData, id: string) => {
     const currentArray = (formData[field] as any[]) || [];
     onChange({ [field]: currentArray.filter((item: any) => item.id !== id) });
   };
 
-  // Generic helper to update item
   const updateItem = (field: keyof typeof formData, id: string, key: string, value: string) => {
     const currentArray = (formData[field] as any[]) || [];
     onChange({
@@ -94,14 +90,12 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     });
   };
   
-  // Template state
   const [templates, setTemplates] = useState<LampiranTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [currentRenderMode, setCurrentRenderMode] = useState<"table" | "spreadsheet">("table");
-  const [currentTemplateName, setCurrentTemplateName] = useState<string>(""); // Track which template is loaded
+  const [currentTemplateName, setCurrentTemplateName] = useState<string>("");
   const confirmModal = useConfirmModal();
   
-  // Collapse state for each table section
   const [collapsedSections, setCollapsedSections] = useState({
     tpg: false,
     itp: false,
@@ -113,7 +107,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     setCollapsedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
   
-  // Fetch templates on mount
   useEffect(() => {
     const fetchTemplates = async () => {
       try {
@@ -129,14 +122,12 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     fetchTemplates();
   }, []);
 
-  // Handle template selection with confirmation
   const handleTemplateSelect = (templateId: string) => {
     if (!templateId || !isEditing) return;
     
     const template = templates.find(t => t.id === parseInt(templateId));
     if (!template) return;
 
-    // Check if there's existing data
     const hasExistingData = 
       (formData.technicalParticulars && formData.technicalParticulars.length > 0) ||
       (formData.inspectionTestingPlans && formData.inspectionTestingPlans.length > 0) ||
@@ -154,35 +145,27 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     }
   };
 
-  // Apply template data to form
   const applyTemplate = (template: LampiranTemplate) => {
     console.log('📋 Applying template:', template.name);
     console.log('📋 Template renderMode:', template.renderMode);
     console.log('📋 Template TPG data:', template.technicalParticulars);
     console.log('📋 Template TPG columns:', template.tpgColumns);
     
-    // Helper to flatten nested section-based data into flat array
     const flattenSectionData = (data: any): any[] => {
-      // Check if data has sections structure (new nested format)
       if (data && typeof data === 'object' && data.sections && Array.isArray(data.sections)) {
         console.log('📋 Flattening nested section data');
         const flatArray: any[] = [];
         
-        // Check if this is Battery format (sections have specificationRequirements items)
         const isBatteryType = data.sections.some((s: any) => 
           s.items?.some((item: any) => 'spec1' in item || 'specificationRequirements' in item)
         );
         
-        // Check if this is the new multi-column Battery format (has spec1, spec2, etc.)
         const isMultiColumnBattery = data.sections.some((s: any) => 
           s.items?.some((item: any) => 'spec1' in item)
         );
         
-        // Process each section
         data.sections.forEach((section: any) => {
-          // Add section header row
           if (isMultiColumnBattery) {
-            // Multi-column Battery format: use spec1 for section title
             flatArray.push({
               id: section.number || section.id,
               spec1: section.title,
@@ -196,7 +179,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
               isSectionHeader: true
             });
           } else if (isBatteryType) {
-            // Old Battery format: use specificationRequirements for section title
             flatArray.push({
               id: section.number || section.id,
               specificationRequirements: section.title,
@@ -207,7 +189,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
               isSectionHeader: true
             });
           } else {
-            // Other formats: use description
             flatArray.push({
               id: section.number || section.id,
               description: section.title,
@@ -215,7 +196,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
             });
           }
           
-          // Add all items from this section
           if (section.items && Array.isArray(section.items)) {
             section.items.forEach((item: any) => {
               flatArray.push({
@@ -231,24 +211,21 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
         return flatArray;
       }
       
-      // Already flat array format (old format)
       if (Array.isArray(data)) {
         console.log('📋 Data already in flat array format');
         return data;
       }
       
-      // Unknown format
       console.warn('⚠️ Unknown data format, returning empty array');
       return [];
     };
     
-    // KEEP original IDs from template to preserve section numbering (e.g., "1-0", "1.2-3")
-    // Only use UUID for items without ID or for manually added rows
+    // Keep original template IDs to preserve section numbering (e.g. "1-0", "1.2-3").
     const preserveOrGenerateIds = (items: any[]) => {
       if (!Array.isArray(items)) return [];
       return items.map(item => ({ 
         ...item, 
-        id: item.id || uuidv4() // Keep original ID if exists, otherwise generate UUID
+        id: item.id || uuidv4()
       }));
     };
 
@@ -264,37 +241,30 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     
     onChange(newData);
     
-    // Set the render mode based on template
     setCurrentRenderMode(template.renderMode || "table");
     
-    // Track which template is currently loaded
     setCurrentTemplateName(template.name);
 
     setSelectedTemplateId("");
   };
   
-  // Helper to get default columns if template doesn't have column config
   const getDefaultTPGColumns = (): ColumnConfig[] => [
     { key: "specification", label: "Spesifikasi", width: "34%" },
     { key: "ownerRequest", label: "Owner Request", width: "33%" },
     { key: "vendorProposed", label: "Vendor Proposed & Guarantee", width: "33%" }
   ];
   
-  // Get columns for TPG table (from data structure or use default)
   const getTPGColumns = (): ColumnConfig[] => {
-    // If no data, use default
     if (!formData.technicalParticulars || formData.technicalParticulars.length === 0) {
       return getDefaultTPGColumns();
     }
     
-    // Find first non-header item (header items only have description field)
+    // Skip header rows, which only contain id and description.
     const firstDataItem = formData.technicalParticulars.find(item => {
       const keys = Object.keys(item).filter(k => k !== 'id');
-      // A data row has more than just description
       return keys.length > 1;
     });
     
-    // If no data items found (only headers), use default
     if (!firstDataItem) {
       console.log('⚠️ No data items found, using default format');
       return getDefaultTPGColumns();
@@ -316,8 +286,7 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
     
     console.log('📊 First data item type:', Array.isArray(firstDataItem) ? 'Array' : 'Object');
     
-    // Check for multi-column Battery format (has spec1, spec2, spec3, spec4)
-    // This uses a single wide "specificationRequirements" column with nested content
+    // Multi-column Battery format nests spec1-spec4 inside one specificationRequirements column.
     if (itemKeys.includes('spec1') && itemKeys.includes('vendorPTX')) {
       console.log('✅ Using multi-column Battery format (single spec column with nested content)');
       return [
@@ -329,7 +298,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       ];
     }
     
-    // Check for old Battery format (has specificationRequirements, vendorPTX, vendorPTY, vendorPTZ, keterangan)
     if (itemKeys.includes('specificationRequirements') && itemKeys.includes('vendorPTX')) {
       console.log('✅ Using Battery format (6 columns with merged header)');
       return [
@@ -341,7 +309,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       ];
     }
     
-    // Check for AVR format (has unit, required, proposedGuaranteed, remarks)
     if (itemKeys.includes('unit') && itemKeys.includes('required') && itemKeys.includes('proposedGuaranteed')) {
       console.log('✅ Using AVR format (6 columns)');
       return [
@@ -353,7 +320,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       ];
     }
     
-    // Check for Arrester format (has description, specified, proposedGuarantee)
     if (itemKeys.includes('description') && itemKeys.includes('specified')) {
       console.log('✅ Using Arrester format (3 columns)');
       return [
@@ -363,7 +329,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       ];
     }
     
-    // Otherwise use default format
     console.log('⚠️ Using default format (old 3 columns)');
     return getDefaultTPGColumns();
   };
@@ -391,7 +356,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
         </section>
       </FieldWithComment>
 
-      {/* Template Selection Dropdown */}
       {isEditing && templates.length > 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <label htmlFor="template-select" className="block text-sm font-medium text-gray-700 mb-2">
@@ -417,7 +381,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
         </div>
       )}
 
-      {/* Confirm Modal */}
       <ConfirmModal
         isOpen={confirmModal.isOpen}
         title="Konfirmasi Penggantian Data"
@@ -432,7 +395,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
         type={confirmModal.confirmType}
       />
 
-      {/* 1. Technical Particular & Guarantee (TPG) */}
       <FieldWithComment
         fieldKey="technicalParticulars"
         fieldLabel="1. Technical Particular & Guarantee (TPG)"
@@ -449,21 +411,18 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
 
         {!collapsedSections.tpg && (
         <div className="space-y-6">
-        {/* Conditional rendering: Spreadsheet or Table */}
         {(() => {
           console.log('🎭 TPG Render Mode:', currentRenderMode);
           return null;
         })()}
         {currentRenderMode === "spreadsheet" ? (
-          // Spreadsheet mode for complex templates like AVR
           <div className="space-y-4">
             <SpreadsheetEditor
               data={(() => {
-                // Convert JSON data to spreadsheet matrix
                 const columns = getTPGColumns();
                 const matrix: Matrix<CellBase> = [];
                 
-                // Add data rows (NO header row - Spreadsheet component shows columnLabels)
+                // Omit header row because SpreadsheetEditor renders headers separately.
                 (formData.technicalParticulars || []).forEach((item: any) => {
                   const rowData = columns.map(col => ({
                     value: item[col.key] || "",
@@ -471,7 +430,7 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                   matrix.push(rowData);
                 });
                 
-                // Add empty rows if needed (minimum 5 rows for usability)
+                // Pad to at least 5 rows for usability.
                 if (matrix.length < 5) {
                   for (let i = matrix.length; i < 5; i++) {
                     matrix.push(columns.map(() => ({ value: "" })));
@@ -481,19 +440,15 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                 return matrix;
               })()}
               onChange={(newData) => {
-                // Convert spreadsheet matrix back to JSON
                 const columns = getTPGColumns();
                 const result: any[] = [];
                 
-                // Also preserve original IDs where possible
                 const originalItems = formData.technicalParticulars || [];
                 
-                // Process all rows (no header row to skip)
                 for (let i = 0; i < newData.length; i++) {
                   const row = newData[i];
-                  if (!row || row.every(cell => !cell?.value)) continue; // Skip empty rows
+                  if (!row || row.every(cell => !cell?.value)) continue;
                   
-                  // Try to keep original ID if the row index matches
                   const originalId = originalItems[i]?.id;
                   const obj: any = { id: originalId || uuidv4() };
                   columns.forEach((col, j) => {
@@ -506,9 +461,7 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
               }}
               headers={getTPGColumns().map(c => c.label)}
               rowLabels={(() => {
-                // Generate row labels based on item IDs
-                // Section headers (IDs without hyphen-letter like "1", "1.1") show the section number
-                // Data rows (IDs with hyphen-letter like "1-a", "1.1-a") show empty string
+                // Section header IDs ("1", "1.1") display as row labels; data row IDs ("1-a") stay blank.
                 const items = formData.technicalParticulars || [];
                 const labels: string[] = [];
                 
@@ -518,18 +471,15 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                   const isLegacyHeader = id.endsWith('-0');
                   
                   if (isLegacyHeader) {
-                    // Legacy format: "1-0" -> "1"
+                    // Legacy header IDs use a "-0" suffix.
                     labels.push(id.replace('-0', ''));
                   } else if (!hasHyphenLetter && id) {
-                    // New format header: "1", "1.1", "1.10" etc.
                     labels.push(id);
                   } else {
-                    // Data row: show empty
                     labels.push("");
                   }
                 });
                 
-                // Add empty labels for any extra empty rows
                 const currentLength = labels.length;
                 if (currentLength < 5) {
                   for (let i = currentLength; i < 5; i++) {
@@ -546,30 +496,25 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
             </p>
           </div>
         ) : currentTemplateName === "Battery" ? (
-          // Custom Battery component with advanced layout and SVG chart
           <BatteryTemplate
             data={formData.technicalParticulars || []}
             onChange={(updatedData) => onChange({ technicalParticulars: updatedData })}
             isEditing={isEditing === true}
           />
         ) : (
-          // Table mode for simple templates like Arrester
           <>
         <div className={tableContainer}>
           {(() => {
             const columns = getTPGColumns();
             const firstColumnKey = columns[0]?.key || 'specification';
             
-            // Check if this is Battery format (has vendorPTX column)
             const isBatteryFormat = columns.some(col => col.key === 'vendorPTX');
-            // Check if this is multi-column Battery format (has spec1-spec4)
             const isMultiColumnBattery = columns.some(col => col.key === 'spec1');
             
             return (
               <table className={`${tableClass} min-w-[1200px] border-collapse`}>
                 <thead className="bg-gray-50">
                   {isMultiColumnBattery ? (
-                    // Multi-column Battery format: Two-row header with single SPESIFICATION REQUIREMENTS + NAMA VENDOR
                     <>
                       <tr>
                         <th className={`${thClass} w-12`} rowSpan={2}>NO</th>
@@ -585,7 +530,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                       </tr>
                     </>
                   ) : isBatteryFormat ? (
-                    // Old Battery format: Single spec column + NAMA VENDOR
                     <>
                       <tr>
                         <th className={`${thClass} w-20`} rowSpan={2}>NO</th>
@@ -601,7 +545,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                       </tr>
                     </>
                   ) : (
-                    // Standard single-row header for other formats
                     <tr>
                       <th className={`${thClass} w-20`}>No.</th>
                       {columns.map((col) => (
@@ -616,7 +559,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                 <tbody className="bg-white divide-y divide-gray-200">
                   {(() => {
                     return (formData.technicalParticulars || []).map((item, index) => {
-                      // Debug each item
                       if (index < 3) {
                         console.log(`🔍 Row ${index}:`, {
                           id: item.id,
@@ -627,16 +569,13 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         });
                       }
                       
-                      // Check if this item has spec1 field (multi-column Battery format)
                       const hasSpec1 = 'spec1' in item;
                       const isMultiColumnBatteryRow = isBatteryFormat && hasSpec1;
                       
                       console.log(`Row ${item.id}: isMultiColumnBatteryRow=${isMultiColumnBatteryRow}, isBatteryFormat=${isBatteryFormat}, hasSpec1=${hasSpec1}`);
                       
-                      // For Battery format: check isSectionHeader flag (set during flattening)
                       const isBatterySectionHeader = isBatteryFormat && (item as any).isSectionHeader;
                       
-                      // For non-Battery formats, detect header rows by ID patterns or content
                       const hasHyphenLetter = item.id && /-[a-z]/.test(item.id);
                       const isLegacyHeader = item.id && item.id.endsWith('-0');
                       const isNewFormatHeader = !isBatteryFormat && item.id && !hasHyphenLetter && !isLegacyHeader;
@@ -645,19 +584,15 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         !item.specified && !item.proposedGuarantee &&  // Arrester format
                         (!item.unit || item.unit === '-') && !item.required && !item.proposedGuaranteed && !item.remarks; // AVR format
                       
-                      // Combined header detection
                       const isHeaderRow = isBatterySectionHeader || isLegacyHeader || isNewFormatHeader || isHeaderByContent;
                       
-                      // Determine section color and styling
                       let rowBgClass = "bg-white hover:bg-gray-50";
                       let textColorClass = "text-gray-900";
                       
                       if (isHeaderRow) {
-                        // Section headers get special styling
                         rowBgClass = "bg-blue-100";
                         textColorClass = "text-gray-900 font-bold";
                         
-                        // For non-Battery formats with specific section colors
                         if (!isBatteryFormat) {
                           const firstFieldValue = item[firstColumnKey] || '';
                           const upperText = firstFieldValue.toUpperCase();
@@ -676,7 +611,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         }
                       }
                       
-                      // For multi-column Battery format header rows
                       if (isMultiColumnBatteryRow && isHeaderRow) {
                         return (
                           <tr key={item.id} className={rowBgClass}>
@@ -695,7 +629,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         );
                       }
                       
-                      // For old Battery format header rows
                       if (isBatteryFormat && !isMultiColumnBatteryRow && isHeaderRow) {
                         return (
                           <tr key={item.id} className={rowBgClass}>
@@ -714,7 +647,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         );
                       }
                       
-                      // For non-Battery format header rows
                       if (isHeaderRow && !isBatteryFormat) {
                         const sectionId = item.id ? item.id.split('-')[0] : '';
                         
@@ -731,8 +663,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         );
                       }
                       
-                      // Regular data rows for multi-column Battery format (spec1-spec4)
-                      // Uses nested table inside SPESIFICATION REQUIREMENTS cell
                       if (isMultiColumnBatteryRow) {
                         return (
                           <tr key={item.id} className={rowBgClass}>
@@ -740,7 +670,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                               {item.id}
                             </td>
                             <td className={`${tdClass} p-0 border border-gray-400`}>
-                              {/* Nested table for spec1-spec4 inside single cell */}
                               {(() => {
                                 const hasMerge = (item as any).mergeSpec1Rows;
                                 const spec1Empty = !(item as any).spec1 || (item as any).spec1.trim() === '';
@@ -755,7 +684,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                                     </colgroup>
                                     <tbody>
                                       <tr>
-                                        {/* Only render spec1 cell if it has content OR has merge info */}
                                         {(hasMerge || !spec1Empty) && (
                                           <td 
                                             className="border-r border-gray-400 p-1 align-top"
@@ -775,7 +703,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                                             />
                                           </td>
                                         )}
-                                        {/* Skip spec1 cell if empty (part of merged cell) */}
                                         <td className="border-r border-gray-400 p-1 align-top">
                                           <textarea
                                             value={(item as any).spec2 || ''}
@@ -902,7 +829,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         );
                       }
                       
-                      // Regular data rows for old Battery format
                       if (isBatteryFormat) {
                         return (
                           <tr key={item.id} className={rowBgClass}>
@@ -969,7 +895,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
                         );
                       }
                       
-                      // Regular data rows for other formats
                       return (
                         <tr key={item.id} className={rowBgClass}>
                           <td className={`${tdClass} text-base ${textColorClass} font-medium text-center`}>
@@ -1037,7 +962,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       </div>
       </FieldWithComment>
 
-      {/* 2. Inspection Testing Plan (ITP) */}
       <FieldWithComment
         fieldKey="inspectionTestingPlans"
         fieldLabel="2. Inspection Testing Plan (ITP)"
@@ -1106,7 +1030,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       </div>
       </FieldWithComment>
 
-      {/* 3. Document Request Sheet (DRS) */}
       <FieldWithComment
         fieldKey="documentRequestSheets"
         fieldLabel="3. Document Request Sheet (DRS)"
@@ -1167,7 +1090,6 @@ export default function Tab6Lampiran({ formData, onChange, isEditing }: TabProps
       </div>
       </FieldWithComment>
 
-      {/* 4. Performance Guarantee Requirement Sheet (PGRS) */}
       <FieldWithComment
         fieldKey="performanceGuarantees"
         fieldLabel="4. Performance Guarantee Requirement Sheet (PGRS)"

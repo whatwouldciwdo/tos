@@ -1,7 +1,5 @@
-// Types for ToR Form
 import type * as Y from "yjs";
 
-// NEW: Director Proposal types
 export interface DirectorProposal {
   id: string;
   name: string; // Nama jabatan Direksi Pekerjaan
@@ -12,7 +10,6 @@ export interface FieldDirectorProposal {
   name: string; // Nama jabatan Direksi Lapangan
 }
 
-// Approval Signature for Tab 5
 export interface ApprovalSignature {
   id: string;
   role: string;  // "Dibuat oleh", "Diperiksa oleh", "Disetujui oleh"
@@ -21,32 +18,30 @@ export interface ApprovalSignature {
   date: string;
 }
 
-// Tab 6 Column Configuration
 export interface ColumnConfig {
   key: string;
   label: string;
   width?: string;
 }
 
-// Tab 6 Interfaces - Flexible structure to support different column configs
 export interface TechnicalParticular {
   id: string;
-  [key: string]: string; // Allow dynamic fields based on column config
+  [key: string]: string;
 }
 
 export interface InspectionTestingPlan {
   id: string;
-  [key: string]: string; // Allow dynamic fields based on column config
+  [key: string]: string;
 }
 
 export interface DocumentRequestSheet {
   id: string;
-  [key: string]: string; // Allow dynamic fields based on column config
+  [key: string]: string;
 }
 
 export interface PerformanceGuarantee {
   id: string;
-  [key: string]: string; // Allow dynamic fields based on column config
+  [key: string]: string;
 }
 
 export interface TorFormData {
@@ -76,35 +71,35 @@ export interface TorFormData {
   background?: string;
   objective?: string;
   scope?: string;
-  warranty?: string; // Garansi
-  acceptanceCriteria?: string; // Kriteria yang diterima
+  warranty?: string;
+  acceptanceCriteria?: string;
   
   // Tab 3: Tahapan Pekerjaan
   duration?: number;
   durationUnit?: string;
   technicalSpec?: string;
-  workStages?: WorkStagesTable; // Work stages Gantt table
-  workStagesExplanation?: string; // Table explanation
-  deliveryRequirements?: string; // Persyaratan Pengiriman
-  handoverPoint?: string; // Titik Serah Terima
-  handoverMechanism?: string; // Mekanisme Serah Terima
+  workStages?: WorkStagesTable;
+  workStagesExplanation?: string;
+  deliveryRequirements?: string;
+  handoverPoint?: string;
+  handoverMechanism?: string;
   generalProvisions?: string;
-  deliveryPoint?: string; // DEPRECATED: use handoverPoint
-  deliveryMechanism?: string; // DEPRECATED: use handoverMechanism
+  deliveryPoint?: string; // Deprecated: use handoverPoint
+  deliveryMechanism?: string; // Deprecated: use handoverMechanism
   
   // Tab 4: Usulan
-  directorProposals?: DirectorProposal[]; // Array of Direksi Pekerjaan
-  fieldDirectorProposals?: FieldDirectorProposal[]; // Array of Direksi Lapangan
+  directorProposals?: DirectorProposal[];
+  fieldDirectorProposals?: FieldDirectorProposal[];
   vendorRequirements?: string; // TiptapEditor HTML
   procurementMethod?: string; // TiptapEditor HTML
   paymentTerms?: string; // TiptapEditor HTML
   penaltyRules?: string; // TiptapEditor HTML
   otherRequirements?: string; // TiptapEditor HTML
-  riskAssessment?: string; // TiptapEditor HTML - Risk Assessment
+  riskAssessment?: string; // TiptapEditor HTML
   revisionTermOfReference?: string;
   subtotal?: number;
   ppn?: number;
-  ppnRate?: number; // PPN percentage (e.g., 11 for 11%)
+  ppnRate?: number; // Percentage, e.g. 11 for 11%
   ppnIncluded?: boolean;
   pph?: number;
   grandTotal?: number;
@@ -112,7 +107,7 @@ export interface TorFormData {
   // Tab 5: Lembar Pengesahan
   approvalSignatures?: ApprovalSignature[];
   
-  // Legacy fields (deprecated - for backward compatibility)
+  // Deprecated: kept for backward compatibility
   directorProposal?: string;
   fieldDirectorProposal?: string;
   
@@ -124,10 +119,8 @@ export interface TorFormData {
   attachments?: TorAttachment[];
   fieldComments?: TorFieldComment[];
   
-  // Budget Items
   budgetItems?: BudgetItem[];
   
-  // Metadata
   statusStage?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -171,7 +164,6 @@ export interface BudgetItem {
   orderIndex?: number;
 }
 
-// Work Stages Gantt Table Types
 export interface WorkStagesTable {
   years: WorkStageYear[];
   rows: WorkStageRow[];
@@ -179,8 +171,8 @@ export interface WorkStagesTable {
 
 export interface WorkStageYear {
   id: string;
-  label: string; // e.g., "2025", "2026"
-  months: string[]; // 12 month labels
+  label: string; // e.g. "2025", "2026"
+  months: string[];
 }
 
 export interface WorkStageRow {
@@ -232,7 +224,7 @@ export interface TabProps {
   onChange: (data: Partial<TorFormData>) => void;
   errors?: Record<string, string>;
   isEditing?: boolean;
-  // Collaboration props (opsional — jika tidak diisi, tab berfungsi seperti biasa)
+  // Optional; tabs work normally when omitted
   ydoc?: Y.Doc | null;
   awarenessProvider?: any;
   collabUser?: { name: string; color: string };

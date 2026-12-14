@@ -1,5 +1,3 @@
-// src/app/(main)/tor/[id]/page.tsx
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -98,10 +96,9 @@ export default async function TorDetailPage({ params }: PageProps) {
     );
   }
 
-  // ⭐ Convert Prisma object → plain safe JSON for client components
+  // Convert Prisma objects to plain JSON-safe values for client components.
   const tor = cleanPrisma(torRaw);
 
-  // Get workflow data
   const workflow = tor.bidang?.workflows?.[0];
   const workflowSteps = workflow?.steps?.map((step: any) => ({
     stepNumber: step.stepNumber,
@@ -115,7 +112,6 @@ export default async function TorDetailPage({ params }: PageProps) {
     (step: any) => step.stepNumber === tor.currentStepNumber
   );
 
-  // Permission calculations
   const isCreator = tor.creatorUserId === sessionUser.id;
   const hasSuperAdminRole = !!dbUser?.position?.positionRoles?.some(
     (pr: any) => pr.role?.name === "SUPER_ADMIN"
@@ -137,26 +133,23 @@ export default async function TorDetailPage({ params }: PageProps) {
             currentStep.positionName &&
             dbUser.position.name === currentStep.positionName))));
 
-  // Check if user has EXPORT role
   const canExport =
     isSuperAdmin ||
     !!dbUser?.position?.positionRoles?.some(
       (pr: any) => pr.role?.name === 'EXPORT'
     );
 
-  // Helper function to format dates for HTML date inputs (YYYY-MM-DD)
   const formatDateForInput = (date: Date | string | null | undefined): string => {
     if (!date) return "";
     try {
       const d = typeof date === "string" ? new Date(date) : date;
       if (isNaN(d.getTime())) return "";
-      return d.toISOString().split("T")[0]; // Returns YYYY-MM-DD
+      return d.toISOString().split("T")[0];
     } catch {
       return "";
     }
   };
 
-  // Format TOR data for TorFormLayout
   const torFormData = {
     ...tor,
     number: tor.number || undefined,
@@ -176,13 +169,10 @@ export default async function TorDetailPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen neu-bg text-white">
-      {/* Premium Neumorphic Header Section */}
       <div className="max-w-7xl mx-auto px-6 pt-7">
         <div className="neu-card p-6 md:p-7 relative overflow-hidden">
-          {/* Subtle decorative top accent line */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#42ff6b] via-emerald-400 to-teal-500" />
 
-          {/* Top Bar: Navigation + Title on Left, Action Buttons on Right */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 pb-6 border-b border-white/5">
             <div className="flex items-start gap-4 min-w-0">
               <Link
@@ -213,7 +203,6 @@ export default async function TorDetailPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               {canEdit && (
                 <Link
@@ -225,7 +214,6 @@ export default async function TorDetailPage({ params }: PageProps) {
                 </Link>
               )}
 
-              {/* TorDetailClient handles submit, approve, revise, reject, export buttons */}
               <TorDetailClient
                 torId={id}
                 status={tor.statusStage}
@@ -237,9 +225,7 @@ export default async function TorDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Metadata Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6">
-            {/* Status Card */}
             <div className="neu-card-sm p-4 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
                 <span>Status Dokumen</span>
@@ -262,7 +248,6 @@ export default async function TorDetailPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Creator Card */}
             <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
                 <span>Creator</span>
@@ -283,7 +268,6 @@ export default async function TorDetailPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Created Date Card */}
             <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
                 <span>Created</span>
@@ -303,7 +287,6 @@ export default async function TorDetailPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Budget Card */}
             <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
                 <span>Budget</span>
@@ -330,7 +313,6 @@ export default async function TorDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      {/* Main Content - Always View Only */}
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="space-y-8">
           <TorFormLayout
@@ -348,7 +330,6 @@ export default async function TorDetailPage({ params }: PageProps) {
             isSuperAdmin={isSuperAdmin}
           />
 
-          {/* Bottom Section: Approval Progress & Approval History */}
           {(showApprovalProgress || showApprovalHistory) && (
             <div
               className={`grid grid-cols-1 ${

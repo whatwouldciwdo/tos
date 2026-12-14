@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function addSeniorOfficerPosition() {
   console.log('➕ Adding SENIOR OFFICER ENJINIRING TURBIN DAN GENERATOR position...\n');
 
-  // Get Bidang Pemeliharaan Mesin
   const mesinBidang = await prisma.bidang.findFirst({
     where: {
       OR: [
@@ -22,7 +21,6 @@ async function addSeniorOfficerPosition() {
 
   console.log(`Found Bidang: ${mesinBidang.name} (ID: ${mesinBidang.id})\n`);
 
-  // Get CREATOR role
   const creatorRole = await prisma.role.findFirst({
     where: { name: 'CREATOR' },
   });
@@ -34,7 +32,6 @@ async function addSeniorOfficerPosition() {
 
   console.log(`Found Role: ${creatorRole.name} (ID: ${creatorRole.id})\n`);
 
-  // Create Position
   const position = await prisma.position.upsert({
     where: {
       id: 0, // Will not match, forces create
@@ -52,7 +49,6 @@ async function addSeniorOfficerPosition() {
 
   console.log(`✅ Created Position: ${position.name} (ID: ${position.id})`);
 
-  // Assign CREATOR role to this position
   const positionRole = await prisma.positionRole.upsert({
     where: {
       positionId_roleId: {
@@ -69,7 +65,6 @@ async function addSeniorOfficerPosition() {
 
   console.log(`✅ Assigned CREATOR role to position`);
 
-  // Check Workflow for Bidang Pemeliharaan Mesin
   console.log(`\n📋 Checking Workflow for Bidang Pemeliharaan Mesin...`);
   const workflow = await prisma.workflow.findUnique({
     where: { bidangId: mesinBidang.id },

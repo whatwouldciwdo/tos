@@ -1,4 +1,3 @@
-// prisma/cleanup-test-users.cjs
 // Delete test users and associated data created for load testing
 const { PrismaClient } = require("@prisma/client");
 
@@ -7,7 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("🧹 Cleaning up test users and associated data...\n");
 
-  // Find all test users
   const testUsers = await prisma.user.findMany({
     where: {
       username: {
@@ -32,7 +30,7 @@ async function main() {
   const userIds = testUsers.map(u => u.id);
   const positionIds = [...new Set(testUsers.map(u => u.positionId).filter(Boolean))];
 
-  // Delete TORs created by test users (approval history will be cascade deleted)
+  // Approval history is cascade deleted with each TOR.
   const deletedTors = await prisma.tor.deleteMany({
     where: {
       creatorUserId: { in: userIds }
@@ -41,7 +39,6 @@ async function main() {
   console.log(`🗑️  Deleted ${deletedTors.count} TORs created by test users`);
 
 
-  // Delete test users
   const deletedUsers = await prisma.user.deleteMany({
     where: {
       id: { in: userIds }
@@ -49,7 +46,6 @@ async function main() {
   });
   console.log(`🗑️  Deleted ${deletedUsers.count} test users`);
 
-  // Delete position role assignments for test positions
   if (positionIds.length > 0) {
     const deletedPosRoles = await prisma.positionRole.deleteMany({
       where: {
@@ -58,7 +54,6 @@ async function main() {
     });
     console.log(`🗑️  Deleted ${deletedPosRoles.count} position role assignments`);
 
-    // Delete test positions
     const deletedPositions = await prisma.position.deleteMany({
       where: {
         id: { in: positionIds },

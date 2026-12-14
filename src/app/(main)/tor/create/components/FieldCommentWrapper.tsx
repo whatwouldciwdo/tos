@@ -181,7 +181,6 @@ export function FieldWithComment({
         )}
       </div>
 
-      {/* Inline Add Comment Form */}
       {isAdding && canComment && (
         <div className="bg-amber-50/90 border border-amber-300 rounded-lg p-3.5 shadow-sm space-y-2.5 mr-0 md:mr-11">
           <div className="flex items-center justify-between">
@@ -248,7 +247,6 @@ export function FieldWithComment({
         </div>
       )}
 
-      {/* Existing Comments List for this Field */}
       {fieldComments.length > 0 && (
         <div className={`space-y-2 ${canComment ? "mr-0 md:mr-11" : ""}`}>
           {fieldComments.map((item) => {

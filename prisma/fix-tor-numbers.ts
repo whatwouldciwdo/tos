@@ -1,6 +1,3 @@
-// Script to generate TOR numbers for existing TORs
-// Run this with: npx tsx prisma/fix-tor-numbers.ts
-
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -26,7 +23,6 @@ function generateTorNumber(title: string, createdAt: Date): string {
 async function main() {
   console.log('🔍 Finding TORs without numbers...');
   
-  // Find all TORs with NULL number
   const torsWithoutNumber = await prisma.tor.findMany({
     where: {
       number: null
@@ -56,7 +52,6 @@ async function main() {
     console.log(`    Old number: ${tor.number}`);
     console.log(`    New number: ${torNumber}`);
 
-    // Update the TOR with the new number
     await prisma.tor.update({
       where: { id: tor.id },
       data: { number: torNumber }

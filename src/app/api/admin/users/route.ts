@@ -1,4 +1,3 @@
-// src/app/api/admin/users/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
@@ -81,7 +80,7 @@ export async function POST(req: NextRequest) {
     console.error("Create user error:", err);
 
     if (err.code === "P2002") {
-      // unique constraint (email / positionId)
+      // Unique constraint on email or positionId
       return NextResponse.json(
         { message: "Email atau jabatan sudah digunakan user lain." },
         { status: 400 }

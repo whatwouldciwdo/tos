@@ -19,7 +19,6 @@ export function useModal(initialState = false): UseModalReturn {
   return { isOpen, open, close, toggle };
 }
 
-// Hook for alert modal with message state
 export interface UseAlertModalReturn extends UseModalReturn {
   showAlert: (message: string, type?: "success" | "error" | "warning" | "info") => void;
   alertMessage: string;
@@ -40,7 +39,6 @@ export function useAlertModal(): UseAlertModalReturn {
   return { isOpen, open, close, toggle, showAlert, alertMessage, alertType };
 }
 
-// Hook for confirm modal with callback
 export interface UseConfirmModalReturn extends UseModalReturn {
   showConfirm: (message: string, onConfirm: () => void, type?: "danger" | "warning" | "info") => void;
   confirmMessage: string;
@@ -68,7 +66,6 @@ export function useConfirmModal(): UseConfirmModalReturn {
   return { isOpen, open, close, toggle, showConfirm, confirmMessage, confirmCallback, confirmType };
 }
 
-// Hook for prompt modal with value and callback
 export interface UsePromptModalReturn extends UseModalReturn {
   showPrompt: (message: string, onConfirm: (value: string) => void, defaultValue?: string) => void;
   promptMessage: string;

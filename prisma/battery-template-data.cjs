@@ -1,16 +1,12 @@
-// Battery Template Data
-// Based on TPG BATTERY.pdf
-// Header structure: NO | SPESIFICATION REQUIREMENTS (with sub-columns) | NAMA VENDOR (PT. X, PT. Y, PT. Z) | KETERANGAN
-// SPESIFICATION REQUIREMENTS has internal sub-columns: [name, value1, value2, value3]
-// PT.X, PT.Y, PT.Z columns are for VENDOR input (empty by default)
+// Source: TPG BATTERY.pdf.
+// spec1-spec4 map to sub-columns under SPESIFICATION REQUIREMENTS; vendor fields stay empty for input.
 
 const batteryTemplateData = {
   name: "Battery",
-  renderMode: "table", // Table mode works correctly with spec1-spec4 structure
+  renderMode: "table", // Required for the spec1-spec4 sub-column layout.
   technicalParticulars: {
     headers: ["No.", "SPESIFICATION REQUIREMENTS", "PT. X", "PT. Y", "PT. Z", "KETERANGAN"],
-    // specColumns defines the sub-columns inside SPESIFICATION REQUIREMENTS
-    specColumns: 4, // Up to 4 sub-columns inside spec requirements
+    specColumns: 4,
     sections: [
       {
         id: "general",
@@ -96,11 +92,11 @@ const batteryTemplateData = {
             vendorPTY: "",
             vendorPTZ: "",
             keterangan: "",
-            mergeSpec1Rows: 8 // This cell spans 8 rows (9-16)
+            mergeSpec1Rows: 8
           },
           {
             id: "10",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Plate",
             spec3: "Positif: TUBULAR",
             spec4: "Negatif: GRID",
@@ -111,7 +107,7 @@ const batteryTemplateData = {
           },
           {
             id: "11",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Lead Alloying",
             spec3: "Low Antimony",
             spec4: "0,5 – 1 %",
@@ -122,7 +118,7 @@ const batteryTemplateData = {
           },
           {
             id: "12",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Container",
             spec3: "High Quality Transparent Electrolyte Proof Material (AcryloNitrile-Styrene)",
             spec4: "Black Color container is NOT APPROVED",
@@ -133,7 +129,7 @@ const batteryTemplateData = {
           },
           {
             id: "13",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Number of Poles Terminal",
             spec3: "Positif: Min. 3 pcs",
             spec4: "Negatif: Min. 3 pcs",
@@ -144,7 +140,7 @@ const batteryTemplateData = {
           },
           {
             id: "14",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Electrolyte Specific Grafity (SG)",
             spec3: "1.22 atau 1.24",
             spec4: "At 25 °C",
@@ -155,7 +151,7 @@ const batteryTemplateData = {
           },
           {
             id: "15",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Full Charge Electrolyte Specific Gravity (SG)",
             spec3: "1,27",
             spec4: "At 25 °C",
@@ -166,7 +162,7 @@ const batteryTemplateData = {
           },
           {
             id: "16",
-            spec1: "", // Empty because merged with row 9
+            spec1: "",
             spec2: "Design Life Time",
             spec3: "Min 20 years (Certified Letter by Manufacture)",
             spec4: "At 20 °C",
@@ -380,7 +376,7 @@ const batteryTemplateData = {
       }
     ]
   },
-  // ITP, DRS, PGRS use default format (empty arrays)
+  // Empty arrays fall back to the default ITP, DRS, and PGRS format.
   inspectionTestingPlans: [],
   documentRequestSheets: [],
   performanceGuarantees: []

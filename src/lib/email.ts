@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
 
-// Email configuration
 const SMTP_CONFIG = {
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.SMTP_PORT || '587'),
@@ -14,7 +13,6 @@ const SMTP_CONFIG = {
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3120';
 const ENABLE_NOTIFICATIONS = process.env.ENABLE_EMAIL_NOTIFICATIONS !== 'false';
 
-// Create reusable transporter
 const createTransporter = () => {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.warn('⚠️ Email not configured. Set SMTP_USER and SMTP_PASS in .env');
@@ -24,7 +22,6 @@ const createTransporter = () => {
   return nodemailer.createTransport(SMTP_CONFIG);
 };
 
-// Email template wrapper
 const createEmailHTML = (content: string) => `
 <!DOCTYPE html>
 <html>
@@ -106,7 +103,6 @@ const createEmailHTML = (content: string) => `
 </html>
 `;
 
-// Notification: TOR Submitted for Approval
 export async function sendSubmitNotification(params: {
   to: string;
   torNumber: string;
@@ -149,7 +145,6 @@ export async function sendSubmitNotification(params: {
   });
 }
 
-// Notification: TOR Needs Revision
 export async function sendRevisionNotification(params: {
   to: string;
   torNumber: string;
@@ -197,7 +192,6 @@ export async function sendRevisionNotification(params: {
   });
 }
 
-// Notification: TOR Approved
 export async function sendApprovalNotification(params: {
   to: string;
   torNumber: string;
@@ -252,7 +246,6 @@ export async function sendApprovalNotification(params: {
   });
 }
 
-// Notification: TOR Rejected
 export async function sendRejectionNotification(params: {
   to: string;
   torNumber: string;
@@ -300,7 +293,6 @@ export async function sendRejectionNotification(params: {
   });
 }
 
-// Core send email function
 async function sendEmail(params: {
   to: string;
   subject: string;
@@ -325,7 +317,7 @@ async function sendEmail(params: {
       attachments: [{
         filename: 'pln-tos-logo.jpg',
         path: './public/pln-tos-logo.jpg',
-        cid: 'plnlogo' // CID for embedding in email
+        cid: 'plnlogo'
       }]
     });
 

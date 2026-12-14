@@ -8,7 +8,6 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// POST /api/tor/[id]/analyze - Analisa dokumen TOR (Tab 1-6) sebelum submit
 export async function POST(_req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
@@ -38,7 +37,6 @@ export async function POST(_req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "Dokumen TOR tidak ditemukan" }, { status: 404 });
     }
 
-    // Only creator or super admin can run pre-submit analysis
     if (tor.creatorUserId !== user.id && !user.isSuperAdmin) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }

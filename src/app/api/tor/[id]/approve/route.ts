@@ -6,14 +6,12 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// POST /api/tor/[id]/approve
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
     const { id } = await context.params;
     const torId = parseInt(id);
 
-    // 1. Get TOR with Bidang info
     const tor = await prisma.tor.findUnique({
       where: { id: torId },
       include: {
@@ -25,7 +23,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // 2. Validate Status
     if (tor.statusStage === "DRAFT" || tor.statusStage === "REVISE") {
       return NextResponse.json(
         { message: "ToR is not in an approval stage" },
@@ -40,7 +37,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 3. Get Workflow and Current Step
     const workflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: {
@@ -68,9 +64,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 4. Check Permission (User Position must match Step Position)
-    // Note: Super Admin might be able to bypass, but strictly for approval workflow, usually it's role based.
-    // For now, let's strictly enforce position match unless it's super admin for debugging.
+    // Super Admin may bypass the step position check for debugging.
     if (user.positionId !== currentStep.positionId && !user.isSuperAdmin) {
       return NextResponse.json(
         { message: "You are not authorized to approve this step" },
@@ -78,14 +72,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 5. Determine Next State
     let nextStepNumber = tor.currentStepNumber;
     let nextStatusStage: any = tor.statusStage;
     let isFinal = false;
 
     if (currentStep.isLastStep) {
       isFinal = true;
-      // Status stage remains the same (e.g. APPROVAL_4) but isFinalApproved becomes true
+      // Keep the final statusStage (e.g. APPROVAL_4) when marking isFinalApproved.
     } else {
       const nextStep = workflow.steps.find(
         (s) => s.stepNumber === tor.currentStepNumber + 1
@@ -101,7 +94,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       nextStatusStage = nextStep.statusStage;
     }
 
-    // 6. Update TOR
     const updatedTor = await prisma.tor.update({
       where: { id: torId },
       data: {
@@ -111,7 +103,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // 7. Log History
     await prisma.torApprovalHistory.create({
       data: {
         torId: torId,
@@ -126,11 +117,9 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // Send email notifications
     try {
       const { sendApprovalNotification } = await import("@/lib/email");
       
-      // 1. Notify creator about approval progress
       const creator = await prisma.user.findUnique({
         where: { id: tor.creatorUserId },
       });
@@ -147,7 +136,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
         });
       }
 
-      // 2. If not final, notify next approver
       if (!isFinal) {
         const nextStep = workflow.steps.find(
           (s) => s.stepNumber === nextStepNumber

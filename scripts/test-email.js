@@ -1,6 +1,3 @@
-// scripts/test-email.js
-// Test script to verify Gmail SMTP connection and email sending
-
 require('dotenv').config();
 const nodemailer = require('nodemailer').default || require('nodemailer');
 
@@ -17,7 +14,6 @@ const SMTP_CONFIG = {
 async function testEmailConnection() {
   console.log('🧪 Testing Gmail SMTP Connection...\n');
 
-  // Check environment variables
   console.log('📋 Configuration:');
   console.log(`   SMTP_HOST: ${SMTP_CONFIG.host}`);
   console.log(`   SMTP_PORT: ${SMTP_CONFIG.port}`);
@@ -33,17 +29,15 @@ async function testEmailConnection() {
   }
 
   try {
-    // Test connection
     console.log('🔌 Testing connection...');
     const transporter = nodemailer.createTransporter(SMTP_CONFIG);
     await transporter.verify();
     console.log('✅ SMTP connection successful!\n');
 
-    // Send test email
     console.log('📧 Sending test email...');
     const info = await transporter.sendMail({
       from: `"TOR Online System Test" <${SMTP_CONFIG.auth.user}>`,
-      to: SMTP_CONFIG.auth.user, // Send to self
+      to: SMTP_CONFIG.auth.user,
       subject: '✅ TOR Online System - Email Test',
       html: `
         <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto;">

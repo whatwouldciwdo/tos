@@ -1,4 +1,3 @@
-// Script to add EXPORT role to position #20
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -7,7 +6,6 @@ async function addExportRole() {
   try {
     console.log('🔍 Finding EXPORT role...');
     
-    // Find EXPORT role
     const exportRole = await prisma.role.findFirst({
       where: { name: 'EXPORT' }
     });
@@ -25,12 +23,10 @@ async function addExportRole() {
       
       console.log('✅ EXPORT role created:', newRole);
       
-      // Now add it to position #20
       await addRoleToPosition(newRole.id, 20);
     } else {
       console.log('✅ EXPORT role found:', exportRole);
       
-      // Check if position #20 already has EXPORT role
       const existing = await prisma.positionRole.findFirst({
         where: {
           positionId: 20,
@@ -45,7 +41,6 @@ async function addExportRole() {
       }
     }
     
-    // Show updated position roles
     console.log('\n📋 Current roles for Position #20:');
     const position = await prisma.position.findUnique({
       where: { id: 20 },

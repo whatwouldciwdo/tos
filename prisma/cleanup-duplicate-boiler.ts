@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function cleanupDuplicateBoiler() {
   console.log('🧹 Cleaning up duplicate BOILER positions...\n');
 
-  // Find all BOILER positions
   const boilerPositions = await prisma.position.findMany({
     where: {
       name: {
@@ -28,7 +27,6 @@ async function cleanupDuplicateBoiler() {
   });
   console.log('');
 
-  // Keep only ID #2: SENIOR OFFICER ENJINIRING BOILER DAN HRSG UBP CLG
   const correctPosition = boilerPositions.find(p => 
     p.name === "SENIOR OFFICER ENJINIRING BOILER DAN HRSG UBP CLG"
   );
@@ -55,7 +53,6 @@ async function cleanupDuplicateBoiler() {
 
     console.log(`✅ Created correct position: ID ${created.id}`);
     
-    // Add CREATOR and EDITOR roles
     const creatorRole = await prisma.role.findUnique({ where: { name: 'CREATOR' } });
     const editorRole = await prisma.role.findUnique({ where: { name: 'EDITOR' } });
 
@@ -94,7 +91,6 @@ async function cleanupDuplicateBoiler() {
     console.log(`✅ Correct position exists: ID ${correctPosition.id}`);
   }
 
-  // Delete duplicates (positions with "CLG PGU" suffix)
   const duplicates = boilerPositions.filter(p => 
     p.name.includes('CLG PGU') || p.name !== "SENIOR OFFICER ENJINIRING BOILER DAN HRSG UBP CLG"
   );
@@ -102,7 +98,6 @@ async function cleanupDuplicateBoiler() {
   for (const dup of duplicates) {
     console.log(`🗑️  Deleting duplicate: ID ${dup.id} - ${dup.name}`);
     
-    // Delete related records first
     await prisma.positionRole.deleteMany({
       where: { positionId: dup.id }
     });
@@ -111,14 +106,12 @@ async function cleanupDuplicateBoiler() {
       where: { positionId: dup.id }
     });
 
-    // Check if any users have this position
     const usersWithPosition = await prisma.user.count({
       where: { positionId: dup.id }
     });
 
     if (usersWithPosition > 0) {
       console.log(`   ⚠️  Position has ${usersWithPosition} user(s), updating them...`);
-      // Update users to use the correct position
       if (correctPosition) {
         await prisma.user.updateMany({
           where: { positionId: dup.id },
@@ -127,7 +120,6 @@ async function cleanupDuplicateBoiler() {
       }
     }
 
-    // Delete the position
     await prisma.position.delete({
       where: { id: dup.id }
     });

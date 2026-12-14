@@ -13,12 +13,11 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
     onChange({ [field]: value });
   };
 
-  // ✅ Director Proposals Handlers
   const addDirectorProposal = () => {
     const current = formData.directorProposals || [];
     const newProposal: DirectorProposal = {
       id: uuidv4(),
-      name: "Senior Manager Unit", // Default value
+      name: "Senior Manager Unit",
     };
     handleInputChange("directorProposals", [...current, newProposal]);
   };
@@ -35,7 +34,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
     handleInputChange("directorProposals", updated);
   };
 
-  // ✅ Field Director Proposals Handlers
   const addFieldDirectorProposal = () => {
     const current = formData.fieldDirectorProposals || [];
     const newProposal: FieldDirectorProposal = {
@@ -66,9 +64,7 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         Usulan
       </h2>
 
-      {/* Usulan Pelaksana Direksi Pekerjaan & Direksi Lapangan */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Left Column: Direksi Pekerjaan */}
         <FieldWithComment
           fieldKey="directorProposals"
           fieldLabel="Usulan Pelaksana Direksi Pekerjaan"
@@ -126,7 +122,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
           </div>
         </FieldWithComment>
 
-        {/* Right Column: Direksi Lapangan */}
         <FieldWithComment
           fieldKey="fieldDirectorProposals"
           fieldLabel="Usulan Direksi Lapangan"
@@ -185,7 +180,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         </FieldWithComment>
       </div>
 
-      {/* Persyaratan Calon Penyedia - TiptapEditor */}
       <FieldWithComment fieldKey="vendorRequirements" fieldLabel="Persyaratan Calon Penyedia">
         <TiptapEditor
           label="Persyaratan Calon Penyedia"
@@ -210,7 +204,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         />
       </FieldWithComment>
 
-      {/* Usulan Metode Pengadaan - TiptapEditor */}
       <FieldWithComment fieldKey="procurementMethod" fieldLabel="Usulan Metode Pengadaan">
         <TiptapEditor
           label="Usulan Metode Pengadaan"
@@ -225,7 +218,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         />
       </FieldWithComment>
 
-      {/* Usulan Aturan Pembayaran - TiptapEditor */}
       <FieldWithComment fieldKey="paymentTerms" fieldLabel="Usulan Aturan Pembayaran">
         <TiptapEditor
           label="Usulan Aturan Pembayaran"
@@ -243,7 +235,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         />
       </FieldWithComment>
 
-      {/* Usulan Aturan Denda - TiptapEditor */}
       <FieldWithComment fieldKey="penaltyRules" fieldLabel="Usulan Aturan Denda">
         <TiptapEditor
           label="Usulan Aturan Denda"
@@ -263,7 +254,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         />
       </FieldWithComment>
 
-      {/* Rencana Anggaran Biaya (RAB) - Budget Table */}
       <FieldWithComment fieldKey="budgetItems" fieldLabel="Rencana Anggaran Biaya (RAB)">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -273,7 +263,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         </div>
       </FieldWithComment>
 
-      {/* Persyaratan Lainnya - TiptapEditor */}
       <FieldWithComment fieldKey="otherRequirements" fieldLabel="Persyaratan Lainnya">
         <TiptapEditor
           label="Persyaratan Lainnya"
@@ -288,7 +277,6 @@ export default function Tab4Usulan({ formData, onChange, isEditing = false, ydoc
         />
       </FieldWithComment>
 
-      {/* Risk Assessment - TiptapEditor */}
       <FieldWithComment fieldKey="riskAssessment" fieldLabel="Risk Assessment">
         <TiptapEditor
           label="Risk Assessment"

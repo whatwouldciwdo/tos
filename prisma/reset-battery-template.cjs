@@ -1,4 +1,3 @@
-// Script to delete and re-create Battery template with correct renderMode
 const { PrismaClient } = require('@prisma/client');
 const batteryTemplateData = require('./battery-template-data.cjs');
 

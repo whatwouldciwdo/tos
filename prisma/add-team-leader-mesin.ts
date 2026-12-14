@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function addTeamLeaderPosition() {
   console.log('➕ Adding TEAM LEADER PEMELIHARAAN MESIN position...\n');
 
-  // Get Bidang Pemeliharaan Mesin
   const mesinBidang = await prisma.bidang.findFirst({
     where: {
       OR: [
@@ -22,7 +21,6 @@ async function addTeamLeaderPosition() {
 
   console.log(`Found Bidang: ${mesinBidang.name} (ID: ${mesinBidang.id})\n`);
 
-  // Get CREATOR role
   const creatorRole = await prisma.role.findFirst({
     where: { name: 'CREATOR' },
   });
@@ -34,7 +32,6 @@ async function addTeamLeaderPosition() {
 
   console.log(`Found Role: ${creatorRole.name} (ID: ${creatorRole.id})\n`);
 
-  // Create Position
   const position = await prisma.position.upsert({
     where: {
       id: 0, // Will not match, forces create
@@ -44,7 +41,7 @@ async function addTeamLeaderPosition() {
       code: 'TL-MESIN',
       bidangId: mesinBidang.id,
       isGlobal: false,
-      levelOrder: 100, // Adjust as needed
+      levelOrder: 100,
       isActive: true,
     },
     update: {},
@@ -52,7 +49,6 @@ async function addTeamLeaderPosition() {
 
   console.log(`✅ Created Position: ${position.name} (ID: ${position.id})`);
 
-  // Assign CREATOR role to this position
   const positionRole = await prisma.positionRole.upsert({
     where: {
       positionId_roleId: {

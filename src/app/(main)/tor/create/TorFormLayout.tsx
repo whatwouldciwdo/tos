@@ -20,7 +20,7 @@ import CollabPresence from "@/components/CollabPresence";
 import AiAnalysisModal from "./components/AiAnalysisModal";
 import type { TorAnalysisResult } from "@/lib/ai/tor-analyzer";
 
-// Map fields to their corresponding tab IDs for robust comment counting & navigation
+// Map tab IDs to field keys for comment counting and navigation.
 export const TAB_FIELD_MAP: Record<TabId, string[]> = {
   "informasi-umum": [
     "creationDate",
@@ -87,9 +87,7 @@ interface TorFormLayoutProps {
   creatorPosition?: string;
   isViewOnly?: boolean;
   hasExportRole?: boolean;
-  // NEW: Info pengguna yang sedang login (untuk fitur kolaborasi)
   currentUserName?: string;
-  // NEW: Props untuk fitur komentar / revisi per field
   canComment?: boolean;
   currentUserId?: number;
   isCreator?: boolean;
@@ -115,15 +113,10 @@ export default function TorFormLayout({
   const [activeTab, setActiveTab] = useState<TabId>("informasi-umum");
   const [showCommentsSummary, setShowCommentsSummary] = useState(true);
 
-  // Refs for auto-save and date initialization
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveDataRef = useRef<string>('');
   const hasInitializedDates = useRef(false);
 
-  // =============================================================
-  // FITUR KOLABORASI REAL-TIME
-  // Inisialisasi hook kolaborasi — hanya aktif jika torId ada
-  // =============================================================
   const {
     ydoc,
     provider,
@@ -133,11 +126,9 @@ export default function TorFormLayout({
     userColor,
   } = useCollaboration(torId, currentUserName);
 
-  // Update awareness saat tab aktif berganti
   useEffect(() => {
     updatePresence({ activeTab });
   }, [activeTab, updatePresence]);
-  // =============================================================
   const [formData, setFormData] = useState<TorFormData>({
     title: initialData?.title || "",
     description: initialData?.description || "",
@@ -181,7 +172,7 @@ export default function TorFormLayout({
     paymentTerms: initialData?.paymentTerms || "",
     penaltyRules: initialData?.penaltyRules || "",
     otherRequirements: initialData?.otherRequirements || "",
-    ppnRate: initialData?.ppnRate ?? 11, // Default PPN to 11%
+    ppnRate: initialData?.ppnRate ?? 11,
     ppnIncluded: initialData?.ppnIncluded ?? true,
     revisionTermOfReference: initialData?.revisionTermOfReference || "<p><strong>Revisi Term of Reference</strong></p><p>Term of Reference ini memungkinkan untuk direvisi, dengan ketentuan :</p><p>a. Adanya perubahan isi DMR yang mempengaruhi isi TOR.</p><p>b. Mencantumkan komitmen waktu revisi TOR dalam hari kalender, sebelum dimulainya pelaksanaan proses pengadaan barang atau jasa.</p>",
     approvalSignatures: initialData?.approvalSignatures || [],
@@ -200,7 +191,6 @@ export default function TorFormLayout({
   const [isSaving, setIsSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Pre-submit AI Analysis Modal state
   const [submitChoiceModalOpen, setSubmitChoiceModalOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiMinimized, setAiMinimized] = useState(false);
@@ -212,30 +202,24 @@ export default function TorFormLayout({
   const [isExporting, setIsExporting] = useState(false);
   const [isChangingTab, setIsChangingTab] = useState(false);
 
-  // Check if there are unsaved changes
   const hasUnsavedChanges = useMemo(() => {
     if (!lastSaveDataRef.current) return false;
     return JSON.stringify(formData) !== lastSaveDataRef.current;
   }, [formData, lastSaved]);
   
-  // Modal hooks
   const alertModal = useAlertModal();
   const confirmModal = useConfirmModal();
   
-  // Per-tab editing state
   const [tabEditingState, setTabEditingState] = useState<Record<TabId, boolean>>(() => ({
     "informasi-umum": !isViewOnly,
     "pendahuluan": false,
     "tahapan-pekerjaan": false,
     "usulan": false,
     "lembar-pengesahan": false,
-    // Lampiran dapat diunggah langsung saat membuat/mengedit TOR.
-    // Sebelumnya false membuat kontrol upload tidak dirender sebelum tombol Edit
-    // pada toolbar tab ditekan.
+    // Lampiran dapat diunggah langsung tanpa menekan tombol Edit terlebih dahulu.
     "lampiran": !isViewOnly,
   }));
 
-  // Initialize dates on client-side and set initial save state reference
   useEffect(() => {
     if (!hasInitializedDates.current && !initialData && !formData.creationDate) {
       const today = new Date().toISOString().split("T")[0];
@@ -255,11 +239,9 @@ export default function TorFormLayout({
     }
   }, []);
 
-  // Helper function to convert ISO date string to YYYY-MM-DD
   const formatDateForInput = (dateString: string | null | undefined): string => {
     if (!dateString) return "";
     try {
-      // Handle both ISO strings and already formatted dates
       const date = new Date(dateString);
       if (isNaN(date.getTime())) return "";
       return date.toISOString().split("T")[0];
@@ -276,7 +258,6 @@ export default function TorFormLayout({
     });
   };
 
-  // Reload data from database
   const reloadData = useCallback(async () => {
     if (!torId) return;
     
@@ -334,7 +315,7 @@ export default function TorFormLayout({
         paymentTerms: freshData.paymentTerms || "",
         penaltyRules: freshData.penaltyRules || "",
         otherRequirements: freshData.otherRequirements || "",
-        ppnRate: freshData.ppnRate ?? 11, // Default PPN to 11%
+        ppnRate: freshData.ppnRate ?? 11,
         ppnIncluded: freshData.ppnIncluded ?? true,
         revisionTermOfReference: freshData.revisionTermOfReference || "",
         approvalSignatures: freshData.approvalSignatures || [],
@@ -348,7 +329,6 @@ export default function TorFormLayout({
 
       setFormData(reloadedFormData);
       
-      // Update last saved data reference
       lastSaveDataRef.current = JSON.stringify(reloadedFormData);
       
       console.log('✅ Data reloaded successfully');
@@ -364,7 +344,6 @@ export default function TorFormLayout({
   }, [torId, alertModal]);
 
   const handleSave = useCallback(async (isAutoSave = false) => {
-    // Don't save in view-only mode
     if (isViewOnly) {
       console.log('⚠️ Save skipped: view-only mode');
       return;
@@ -375,7 +354,7 @@ export default function TorFormLayout({
     try {
       const url = torId ? `/api/tor/${torId}` : "/api/tor";
       const method = torId ? "PUT" : "POST";
-      const isCreatingNew = !torId; // Track if this is first save
+      const isCreatingNew = !torId;
 
       const response = await fetch(url, {
         method,
@@ -435,7 +414,7 @@ export default function TorFormLayout({
         paymentTerms: savedTor.paymentTerms || "",
         penaltyRules: savedTor.penaltyRules || "",
         otherRequirements: savedTor.otherRequirements || "",
-        ppnRate: savedTor.ppnRate ?? 11, // Default PPN to 11%
+        ppnRate: savedTor.ppnRate ?? 11,
         ppnIncluded: savedTor.ppnIncluded ?? true,
         revisionTermOfReference: savedTor.revisionTermOfReference || "",
         approvalSignatures: savedTor.approvalSignatures || [],
@@ -449,21 +428,18 @@ export default function TorFormLayout({
           : formData.fieldComments || [],
       };
 
-      // Update last saved data reference with exactly what we put in formData!
       lastSaveDataRef.current = JSON.stringify(savedFormData);
       
-      // ✅ FIX: Redirect to edit mode after first save to prevent duplicates
+      // Redirect to edit mode after first save to prevent duplicate creation.
       if (isCreatingNew) {
         console.log(`✅ TOR created with ID ${savedTor.id}, redirecting to edit mode...`);
         if (!isAutoSave) {
           alertModal.showAlert('ToR created successfully! Redirecting...', 'success');
         }
-        // Redirect to edit mode - this prevents duplicate creation on subsequent saves
         router.push(`/tor/create?id=${savedTor.id}`);
-        return; // Exit early, page will reload in edit mode
+        return;
       }
       
-      // Update form data with saved response (only for updates)
       setFormData(savedFormData);
 
       setLastSaved(new Date());
@@ -487,26 +463,23 @@ export default function TorFormLayout({
     }
   }, [torId, formData, router, activeTab, alertModal, isViewOnly, formatDateForInput]);
 
-  // ✅ FIX: Debounced auto-save (saves 3 seconds after last change)
+  // Debounced auto-save for existing TORs (3s after last change).
   useEffect(() => {
-    if (!torId) return; // Only auto-save for existing TORs
+    if (!torId) return;
 
-    // Clear previous timeout
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
 
-    // Check if data has changed
     const currentData = JSON.stringify(formData);
     if (currentData === lastSaveDataRef.current) {
-      return; // No changes, skip
+      return;
     }
 
-    // Set new timeout
     saveTimeoutRef.current = setTimeout(() => {
       console.log('⏰ Triggering auto-save...');
       handleSave(true);
-    }, 3000); // 3 seconds after last change
+    }, 3000);
 
     return () => {
       if (saveTimeoutRef.current) {
@@ -561,7 +534,6 @@ export default function TorFormLayout({
         throw new Error(data.message || "Gagal menjalankan analisa AI");
       }
 
-      // Jika fitur AI dinonaktifkan oleh Admin
       if (data.skipped || data.enabled === false) {
         setAiModalOpen(false);
         setAiAnalyzing(false);
@@ -595,7 +567,6 @@ export default function TorFormLayout({
   };
 
   const handleSubmit = async () => {
-    // Validation
     if (!formData.title || !formData.background || !formData.objective) {
       alertModal.showAlert(
         "Please fill in required fields: Title, Background, and Objective",
@@ -604,7 +575,7 @@ export default function TorFormLayout({
       return;
     }
 
-    // Tampilkan popup pilihan (Analisa AI Dulu atau Langsung Submit), tidak otomatis auto-analyze
+    // Tampilkan popup pilihan daripada langsung menjalankan analisa AI.
     setSubmitChoiceModalOpen(true);
   };
 
@@ -849,12 +820,10 @@ export default function TorFormLayout({
   return (
     <div className={isViewOnly ? "text-white" : "min-h-screen neu-bg px-6 py-10 text-white"}>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-2xl md:text-3xl font-bold text-white">
             {isViewOnly ? "Detail Dokumen TOR" : torId ? "Edit TOR" : "Create New TOR"}
           </h1>
-          {/* Presence indicator — hanya tampil jika ada torId (mode edit) */}
           {torId && (
             <CollabPresence
               collaborators={collaborators}
@@ -865,7 +834,6 @@ export default function TorFormLayout({
           )}
         </div>
 
-        {/* Info Card */}
         {!isViewOnly && (
           <div className="neu-card p-6">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -890,7 +858,6 @@ export default function TorFormLayout({
                 <div className="text-sm text-gray-300">
                   Nilai Anggaran: <span className="text-[#42ff6b] font-semibold">{formatCurrency(formData.budgetAmount || undefined, formData.budgetCurrency || undefined)}</span>
                 </div>
-                {/* Only show Export button when user has EXPORT role */}
                 {!isViewOnly && hasExportRole && (
                   <button
                     type="button"
@@ -929,7 +896,6 @@ export default function TorFormLayout({
           </div>
         )}
 
-        {/* Field Comments / Revision Summary Banner */}
         {(fieldComments.length > 0 || canComment) && (
           <div className="neu-card border border-amber-500/30 p-5">
             <div className="flex items-center justify-between gap-3">
@@ -1017,7 +983,6 @@ export default function TorFormLayout({
           </div>
         )}
 
-        {/* Tab Navigation */}
         <div className="neu-inset p-2 flex gap-2 overflow-x-auto">
           {tabs.map((tab) => {
             const tabComments = fieldComments.filter(
@@ -1032,7 +997,6 @@ export default function TorFormLayout({
                 onClick={async () => {
                   if (isChangingTab) return;
                   setIsChangingTab(true);
-                  // Small delay for better UX
                   await new Promise(resolve => setTimeout(resolve, 200));
                   setActiveTab(tab.id);
                   setIsChangingTab(false);
@@ -1073,7 +1037,6 @@ export default function TorFormLayout({
           })}
         </div>
 
-        {/* Tab Content */}
         <div className="neu-form-scope bg-[#eef2f7] text-gray-900 rounded-2xl border border-white/20 shadow-[9px_9px_20px_#16181b,-9px_-9px_20px_#32363d] min-h-[500px]">
           {activeTab !== "informasi-umum" && !isViewOnly && (
             <div className="flex justify-end p-4 pb-0">
@@ -1145,7 +1108,6 @@ export default function TorFormLayout({
                   bidangId={formData.bidangId}
                   creatorName={creatorName}
                   creatorPosition={creatorPosition}
-                  // Teruskan props kolaborasi ke semua tab
                   ydoc={ydoc}
                   awarenessProvider={provider}
                   collabUser={{ name: currentUserName, color: userColor }}
@@ -1155,7 +1117,6 @@ export default function TorFormLayout({
           </div>
         </div>
 
-        {/* Action Buttons */}
         {!isViewOnly && (
           <div className="flex justify-between items-center mt-6">
             <button
@@ -1224,7 +1185,6 @@ export default function TorFormLayout({
         )}
       </div>
       
-      {/* Modals */}
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={alertModal.close}
@@ -1239,7 +1199,6 @@ export default function TorFormLayout({
         type={confirmModal.confirmType}
       />
 
-      {/* Popup Pilihan Sebelum Submit (Analisa AI Dulu atau Langsung Submit) */}
       <Modal
         isOpen={submitChoiceModalOpen}
         onClose={() => {

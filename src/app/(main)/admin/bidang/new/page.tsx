@@ -1,4 +1,3 @@
-// src/app/(main)/admin/bidang/new/page.tsx
 import BidangForm from "../BidangForm";
 
 export default function NewBidangPage() {

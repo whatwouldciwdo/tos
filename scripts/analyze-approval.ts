@@ -8,7 +8,6 @@ async function analyzeApprovalFlow() {
   console.log('='.repeat(60));
   console.log('');
 
-  // 1. Check TOR 8
   console.log('1️⃣ STATUS TOR ID 8:');
   console.log('-'.repeat(60));
   const tor = await prisma.tor.findUnique({
@@ -35,7 +34,6 @@ async function analyzeApprovalFlow() {
   console.log(`   Final Approved: ${tor.isFinalApproved}`);
   console.log('');
 
-  // 2. Check Workflow for this Bidang
   console.log('2️⃣ WORKFLOW CONFIGURATION:');
   console.log('-'.repeat(60));
   const workflow = await prisma.workflow.findUnique({
@@ -76,7 +74,6 @@ async function analyzeApprovalFlow() {
     console.log('');
   });
 
-  // 3. Check Users who can approve current step
   console.log('3️⃣ APPROVERS FOR CURRENT STEP:');
   console.log('-'.repeat(60));
   const currentStep = workflow.steps.find(s => s.stepNumber === tor.currentStepNumber);
@@ -119,7 +116,6 @@ async function analyzeApprovalFlow() {
   }
   console.log('');
 
-  // 4. Check Approval History
   console.log('4️⃣ APPROVAL HISTORY:');
   console.log('-'.repeat(60));
   const history = await prisma.torApprovalHistory.findMany({
@@ -144,7 +140,6 @@ async function analyzeApprovalFlow() {
     });
   }
 
-  // 5. All Users (for reference)
   console.log('5️⃣ ALL USERS IN SYSTEM:');
   console.log('-'.repeat(60));
   const allUsers = await prisma.user.findMany({

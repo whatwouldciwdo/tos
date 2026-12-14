@@ -6,7 +6,6 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// POST /api/tor/[id]/reject
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
@@ -22,7 +21,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 1. Get TOR
     const tor = await prisma.tor.findUnique({
       where: { id: torId },
     });
@@ -31,7 +29,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // 2. Validate Status
     if (tor.statusStage === "DRAFT" || tor.statusStage === "REVISE") {
       return NextResponse.json(
         { message: "ToR is not in an approval stage" },
@@ -39,7 +36,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 3. Get Workflow Step
     const workflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: { steps: true },
@@ -50,7 +46,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
     const currentStep = workflow.steps.find((s) => s.stepNumber === tor.currentStepNumber);
     if (!currentStep) return NextResponse.json({ message: "Step not found" }, { status: 500 });
 
-    // 4. Check Permission
     if (user.positionId !== currentStep.positionId && !user.isSuperAdmin) {
       return NextResponse.json(
         { message: "You are not authorized to reject this step" },
@@ -58,18 +53,16 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 5. Update TOR - set to REVISE status and reset step number
-    // Note: Schema doesn't have REJECTED status, so we use REVISE with REJECT action in history.
-    // Reset currentStepNumber to 0 so creator can re-submit through full approval workflow.
+    // Schema lacks a REJECTED status, so return to REVISE and log REJECT in history.
+    // Reset step to 0 so the creator can resubmit from the start.
     const updatedTor = await prisma.tor.update({
       where: { id: torId },
       data: {
         statusStage: "REVISE",
-        currentStepNumber: 0, // Reset to 0 so progress bar resets
+        currentStepNumber: 0,
       },
     });
 
-    // 6. Log History
     await prisma.torApprovalHistory.create({
       data: {
         torId: torId,
@@ -84,7 +77,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // Send email notification to creator
     try {
       const { sendRejectionNotification } = await import("@/lib/email");
       

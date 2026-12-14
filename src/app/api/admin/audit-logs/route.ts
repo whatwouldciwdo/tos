@@ -1,4 +1,3 @@
-// src/app/api/admin/audit-logs/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
@@ -46,29 +45,24 @@ export async function GET(req: NextRequest) {
 
     const where: any = {};
 
-    // Date range filter
     if (startDate || endDate) {
       where.createdAt = {};
       if (startDate) {
-        // Start of start date
         const start = new Date(startDate);
         start.setHours(0, 0, 0, 0);
         where.createdAt.gte = start;
       }
       if (endDate) {
-        // End of end date
         const end = new Date(endDate);
         end.setHours(23, 59, 59, 999);
         where.createdAt.lte = end;
       }
     }
 
-    // Status filter
     if (status && status !== "ALL") {
       where.status = status;
     }
 
-    // Search query (username, name, ipAddress)
     if (search && search.trim()) {
       const q = search.trim();
       where.OR = [
@@ -131,7 +125,6 @@ export async function GET(req: NextRequest) {
           },
         },
       }),
-      // Stats for filtered date range or overall
       prisma.loginLog.count({
         where: {
           ...(where.createdAt ? { createdAt: where.createdAt } : {}),

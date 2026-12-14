@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function verifyPositions() {
   console.log('🔍 Verifying position assignments...\n');
 
-  // Check BOILER in Outage
   const boilerOutage = await prisma.position.findFirst({
     where: {
       name: "SENIOR OFFICER ENJINIRING BOILER DAN HRSG UBP CLG",
@@ -31,7 +30,6 @@ async function verifyPositions() {
 
   console.log('');
 
-  // Check TURBIN in Mesin
   const turbineMesin = await prisma.position.findFirst({
     where: {
       name: "SENIOR OFFICER ENJINIRING TURBIN DAN GENERATOR UBP CLG",

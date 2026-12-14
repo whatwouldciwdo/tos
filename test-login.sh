@@ -1,5 +1,4 @@
 #!/bin/bash
-# Quick test script to check login endpoint
 
 echo "Testing login endpoint..."
 curl -X POST http://localhost:3000/api/login \

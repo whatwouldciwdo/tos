@@ -17,7 +17,6 @@ import { Color } from "@tiptap/extension-color";
 import { TaskList } from "@tiptap/extension-task-list";
 import { TaskItem } from "@tiptap/extension-task-item";
 import { useCallback, useState, useEffect, useRef } from "react";
-// NEW: Collaboration imports (opsional — tidak mempengaruhi mode non-collab)
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type * as Y from "yjs";
@@ -61,14 +60,13 @@ interface TiptapEditorProps {
   required?: boolean;
   readOnly?: boolean;
   onCaptionPrompt?: (currentCaption: string, onConfirm: (newCaption: string) => void) => void;
-  // NEW: Props kolaborasi (opsional — jika tidak diisi, editor berfungsi seperti biasa)
   ydoc?: Y.Doc | null;
   fieldName?: string; // Nama unik field, misal: "introduction", "background"
   awarenessProvider?: any; // WebsocketProvider instance
   collabUser?: { name: string; color: string }; // Info user untuk cursor label
 }
 
-// ✅ Custom Figure extension with caption support - users manually type full caption including numbering
+// Users manually type full caption including numbering
 const CustomFigure = Image.extend({
   name: 'figure',
   
@@ -154,7 +152,6 @@ const CustomFigure = Image.extend({
 
   addNodeView() {
     return ({ node, editor, getPos }) => {
-      // Get onCaptionPrompt from editor options
       const onCaptionPrompt = (editor as any).options?.onCaptionPrompt;
       
       const figure = document.createElement('figure');
@@ -172,7 +169,6 @@ const CustomFigure = Image.extend({
       
       container.appendChild(img);
       
-      // Add resize handle
       const resizeHandle = document.createElement('div');
       resizeHandle.className = 'image-resize-handle';
       resizeHandle.style.cssText = `
@@ -191,7 +187,6 @@ const CustomFigure = Image.extend({
       `;
       container.appendChild(resizeHandle);
       
-      // Add figcaption
       const figcaption = document.createElement('figcaption');
       figcaption.className = 'image-caption';
       figcaption.style.cssText = 'text-align: center; font-style: italic; color: #666; font-size: 0.9em; margin-top: 0.5em; cursor: pointer;';
@@ -213,7 +208,6 @@ const CustomFigure = Image.extend({
       figure.appendChild(container);
       figure.appendChild(figcaption);
       
-      // Show/hide resize handle on hover
       container.addEventListener('mouseenter', () => {
         if (!editor.isEditable) return;
         resizeHandle.style.opacity = '1';
@@ -223,7 +217,6 @@ const CustomFigure = Image.extend({
         resizeHandle.style.opacity = '0';
       });
       
-      // Resize functionality
       let isResizing = false;
       let startX = 0;
       let startWidth = 0;
@@ -268,13 +261,11 @@ const CustomFigure = Image.extend({
         document.addEventListener('mouseup', onMouseUp);
       });
       
-      // Click to edit caption
       figcaption.addEventListener('click', (e) => {
         if (!editor.isEditable) return;
         e.preventDefault();
         e.stopPropagation();
         
-        // Use custom prompt modal if provided
         if (onCaptionPrompt) {
           onCaptionPrompt(node.attrs.caption || '', (newCaption: string) => {
             const pos = getPos();
@@ -285,7 +276,6 @@ const CustomFigure = Image.extend({
             }
           });
         } else {
-          // Fallback to browser prompt
           const newCaption = prompt(
             'Masukkan keterangan gambar (contoh: "Gambar: 1. Deskripsi gambar"):',
             node.attrs.caption || ''
@@ -323,7 +313,6 @@ const CustomFigure = Image.extend({
       new Plugin({
         key: new PluginKey('imageHandler'),
         props: {
-          // Handle paste events
           handlePaste(view, event) {
             const items = Array.from(event.clipboardData?.items || []);
             
@@ -339,12 +328,11 @@ const CustomFigure = Image.extend({
                 reader.onload = (readerEvent) => {
                   const base64 = readerEvent.target?.result as string;
                   
-                  // Insert figure (not image) with base64 data and default size
                   const node = view.state.schema.nodes.figure.create({
                     src: base64,
                     alt: file.name,
-                    width: '600px', // Default width
-                    caption: '', // Empty caption initially
+                    width: '600px',
+                    caption: '',
                   });
                   
                   const transaction = view.state.tr.replaceSelectionWith(node);
@@ -361,7 +349,6 @@ const CustomFigure = Image.extend({
             return false;
           },
           
-          // Handle drop events
           handleDrop(view, event, slice, moved) {
             if (!moved && event.dataTransfer?.files?.length) {
               event.preventDefault();
@@ -380,8 +367,8 @@ const CustomFigure = Image.extend({
                   const node = view.state.schema.nodes.figure.create({
                     src: base64,
                     alt: file.name,
-                    width: '600px', // Default width
-                    caption: '', // Empty caption initially
+                    width: '600px',
+                    caption: '',
                   });
                   
                   const pos = view.posAtCoords({ 
@@ -411,7 +398,6 @@ const CustomFigure = Image.extend({
   },
 });
 
-// Custom OrderedList extension with listStyleType support
 const CustomOrderedList = OrderedList.extend({
   addAttributes() {
     return {
@@ -443,8 +429,7 @@ const MenuBar = ({ editor, promptModal }: any) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Close dropdown when clicking outside
-  // IMPORTANT: useEffect must be called BEFORE any conditional return
+  // Must be called before any conditional return
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -461,14 +446,11 @@ const MenuBar = ({ editor, promptModal }: any) => {
     };
   }, [showListStyleDropdown]);
 
-  // Early return AFTER all hooks have been called
   if (!editor) {
     return null;
   }
 
-  // ✅ NEW: Upload image and convert to base64
   const addImage = useCallback(() => {
-    // Trigger file input
     fileInputRef.current?.click();
   }, []);
 
@@ -481,7 +463,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
     reader.onload = (event) => {
       const base64 = event.target?.result as string;
       
-      // Insert image at cursor
       editor.chain().focus().setImage({ 
         src: base64, 
         alt: file.name 
@@ -513,14 +494,11 @@ const MenuBar = ({ editor, promptModal }: any) => {
     );
   }, [editor, promptModal]);
 
-  // Set list style type using Tiptap commands
   const setListStyle = (style: string) => {
-    // Ensure we have an ordered list
     if (!editor.isActive('orderedList')) {
       editor.chain().focus().toggleOrderedList().run();
     }
     
-    // Use Tiptap command to update attributes
     editor.chain().focus().updateAttributes('orderedList', {
       listStyleType: style
     }).run();
@@ -529,7 +507,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
     setShowListStyleDropdown(false);
   };
 
-  // Helper function for button classes
   const getButtonClass = (isActive: boolean = false) => {
     return `p-2 rounded hover:bg-blue-100 hover:border-blue-300 transition-colors border ${
       isActive 
@@ -540,7 +517,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
 
   return (
     <div className="border-b-2 border-gray-300 bg-gradient-to-b from-gray-50 to-gray-100 p-3 flex flex-wrap gap-2 items-center shadow-sm">
-      {/* Hidden file input for image upload */}
       <input
         ref={fileInputRef}
         type="file"
@@ -549,7 +525,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         className="hidden"
       />
       
-      {/* Text Formatting */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300">
         <button
           type="button"
@@ -588,7 +563,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         </button>
       </div>
 
-      {/* Headings */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300">
         <button
           type="button"
@@ -624,7 +598,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         </button>
       </div>
 
-      {/* Lists */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300 relative">
         <button
           type="button"
@@ -635,7 +608,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
           <List size={18} />
         </button>
         
-        {/* Ordered List with Dropdown */}
         <div ref={dropdownRef} className="flex items-center gap-0 relative">
           <button
             type="button"
@@ -654,7 +626,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
             <ChevronDown size={14} />
           </button>
           
-          {/* Dropdown Menu */}
           {showListStyleDropdown && (
             <div className="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 min-w-[180px]">
               <div className="py-1">
@@ -712,7 +683,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
           <ListTodo size={18} />
         </button>
 
-        {/* Indent/Outdent */}
         {(editor.isActive("bulletList") ||
           editor.isActive("orderedList") ||
           editor.isActive("taskList")) && (
@@ -739,7 +709,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         )}
       </div>
 
-      {/* Alignment */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300">
         <button
           type="button"
@@ -775,7 +744,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         </button>
       </div>
 
-      {/* Link & Image */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300">
         <button
           type="button"
@@ -805,7 +773,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         </button>
       </div>
 
-      {/* Table */}
       <div className="flex gap-1 pr-3 border-r-2 border-gray-300 flex-wrap">
         <button
           type="button"
@@ -893,7 +860,6 @@ const MenuBar = ({ editor, promptModal }: any) => {
         )}
       </div>
 
-      {/* Undo/Redo */}
       <div className="flex gap-1">
         <button
           type="button"
@@ -925,20 +891,15 @@ export default function TiptapEditor({
   label,
   required = false,
   readOnly = false,
-  // NEW: Props kolaborasi (opsional)
   ydoc,
   fieldName,
   awarenessProvider,
   collabUser,
 }: TiptapEditorProps) {
-  // Mode kolaborasi aktif jika ydoc dan fieldName disediakan
   const isCollabMode = !!(ydoc && fieldName);
 
-  // Prompt modal for image captions
   const promptModal = usePromptModal();
 
-  // Bangun array extensions — sama persis seperti sebelumnya,
-  // hanya tambahkan Collaboration extensions jika dalam mode kollab
   const collabExtensions = isCollabMode
     ? [
         Collaboration.configure({
@@ -958,14 +919,14 @@ export default function TiptapEditor({
 
   const editor = useEditor({
     immediatelyRender: false, // Fix SSR hydration error
-    editable: !readOnly, // Control editability
+    editable: !readOnly,
     extensions: [
       StarterKit.configure({
         heading: {
           levels: [1, 2, 3],
         },
         orderedList: false, // Disable default orderedList to use custom one
-        // PENTING: Nonaktifkan history bawaan jika Yjs yang kelola undo/redo
+        // Nonaktifkan history bawaan karena Yjs mengelola undo/redo
         history: isCollabMode ? false : undefined,
       } as any),
       CustomOrderedList,
@@ -1013,24 +974,20 @@ export default function TiptapEditor({
           class: "border border-gray-400 p-2",
         },
       }),
-      // ✅ Use CustomImage instead of default Image
       CustomFigure.configure({
         inline: true,
         allowBase64: true,
         HTMLAttributes: {
           class: "max-w-full h-auto rounded my-2",
-          // ✅ Enable resize handles
           style: "cursor: pointer; max-w-100%;",
         },
       }),
-      // Tambahkan Collaboration extensions jika dalam mode kollab
       ...collabExtensions,
     ],
-    // Dalam mode kollab, Yjs yang mengatur content. Tapi jika Y.Doc masih kosong
-    // (user pertama yang buka), konten akan diambil dari prop `content`.
+    // Dalam mode kolaborasi, Yjs mengatur konten; konten awal diambil dari prop jika Y.Doc kosong
     content: isCollabMode ? undefined : (content || ""),
     onUpdate: ({ editor }) => {
-      // ✅ CRITICAL FIX: Always call onChange, regardless of readOnly
+      // Always call onChange even in read-only mode
       const html = editor.getHTML();
       console.log('🔄 Editor updated, HTML length:', html.length);
       onChange(html);
@@ -1054,10 +1011,8 @@ export default function TiptapEditor({
   const contentInitialized = useRef(false);
   useEffect(() => {
     if (!editor || !isCollabMode || !content || contentInitialized.current) return;
-    // Cek apakah Y.XmlFragment sudah punya konten
     const fragment = (ydoc as Y.Doc).getXmlFragment(fieldName as string);
     if (fragment.length === 0) {
-      // Y.Doc kosong — inisialisasi dengan konten dari database
       editor.commands.setContent(content);
       console.log(`✅ Collab: Initialized ${fieldName} from database`);
     }
@@ -1065,15 +1020,14 @@ export default function TiptapEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, isCollabMode]);
 
-  // Update editor's editable state when readOnly prop changes
   useEffect(() => {
     if (editor) {
       editor.setEditable(!readOnly);
     }
   }, [editor, readOnly]);
 
-  // ✅ Sync content from prop, but ONLY when editor is not focused (prevent auto-undo)
-  // Skip sync jika dalam mode kollab — Yjs yang mengatur konten
+  // Sync prop content only when unfocused to prevent auto-undo
+  // Skip in collab mode because Yjs manages content
   useEffect(() => {
     if (!editor || editor.isFocused || isCollabMode) return;
     
@@ -1083,7 +1037,6 @@ export default function TiptapEditor({
     }
   }, [content, editor, isCollabMode]);
 
-  // Update content when editor changes
   useEffect(() => {
     if (!editor) return;
 
@@ -1102,7 +1055,6 @@ export default function TiptapEditor({
 
   return (
     <>
-      {/* Global CSS for list styles */}
       <style jsx global>{`
         /* Disable Tailwind Prose counter and enable native list-style-type */
         .prose .ProseMirror ol.list-style-decimal,
@@ -1166,7 +1118,6 @@ export default function TiptapEditor({
           display: none !important;
         }
         
-        /* List style types */
         .prose .ProseMirror ol.list-style-decimal,
         .ProseMirror ol.list-style-decimal {
           list-style-type: decimal !important;
@@ -1192,7 +1143,6 @@ export default function TiptapEditor({
           list-style-type: upper-roman !important;
         }
         
-        /* ✅ Image resize styling */
         .ProseMirror img {
           max-width: 100%;
           height: auto;
@@ -1210,7 +1160,6 @@ export default function TiptapEditor({
           outline-offset: 2px;
         }
         
-        /* Image selected state - show resize hint */
         .ProseMirror-selectednode::after {
           content: '⇔ Drag corner to resize';
           position: absolute;
@@ -1242,7 +1191,6 @@ export default function TiptapEditor({
         </div>
       </div>
       
-      {/* Prompt Modal for Image Caption */}
       <PromptModal
         isOpen={promptModal.isOpen}
         onClose={promptModal.close}

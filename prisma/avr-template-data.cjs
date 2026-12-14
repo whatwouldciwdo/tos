@@ -1,19 +1,15 @@
-// AVR (Automatic Voltage Regulator) Complete Template Data
-// Extracted from TPG Automatic Voltage Regulator (AVR).xlsx.pdf
-// Format: Sections have number IDs (e.g., "1", "1.1"), items within sections have NO visible number
+// AVR template data extracted from TPG Automatic Voltage Regulator (AVR).xlsx.pdf.
+// Section headers use numeric IDs ("1", "1.1"); item rows have no visible number.
 
 module.exports = [
-  // Section 1: GENERAL
   { id: "1", description: "GENERAL" },
   { id: "1-a", description: "Brand & Manufacture", unit: "-", required: "Brand dan Manufactured OECD, yaitu: Melco, ABB, GE, BRUSH, WARSTILA", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.1: Standards Reference
   { id: "1.1", description: "Standards Reference" },
   { id: "1.1-a", description: "", unit: "-", required: "IEC60146-1-1:2009", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.1-b", description: "", unit: "-", required: "IEC61439-1:2009", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.1-c", description: "", unit: "-", required: "IEEE Std 421.5:2005", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.2: Control Electronic
   { id: "1.2", description: "Control Electronic" },
   { id: "1.2-a", description: "A. Redundant Converter configuration 2 x 110%", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.2-b", description: "B. Configuration of 2 control channels can operate Auto and Manual respectively", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -21,7 +17,6 @@ module.exports = [
   { id: "1.2-d", description: "D. Capable of Switching Converter in Online conditions without Blinking", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.2-e", description: "E. Have two power supply redundance on the Aux Supply excitation system", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.3: Control Board
   { id: "1.3", description: "Control Board" },
   { id: "1.3-a", description: "a. Very fast analog and digital process I/Os with a typical cycle time", unit: "μs", required: "25", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.3-b", description: "b. Fast closed loop control and regular process logic implemented in one controller", unit: "", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -29,7 +24,6 @@ module.exports = [
   { id: "1.3-d", description: "d. Very fast analog / digital conversion and nominal / actual value comparison, directly on the peripheral I/O module", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.3-e", description: "e. Program and data stored in Flash memory, no battery backup needed", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.4: Communication control and measurement
   { id: "1.4", description: "Communication control and measurement - Fast Controller Board Processing module" },
   { id: "1.4-a", description: "a. port Ethernet communication with interface", unit: "-", required: "4 or More", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.4-b", description: "b. Optical module interfaces 4 or More (with maximum 12 optical links)", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -41,7 +35,6 @@ module.exports = [
   { id: "1.4-h", description: "h. 4 voltage inputs", unit: "Vac", required: "110", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.4-i", description: "i. Independent watchdog function", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.5: Control terminal
   { id: "1.5", description: "Control terminal" },
   { id: "1.5-a", description: "a. Operations", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.5-b", description: "b. Power chart", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -52,7 +45,6 @@ module.exports = [
   { id: "1.5-g", description: "g. Test Program Routines", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.5-h", description: "h. HMI language in English", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.6: Interface unit Module Board Input Output
   { id: "1.6", description: "Interface unit Modul Board Input Output" },
   { id: "1.6-a", description: "Type", unit: "-", required: "Modul Input Output OR Modul Input & Modul output", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.6-b", description: "a. Power Supply Input Redundant", unit: "V", required: "20 - 28", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -66,7 +58,6 @@ module.exports = [
   { id: "1.6-j", description: "i. 4 system control LED's", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.6-k", description: "j. Available spare on point C&D", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.7: Tools for control terminal PC
   { id: "1.7", description: "Tools for control terminal PC with the following features" },
   { id: "1.7-a", description: "a. Parameter setting", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.7-b", description: "b. Signal and status monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -74,19 +65,16 @@ module.exports = [
   { id: "1.7-d", description: "d. Application program display", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.7-e", description: "e. Trending display up to 6 adjustable signal", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.8: The set includes
   { id: "1.8", description: "The set includes" },
   { id: "1.8-a", description: "a. Notebook with Microsoft windows operating system", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.8-b", description: "b. Ethernet connection", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.8-c", description: "c. Excitation control terminal software installed on notebook computer", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.9: Power supply unit for control electronics
   { id: "1.9", description: "Power supply unit for control electronics" },
   { id: "1.9-a", description: "a. Two Input Supply Unit Standby", unit: "-", required: "Load Sharing / Redundant", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.9-b", description: "b. DC to DC Converter Unit", unit: "Vdc", required: "Output 24 Vdc max Ripple 50 mVp-p", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.9-c", description: "c. With DC Circuit Protection Range", unit: "A", required: "0.1-4", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.10: Static Excitation System Power Converter
   { id: "1.10", description: "Static Excitation System Power Converter - The main components of each bridge are" },
   { id: "1.10-a", description: "a. 6 x Disk type thyristor", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.10-b", description: "b. 6 x Ultra-rapid fuses monitored by micro-switches", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -98,7 +86,6 @@ module.exports = [
   { id: "1.10-h", description: "i. Capacity of nominal Current Excitation Converter minimum", unit: "-", required: "110% Ifn Rotor", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.10-i", description: "j. Capacity of nominal Voltage Excitation Converter minimum", unit: "-", required: "150% Vfn Rotor", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.11: MACHINE DATA AVR & SYSTEM OUTPUT VALUES
   { id: "1.11", description: "MACHINE DATA AVR & SYSTEM OUTPUT VALUES - Type ST5B acc. to IEEE Std 421.5:2005" },
   { id: "1.11-a", description: "a. Excitation system rated current", unit: "A", required: "1630", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.11-b", description: "b. Ceiling Current", unit: "A", required: "2348", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -110,14 +97,12 @@ module.exports = [
   { id: "1.11-h", description: "h. Response Ratio (ANSI/IEEE Std 421.1-1986)", unit: "S^-1", required: "2.35", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.11-i", description: "i. Response Time", unit: "mS", required: "20", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.12: Field suppression & field overvoltage protection
   { id: "1.12", description: "Field suppression & field overvoltage protection" },
   { id: "1.12-a", description: "a. Type of breaker", unit: "-", required: "ACB 115% In (Excitation)", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.12-b", description: "b. Connected to", unit: "-", required: "1 x symmetrical filter for shaft voltage suppression", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.12-c", description: "c. Rated current", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.12-d", description: "d. Resistor type", unit: "-", required: "Non linear for fast discharge", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.13: Basic Feature
   { id: "1.13", description: "Basic Feature" },
   { id: "1.13-a", description: "a. Automatic voltage regulator", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.13-b", description: "b. Signal acquisition of single - or 3-phase machine terminal voltage and current", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -129,7 +114,6 @@ module.exports = [
   { id: "1.13-h", description: "h. Direct controlled reactive power regulator (Q)", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.13-i", description: "i. Power system stabilizer (PSS)", unit: "-", required: "Type 2A/2B acc. to IEEE Std 421.5:2005", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.14: Standard PSS package
   { id: "1.14", description: "Standard PSS package" },
   { id: "1.14-a", description: "a. Parameter sets for the unit to be commissioned", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.14-b", description: "b. Step-response test, conducted during commissioning", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -137,7 +121,6 @@ module.exports = [
   { id: "1.14-d", description: "d. Line charging", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.14-e", description: "e. Q and/or P droop / compensation (active reactive power influence)", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.15: Limiters
   { id: "1.15", description: "Limiters" },
   { id: "1.15-a", description: "a. Maximum field current limiter", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.15-b", description: "b. Minimum field current limiter", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -147,7 +130,6 @@ module.exports = [
   { id: "1.15-f", description: "f. V/Hz limiter", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.15-g", description: "g. Cold gas dependent limiter", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.16: Monitoring and protective functions
   { id: "1.16", description: "Monitoring and protective functions" },
   { id: "1.16-a", description: "a. PT monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.16-b", description: "b. Field overcurrent protection", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -156,7 +138,6 @@ module.exports = [
   { id: "1.16-e", description: "e. Rotor temperature monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.16-f", description: "f. DC overvoltage protection (BOD & crowbar)", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.17: Regulator Monitoring (protection) function
   { id: "1.17", description: "Regulator Monitoring (protection) function" },
   { id: "1.17-a", description: "a. PT fuse failure monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.17-b", description: "b. Manual restrict", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -171,14 +152,12 @@ module.exports = [
   { id: "1.17-k", description: "k. Rotor Temperature Monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.17-l", description: "l. Rotor Insulation Monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.18: Converter monitoring (protection)
   { id: "1.18", description: "Converter monitoring (protection) - Any response leads to channel transfer prior to trip with redundant system" },
   { id: "1.18-a", description: "a. Thyristor converter Branch fault protection", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.18-b", description: "b. Output short circuit protection", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.18-c", description: "c. Power section signal U1, UE, IE monitoring", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.18-d", description: "d. Conduction Monitoring (Ripple Monitoring) if one of the 6 Thyristor Bridge Arms is not conducting", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.19: Self monitoring (protection)
   { id: "1.19", description: "Self monitoring (protection) - Automatic transfer of best possible condition takes place with redundant systems" },
   { id: "1.19-a", description: "a. Optical Link Monitoring (Redundant Link Between the 2 Channels)", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.19-b", description: "b. Back-up Channel Optical Link Monitoring (One Link per Channel)", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -200,7 +179,6 @@ module.exports = [
   { id: "1.19-s", description: "s. Control IT (CIT) Version Fault", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.19-t", description: "t. Field Bus Connection Lost", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.20: Factory Test
   { id: "1.20", description: "Factory Test" },
   { id: "1.20-a", description: "a. General Inspection", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.20-b", description: "b. High voltage test according to IEC61439-1:2009", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -209,7 +187,6 @@ module.exports = [
   { id: "1.20-e", description: "e. Functional test of the power converter (IEC60146-1-1:2009)", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.20-f", description: "f. Functional test of extra monitoring / protection functions", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.21: Technical highlights
   { id: "1.21", description: "Technical highlights" },
   { id: "1.21-a", description: "a. Very fast 400Mhz CPU with 64 bit floating point calculation", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.21-b", description: "b. Fiber optic connection with the MEGATROL® PCBs for redundant 10 Mbit data exchange, for maximum EMC immunity and for galvanic isolation", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -225,7 +202,6 @@ module.exports = [
   { id: "1.21-l", description: "l. On-line maintenance of converters (option)", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.21-m", description: "m. Cross start automatic or remote (option)", unit: "-", required: "", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.22: Commissioning
   { id: "1.22", description: "Commissioning" },
   { id: "1.22-a", description: "a. General inspection of the installation", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.22-b", description: "b. Power supply circuit test", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
@@ -235,7 +211,6 @@ module.exports = [
   { id: "1.22-f", description: "f. Generator on-line regulation-functions, supervision and protection test", unit: "-", required: "Witness", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.22-g", description: "g. Dynamic Test", unit: "", required: "Yes", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   
-  // Section 1.23: Submittal drawing and document
   { id: "1.23", description: "Submittal drawing and document" },
   { id: "1.23-a", description: "a. Factory Acceptance Test", unit: "-", required: "Hard & Soft Copy", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },
   { id: "1.23-b", description: "b. User Manual Hardware & software Application", unit: "-", required: "Hard & Soft Copy", proposedGuaranteed: "Harus diisi oleh vendor", remarks: "" },

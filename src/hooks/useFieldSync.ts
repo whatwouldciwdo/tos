@@ -16,8 +16,6 @@ export function useFieldSync(
 
     const map = ydoc.getMap<any>("formFields");
 
-    // 1. Initial sync: If Y.Map already has keys, load them into local state.
-    // Otherwise, if the Y.Map is empty, populate it with current local formData.
     const keys = Array.from(map.keys());
     if (keys.length > 0) {
       const newValues: any = {};
@@ -37,7 +35,6 @@ export function useFieldSync(
       setFormData((prev) => ({ ...prev, ...newValues }));
       isSettingRef.current = false;
     } else {
-      // Y.Map is empty, so populate it from our current formData
       ydoc.transact(() => {
         Object.entries(formData).forEach(([key, val]) => {
           // Skip rich text fields which are managed by Tiptap Collaboration extension
@@ -76,7 +73,6 @@ export function useFieldSync(
       });
     }
 
-    // 2. Observe changes from remote clients
     const observer = (event: Y.YMapEvent<any>) => {
       // Skip if we triggered this locally
       if (isSettingRef.current) return;
@@ -107,7 +103,6 @@ export function useFieldSync(
     };
   }, [ydoc, setFormData]);
 
-  // 3. Helper to update a field in Yjs map
   const syncField = (key: string, val: any) => {
     if (!ydoc || isSettingRef.current) return;
     const map = ydoc.getMap<any>("formFields");

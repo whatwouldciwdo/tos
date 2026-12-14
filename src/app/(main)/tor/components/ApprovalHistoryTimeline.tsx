@@ -65,7 +65,6 @@ export default function ApprovalHistoryTimeline({
     );
   }
 
-  // Sort by createdAt descending (newest first)
   const sortedHistory = [...history].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
@@ -83,23 +82,18 @@ export default function ApprovalHistoryTimeline({
 
           return (
             <div key={entry.id} className="flex gap-4">
-              {/* Timeline Line & Icon */}
               <div className="flex flex-col items-center">
-                {/* Icon */}
                 <div
                   className={`w-10 h-10 rounded-full neu-inset-sm flex items-center justify-center ${config.iconBg} flex-shrink-0`}
                 >
                   <Icon size={18} />
                 </div>
 
-                {/* Connecting Line */}
                 {!isLast && <div className="w-0.5 h-full min-h-[40px] bg-white/10 mt-2" />}
               </div>
 
-              {/* Content Card */}
               <div className="flex-1 pb-5">
                 <div className={`neu-card-sm border p-4 ${config.color}`}>
-                  {/* Action Header */}
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
                       <h4 className="font-semibold text-sm text-white">{config.label}</h4>
@@ -112,20 +106,17 @@ export default function ApprovalHistoryTimeline({
                     </span>
                   </div>
 
-                  {/* Actor Information */}
                   <div className="text-sm mb-2">
                     <p className="font-medium text-gray-100">{entry.actedByNameSnapshot}</p>
                     <p className="text-xs text-gray-400">{entry.actedByPositionSnapshot}</p>
                   </div>
 
-                  {/* Note */}
                   {entry.note && (
                     <div className="mt-2 p-2.5 neu-inset-sm text-gray-200 text-xs italic">
                       &ldquo;{entry.note}&rdquo;
                     </div>
                   )}
 
-                  {/* Timestamp */}
                   <div className="mt-3 text-xs text-gray-400">
                     {new Date(entry.createdAt).toLocaleString("id-ID", {
                       dateStyle: "medium",

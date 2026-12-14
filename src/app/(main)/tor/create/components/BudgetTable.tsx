@@ -14,13 +14,13 @@ interface BudgetTableProps {
 
 export default function BudgetTable({ formData, onChange, isEditing = true }: BudgetTableProps) {
   const budgetItems = formData.budgetItems || [];
-  const ppnRate = formData.ppnRate ?? 11; // Default to 11% if not set
+  const ppnRate = formData.ppnRate ?? 11;
   const ppnIncluded = formData.ppnIncluded ?? true;
   const budgetItemTotalsKey = budgetItems.map((item) => item.totalPrice).join(",");
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
-  // ✅ FIX: Calculate totals using useMemo for display only
+  // Display-only totals; persisted values are updated via recalculateTotals
   const calculatedTotals = useMemo(() => {
     const subtotalDecimal = budgetItems.reduce((sum, item) => {
       return sum.plus(new Decimal(item.totalPrice || 0));
@@ -66,12 +66,10 @@ export default function BudgetTable({ formData, onChange, isEditing = true }: Bu
     const updated = [...budgetItems];
     updated[index] = { ...updated[index], [field]: value };
 
-    // Auto-calculate totalPrice using Decimal.js for precision
     if (field === "quantity" || field === "unitPrice") {
       const qty = field === "quantity" ? parseFloat(value) || 0 : updated[index].quantity;
       const price = field === "unitPrice" ? parseFloat(value) || 0 : updated[index].unitPrice;
       
-      // ✅ FIX: Use Decimal.js for precise calculation
       const qtyDecimal = new Decimal(qty);
       const priceDecimal = new Decimal(price);
       const totalDecimal = qtyDecimal.times(priceDecimal);
@@ -79,28 +77,21 @@ export default function BudgetTable({ formData, onChange, isEditing = true }: Bu
       updated[index].totalPrice = totalDecimal.toNumber();
     }
 
-    // Update budget items first
     onChange({ budgetItems: updated });
     
-    // Then recalculate and save totals
     recalculateTotals(updated);
   };
 
-  // ✅ FIX: Use Decimal.js for all calculations
   const recalculateTotals = (items: BudgetItem[]) => {
-    // Calculate subtotal with Decimal precision
     const subtotalDecimal = items.reduce((sum, item) => {
       return sum.plus(new Decimal(item.totalPrice || 0));
     }, new Decimal(0));
     
-    // Calculate PPN using current rate
     const currentPpnRate = formData.ppnRate ?? 11;
     const ppnDecimal = ppnIncluded ? subtotalDecimal.times(currentPpnRate / 100).toDecimalPlaces(2) : new Decimal(0);
     
-    // Calculate grand total
     const grandTotalDecimal = subtotalDecimal.plus(ppnDecimal).toDecimalPlaces(2);
 
-    // Save calculated totals to formData
     onChange({
       subtotal: subtotalDecimal.toNumber(),
       ppn: ppnDecimal.toNumber(),
@@ -340,7 +331,6 @@ export default function BudgetTable({ formData, onChange, isEditing = true }: Bu
         </div>
       )}
 
-      {/* Modal Copas Excel */}
       <BudgetPasteModal
         isOpen={isPasteModalOpen}
         onClose={() => setIsPasteModalOpen(false)}
@@ -349,7 +339,6 @@ export default function BudgetTable({ formData, onChange, isEditing = true }: Bu
         existingCount={budgetItems.length}
       />
 
-      {/* Summary with precise formatting */}
       <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
@@ -387,7 +376,6 @@ export default function BudgetTable({ formData, onChange, isEditing = true }: Bu
         </div>
       </div>
       
-      {/* Note */}
       <div className="text-xs text-gray-600 italic">
         <span>Rencana anggaran sebesar {formatCurrency(calculatedTotals.grandTotal)} {ppnIncluded ? `termasuk PPN ${ppnRate}%` : "tidak termasuk PPN"}.</span>
       </div>

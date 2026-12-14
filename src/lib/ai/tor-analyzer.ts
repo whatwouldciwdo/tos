@@ -135,13 +135,10 @@ function summarizeLampiranTable(label: string, data: any): string {
   return `${label}: ${String(data)}`;
 }
 
-/**
- * Validasi deterministik (matematis & kelengkapan) agar AI tidak halusinasi angka.
- */
+// Validasi deterministik agar AI tidak halusinasi angka.
 function runDeterministicChecks(tor: any): string[] {
   const notes: string[] = [];
 
-  // 1. Cek periode tanggal
   if (tor.projectStartDate && tor.projectEndDate) {
     const start = new Date(tor.projectStartDate);
     const end = new Date(tor.projectEndDate);
@@ -161,7 +158,6 @@ function runDeterministicChecks(tor: any): string[] {
     notes.push(`[PERINGATAN - Tab 1] Tanggal mulai dan/atau tanggal selesai proyek belum diisi.`);
   }
 
-  // 2. Cek RAB & PPN
   const items = Array.isArray(tor.budgetItems) ? tor.budgetItems : [];
   if (items.length > 0) {
     let calcSubtotal = 0;
@@ -217,13 +213,11 @@ function runDeterministicChecks(tor: any): string[] {
     notes.push(`[PERINGATAN - Tab 4] Tabel RAB (budgetItems) masih kosong.`);
   }
 
-  // 3. Cek tabel jadwal tahapan
   const wsSummary = summarizeWorkStages(tor.workStagesData);
   if (wsSummary.isEmpty) {
     notes.push(`[PERINGATAN - Tab 3] Tabel Jadwal Tahapan Pekerjaan (Gantt) masih kosong atau belum ada bulan yang ditandai.`);
   }
 
-  // 4. Cek lembar pengesahan
   const sigs = Array.isArray(tor.approvalSignatures) ? tor.approvalSignatures : [];
   if (sigs.length === 0) {
     notes.push(`[PERINGATAN - Tab 5] Lembar Pengesahan belum memiliki daftar penandatangan.`);
@@ -352,12 +346,10 @@ function parseJsonFromLlm(rawText: string): any {
   try {
     return JSON.parse(trimmed);
   } catch {
-    // Try extracting ```json ... ``` block
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
     if (fenced?.[1]) {
       return JSON.parse(fenced[1].trim());
     }
-    // Try finding first { ... } object
     const firstBrace = trimmed.indexOf("{");
     const lastBrace = trimmed.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace > firstBrace) {

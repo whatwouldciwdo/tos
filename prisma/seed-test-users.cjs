@@ -1,5 +1,3 @@
-// prisma/seed-test-users.cjs
-// Seed dedicated test users for load testing
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
@@ -8,7 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("🧪 Seeding test users for load testing...\n");
 
-  // Get all bidang
   const bidangOutage = await prisma.bidang.findFirst({ where: { code: "OUTAGE" } });
   const bidangHarLis = await prisma.bidang.findFirst({ where: { code: "HAR_LIS" } });
   const bidangHarMec = await prisma.bidang.findFirst({ where: { code: "HAR_MEC" } });
@@ -17,7 +14,6 @@ async function main() {
   const bidangUmum = await prisma.bidang.findFirst({ where: { code: "UMUM" } });
   const bidangHarIns = await prisma.bidang.findFirst({ where: { code: "HAR_INC" } });
 
-  // Get CREATOR and EDITOR roles
   const creatorRole = await prisma.role.findFirst({ where: { name: "CREATOR" } });
   const editorRole = await prisma.role.findFirst({ where: { name: "EDITOR" } });
 
@@ -26,7 +22,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Test users configuration with their bidang
   const testUsersConfig = [
     { username: "testuser1", bidang: bidangOutage, bidangName: "Outage" },
     { username: "testuser2", bidang: bidangHarLis, bidangName: "HAR Listrik" },
@@ -48,11 +43,10 @@ async function main() {
       continue;
     }
 
-    // Create or update test position
     const positionName = `Test Position - ${config.username}`;
     const position = await prisma.position.upsert({
       where: { 
-        id: 0, // This will always create new since id 0 doesn't exist
+        id: 0, // Always insert since id 0 never exists
       },
       update: {},
       create: {
@@ -64,7 +58,6 @@ async function main() {
       },
     });
 
-    // Assign CREATOR and EDITOR roles to this position
     await prisma.positionRole.upsert({
       where: {
         positionId_roleId: {
@@ -93,7 +86,6 @@ async function main() {
       },
     });
 
-    // Create or update test user
     const email = `${config.username}@loadtest.local`;
     const user = await prisma.user.upsert({
       where: { email },

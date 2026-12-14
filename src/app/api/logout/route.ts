@@ -6,7 +6,6 @@ export async function POST(_req: NextRequest) {
 
   const isHttps = process.env.NEXT_PUBLIC_APP_URL ? process.env.NEXT_PUBLIC_APP_URL.startsWith("https://") : false;
 
-  // Hapus cookie dengan set maxAge 0
   res.cookies.set("auth-token", "", {
     httpOnly: true,
     secure: isHttps,

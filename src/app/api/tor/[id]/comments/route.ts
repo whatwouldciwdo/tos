@@ -42,7 +42,6 @@ async function isActiveApprover(tor: any, user: any): Promise<boolean> {
   return false;
 }
 
-// GET /api/tor/[id]/comments
 export async function GET(req: NextRequest, context: RouteContext) {
   try {
     await getCurrentUser();
@@ -71,7 +70,6 @@ export async function GET(req: NextRequest, context: RouteContext) {
   }
 }
 
-// POST /api/tor/[id]/comments - Tambah komentar/revisi pada field
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
@@ -152,7 +150,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
   }
 }
 
-// PATCH /api/tor/[id]/comments - Update isi komentar atau tandai sudah direvisi (resolved)
 export async function PATCH(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
@@ -247,7 +244,6 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   }
 }
 
-// DELETE /api/tor/[id]/comments - Hapus komentar pada field
 export async function DELETE(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();

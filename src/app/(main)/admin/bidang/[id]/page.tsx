@@ -1,4 +1,3 @@
-// src/app/(main)/admin/bidang/[id]/page.tsx
 import { prisma } from "@/lib/prisma";
 import BidangForm from "../BidangForm";
 

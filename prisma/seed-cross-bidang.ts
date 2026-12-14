@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function seedCrossBidangAccess() {
   console.log('🌱 Seeding Cross-Bidang Access...\n');
 
-  // Get User #11 and #12
   const user11 = await prisma.user.findUnique({
     where: { id: 11 },
     include: { position: true },
@@ -25,7 +24,6 @@ async function seedCrossBidangAccess() {
   console.log('User #12:', user12.name, '- Position:', user12.position?.name);
   console.log('');
 
-  // Get bidangs
   const bidangs = await prisma.bidang.findMany({
     select: { id: true, name: true },
   });
@@ -34,7 +32,6 @@ async function seedCrossBidangAccess() {
   bidangs.forEach(b => console.log(`  ${b.id}: ${b.name}`));
   console.log('');
 
-  // Find Bidangs for User #11 (Pemeliharaan Listrik + Instrument)
   const listrikBidang = bidangs.find(b => 
     b.name.toLowerCase().includes('listrik') || b.name.toLowerCase().includes('elektrik')
   );
@@ -42,7 +39,6 @@ async function seedCrossBidangAccess() {
     b.name.toLowerCase().includes('instrument') || b.name.toLowerCase().includes('instrumen')
   );
 
-  // Find Bidangs for User #12 (Pemeliharaan Mekanik + BOP)
   const mekanikBidang = bidangs.find(b => 
     b.name.toLowerCase().includes('mekanik') || b.name.toLowerCase().includes('mesin')
   );
@@ -57,7 +53,6 @@ async function seedCrossBidangAccess() {
   console.log(`  BOP: ${bopBidang?.id} - ${bopBidang?.name}`);
   console.log('');
 
-  // Seed User #11 access
   if (user11.positionId && listrikBidang && instrumentBidang) {
     console.log(`Adding access for User #11 (${user11.name}):`);
     
@@ -94,7 +89,6 @@ async function seedCrossBidangAccess() {
 
   console.log('');
 
-  // Seed User #12 access
   if (user12.positionId && mekanikBidang && bopBidang) {
     console.log(`Adding access for User #12 (${user12.name}):`);
     

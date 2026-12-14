@@ -20,7 +20,6 @@ interface UseCollaborationReturn {
   userColor: string;
 }
 
-// Palet warna untuk tiap sesi kolaborasi
 const USER_COLORS = [
   "#E11D48",
   "#7C3AED",
@@ -33,7 +32,6 @@ const USER_COLORS = [
 ];
 
 function getSessionColor(): string {
-  // Gunakan warna konsisten selama satu sesi browser
   if (typeof window !== "undefined") {
     const stored = sessionStorage.getItem("collab-color");
     if (stored) return stored;
@@ -48,7 +46,6 @@ export function useCollaboration(
   torId: number | undefined,
   userName: string
 ): UseCollaborationReturn {
-  // Y.Doc dibuat sekali per torId menggunakan useState lazy init
   const [ydoc] = useState<Y.Doc | null>(() => {
     if (!torId) return null;
     return new Y.Doc();
@@ -67,7 +64,6 @@ export function useCollaboration(
   useEffect(() => {
     if (!torId || !ydoc) return;
 
-    // URL WebSocket server — bisa dikonfigurasi via env
     const wsUrl =
       process.env.NEXT_PUBLIC_WS_URL ||
       `ws://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:3121`;
@@ -79,19 +75,16 @@ export function useCollaboration(
 
     providerRef.current = provider;
 
-    // Set state awareness awal (nama & warna pengguna)
     provider.awareness.setLocalStateField("user", {
       name: userName,
       color: userColor,
     });
 
-    // Listener status koneksi
     const handleStatus = (event: { status: string }) => {
       setConnected(event.status === "connected");
     };
     provider.on("status", handleStatus);
 
-    // Listener perubahan awareness (siapa saja yang online)
     const handleAwarenessChange = () => {
       const states = provider.awareness.getStates();
       const myId = provider.awareness.clientID;
@@ -123,7 +116,6 @@ export function useCollaboration(
     };
   }, [torId, ydoc, userName, userColor]);
 
-  // Update awareness (tab aktif, field aktif, dsb.)
   const updatePresence = useCallback(
     (data: { activeTab?: string; activeField?: string }) => {
       if (!providerRef.current) return;

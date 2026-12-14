@@ -43,7 +43,6 @@ export default function ApprovalProgressBar({
   if (variant === "compact") {
     return (
       <div className={`space-y-2 ${className}`}>
-        {/* Progress Bar */}
         <div className="relative h-3 bg-gray-700/50 rounded-full overflow-hidden border border-gray-600">
           <div
             className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-500 ease-out"
@@ -53,7 +52,6 @@ export default function ApprovalProgressBar({
           </div>
         </div>
 
-        {/* Step Indicators */}
         <div className="flex justify-between items-center">
           {sortedSteps.map((step, index) => {
             const status = getStepStatus(step);
@@ -63,7 +61,6 @@ export default function ApprovalProgressBar({
                 className="flex flex-col items-center flex-1"
                 title={step.label}
               >
-                {/* Step Circle */}
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all duration-300 border-2 ${
                     status === "completed"
@@ -80,7 +77,6 @@ export default function ApprovalProgressBar({
                   )}
                 </div>
 
-                {/* Step Label (hidden on mobile) */}
                 <div
                   className={`mt-1 text-[10px] text-center max-w-[80px] hidden sm:block ${
                     status === "current"
@@ -102,7 +98,6 @@ export default function ApprovalProgressBar({
           })}
         </div>
 
-        {/* Status Text */}
         <div className="text-xs text-center text-gray-300">
           {isFinalApproved ? (
             <span className="text-green-400 font-semibold flex items-center justify-center gap-1">
@@ -125,7 +120,6 @@ export default function ApprovalProgressBar({
     );
   }
 
-  // Detailed variant
   return (
     <div className={`space-y-4 ${className}`}>
       <div className="flex items-center justify-between mb-4">
@@ -137,7 +131,6 @@ export default function ApprovalProgressBar({
         </span>
       </div>
 
-      {/* Vertical Timeline */}
       <div className="space-y-3">
         {sortedSteps.map((step, index) => {
           const status = getStepStatus(step);
@@ -145,9 +138,7 @@ export default function ApprovalProgressBar({
 
           return (
             <div key={step.stepNumber} className="flex gap-3">
-              {/* Timeline Line & Icon */}
               <div className="flex flex-col items-center">
-                {/* Icon */}
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     status === "completed"
@@ -166,7 +157,6 @@ export default function ApprovalProgressBar({
                   )}
                 </div>
 
-                {/* Connecting Line */}
                 {!isLast && (
                   <div
                     className={`w-0.5 h-12 mt-1 transition-all duration-300 ${
@@ -176,7 +166,6 @@ export default function ApprovalProgressBar({
                 )}
               </div>
 
-              {/* Step Content */}
               <div className="flex-1 pb-6">
                 <div className="neu-card-sm p-3.5">
                   <div
@@ -212,7 +201,6 @@ export default function ApprovalProgressBar({
         })}
       </div>
 
-      {/* Final Status */}
       {isFinalApproved && (
         <div className="mt-4 p-4 neu-inset border border-[#42ff6b]/30">
           <div className="flex items-center gap-2 text-[#42ff6b]">

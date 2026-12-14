@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function assignEditorRole() {
   console.log('➕ Assigning EDITOR role to User #14 and #15...\n');
 
-  // Get User #14 and #15
   const users = await prisma.user.findMany({
     where: {
       id: { in: [14, 15] },
@@ -36,7 +35,6 @@ async function assignEditorRole() {
   });
   console.log('');
 
-  // Get EDITOR role
   const editorRole = await prisma.role.findFirst({
     where: { name: 'EDITOR' },
   });
@@ -48,14 +46,12 @@ async function assignEditorRole() {
 
   console.log(`Found Role: ${editorRole.name} (ID: ${editorRole.id})\n`);
 
-  // Assign EDITOR role to each user's position
   for (const user of users) {
     if (!user.positionId) {
       console.log(`⚠️  User #${user.id} has no position, skipping...`);
       continue;
     }
 
-    // Check if already has EDITOR role
     const hasEditorRole = user.position?.positionRoles.some(
       pr => pr.role.name === 'EDITOR'
     );
@@ -65,7 +61,6 @@ async function assignEditorRole() {
       continue;
     }
 
-    // Assign EDITOR role
     await prisma.positionRole.upsert({
       where: {
         positionId_roleId: {

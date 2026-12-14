@@ -72,7 +72,6 @@ export default function TorStatusBadge({
   className = "",
   showIcon = true,
 }: TorStatusBadgeProps) {
-  // Override status if final approved
   const effectiveStatus = isFinalApproved ? "APPROVED" : status;
   
   const config = statusConfig[effectiveStatus as keyof typeof statusConfig] || {

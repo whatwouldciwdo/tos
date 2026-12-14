@@ -16,7 +16,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Tanggal Pembuatan */}
         <FieldWithComment fieldKey="creationDate" fieldLabel="Tanggal Pembuatan">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -32,7 +31,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Tahun Pembuatan */}
         <FieldWithComment fieldKey="creationYear" fieldLabel="Tahun Pembuatan">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -48,7 +46,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Jenis Anggaran */}
         <FieldWithComment fieldKey="budgetType" fieldLabel="Jenis Anggaran">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -67,7 +64,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Jenis Pekerjaan */}
         <FieldWithComment fieldKey="workType" fieldLabel="Jenis Pekerjaan">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -87,7 +83,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Program (Judul TOR) */}
         <FieldWithComment
           fieldKey="program"
           fieldLabel="Program (Judul TOR)"
@@ -108,7 +103,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Tahun RKA */}
         <FieldWithComment fieldKey="rkaYear" fieldLabel="Tahun RKA">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -124,7 +118,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Periode Proyek */}
         <FieldWithComment
           fieldKey="projectPeriod"
           fieldLabel="Periode Proyek"
@@ -159,7 +152,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Pelaksanaan (Tahun) */}
         <FieldWithComment fieldKey="executionYear" fieldLabel="Pelaksanaan (Tahun)">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -175,7 +167,6 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
           </div>
         </FieldWithComment>
 
-        {/* Nilai Anggaran */}
         <FieldWithComment
           fieldKey="budgetAmount"
           fieldLabel="Nilai Anggaran"

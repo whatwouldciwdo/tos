@@ -57,7 +57,6 @@ export default function AiAnalysisModal({
   onRevise,
   onProceedSubmit,
 }: AiAnalysisModalProps) {
-  // Saat minimized (sticky), user bisa expand/collapse panel ringkas untuk melihat daftar temuan sambil mengedit form
   const [stickyExpanded, setStickyExpanded] = useState(true);
 
   useEffect(() => {
@@ -110,9 +109,6 @@ export default function AiAnalysisModal({
           icon: <AlertTriangle className="w-5 h-5 text-yellow-400" />,
         };
 
-  // =========================================================================
-  // MODE MINIMIZED (STICKY FLOATING WIDGET DI POJOK KANAN BAWAH)
-  // =========================================================================
   if (isMinimized) {
     return (
       <div className="fixed bottom-5 right-5 z-40 w-[380px] max-w-[calc(100vw-2rem)] text-white">
@@ -121,7 +117,6 @@ export default function AiAnalysisModal({
             error ? "border-red-500/40" : statusConfig.borderAccent
           } shadow-2xl overflow-hidden flex flex-col`}
         >
-          {/* Sticky Header Bar */}
           <div className="px-4 py-3 flex items-center justify-between gap-2 bg-black/30 border-b border-white/10">
             <button
               type="button"
@@ -191,7 +186,6 @@ export default function AiAnalysisModal({
             </div>
           </div>
 
-          {/* Sticky Expanded Checklist */}
           {stickyExpanded && (
             <>
               <div className="p-3 overflow-y-auto max-h-[45vh] space-y-2 bg-[#1c1c1c]/95">
@@ -252,7 +246,6 @@ export default function AiAnalysisModal({
                 )}
               </div>
 
-              {/* Sticky Footer Actions */}
               <div className="px-3 py-2.5 border-t border-white/10 bg-black/30 flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -285,12 +278,8 @@ export default function AiAnalysisModal({
     );
   }
 
-  // =========================================================================
-  // MODE MODAL PENUH
-  // =========================================================================
   return (
     <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center p-4 text-white">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={() => {
@@ -298,12 +287,10 @@ export default function AiAnalysisModal({
         }}
       />
 
-      {/* Modal Card */}
       <div
         className="relative neu-card max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-white/10"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl neu-inset-sm flex items-center justify-center text-[#42ff6b]">
@@ -345,9 +332,7 @@ export default function AiAnalysisModal({
           </div>
         </div>
 
-        {/* Scrollable Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
-          {/* Loading State */}
           {analyzing && (
             <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
               <div className="relative">
@@ -366,7 +351,6 @@ export default function AiAnalysisModal({
             </div>
           )}
 
-          {/* Error State */}
           {!analyzing && error && (
             <div className="neu-inset-sm p-5 border border-red-500/30 rounded-xl space-y-3">
               <div className="flex items-start gap-3">
@@ -385,10 +369,8 @@ export default function AiAnalysisModal({
             </div>
           )}
 
-          {/* Result State */}
           {!analyzing && !error && result && (
             <>
-              {/* Executive Summary */}
               <div className="neu-inset-sm p-5 rounded-xl space-y-3 border border-white/5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
@@ -411,7 +393,6 @@ export default function AiAnalysisModal({
 
                 <p className="text-sm text-gray-200 leading-relaxed">{result.summary}</p>
 
-                {/* Severity Counters */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                   <span className="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-500/25">
                     Kritis: <strong>{criticalCount}</strong>
@@ -425,7 +406,6 @@ export default function AiAnalysisModal({
                 </div>
               </div>
 
-              {/* Findings List */}
               {groupedFindings.length === 0 ? (
                 <div className="neu-inset-sm p-6 rounded-xl text-center space-y-2 border border-[#42ff6b]/20">
                   <CheckCircle2 className="w-10 h-10 text-[#42ff6b] mx-auto" />
@@ -527,7 +507,6 @@ export default function AiAnalysisModal({
           )}
         </div>
 
-        {/* Footer Actions */}
         <div className="px-6 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-black/20">
           <div>
             {!analyzing && (

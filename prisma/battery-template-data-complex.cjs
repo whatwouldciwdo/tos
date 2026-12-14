@@ -1,11 +1,9 @@
-// Battery Template Data - Complex Format
-// Exact structure from TPG BATTERY.pdf with vendor comparison columns
+// Exact structure from TPG BATTERY.pdf with vendor comparison columns.
 
 const batteryTemplateDataComplex = {
   name: "Battery",
-  renderMode: "table", // Use custom table rendering for complex structure
+  renderMode: "table",
   technicalParticulars: [
-    // Header row for GENERAL section
     {
       id: "1",
       rowType: "section-header",
@@ -43,7 +41,6 @@ const batteryTemplateDataComplex = {
         { value: "", type: "remarks" }
       ]
     },
-    // APPROVAL STANDARDS section
     {
       id: "4",
       rowType: "section-header",
@@ -65,7 +62,6 @@ const batteryTemplateDataComplex = {
         { value: "", type: "remarks" }
       ]
     },
-    // STATIONARY BATTERY SPECIFICATION section
     {
       id: "8",
       rowType: "section-header",
@@ -87,7 +83,6 @@ const batteryTemplateDataComplex = {
         { value: "", type: "remarks" }
       ]
     },
-    // Add more rows following the PDF structure...
   ],
   inspectionTestingPlans: [],
   documentRequestSheets: [],

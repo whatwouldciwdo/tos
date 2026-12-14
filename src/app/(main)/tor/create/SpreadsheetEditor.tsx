@@ -20,7 +20,6 @@ export default function SpreadsheetEditor({
 }: SpreadsheetEditorProps) {
   const [spreadsheetData, setSpreadsheetData] = useState<Matrix<CellBase>>(data);
 
-  // Sync with external data changes
   useEffect(() => {
     setSpreadsheetData(data);
   }, [data]);
@@ -33,7 +32,6 @@ export default function SpreadsheetEditor({
     [onChange]
   );
 
-  // Generate column labels from headers or use default A, B, C...
   const columnLabels = headers || 
     Array.from({ length: (data[0]?.length || 6) }, (_, i) => 
       String.fromCharCode(65 + i)
@@ -108,14 +106,11 @@ export default function SpreadsheetEditor({
   );
 }
 
-// Helper function to convert JSON data to spreadsheet matrix
 export function jsonToSpreadsheet(jsonData: any[], headers: string[]): Matrix<CellBase> {
   const matrix: Matrix<CellBase> = [];
   
-  // Add header row
   matrix.push(headers.map(h => ({ value: h, readOnly: true })));
   
-  // Add data rows
   jsonData.forEach((row) => {
     const rowData: CellBase[] = headers.map((header) => ({
       value: row[header.toLowerCase()] || row[header] || "",
@@ -126,11 +121,9 @@ export function jsonToSpreadsheet(jsonData: any[], headers: string[]): Matrix<Ce
   return matrix;
 }
 
-// Helper function to convert spreadsheet matrix back to JSON
 export function spreadsheetToJson(matrix: Matrix<CellBase>, headers: string[]): any[] {
   const result: any[] = [];
   
-  // Skip first row (headers) and convert each row to object
   for (let i = 1; i < matrix.length; i++) {
     const row = matrix[i];
     const obj: any = { id: `row-${i}` };

@@ -5,7 +5,6 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-// Helper to get current user from token
 async function getCurrentUser(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth-token")?.value;
@@ -55,7 +54,6 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// POST /api/tor/[id]/submit - Submit ToR for approval
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser(req);
@@ -72,12 +70,10 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // Only creator can submit
     if (tor.creatorUserId !== user.id && !user.isSuperAdmin) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
-    // Can only submit if DRAFT or REVISE
     if (tor.statusStage !== "DRAFT" && tor.statusStage !== "REVISE") {
       return NextResponse.json(
         { message: "ToR is not in DRAFT or REVISE status" },
@@ -85,7 +81,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // Validate required fields
     if (!tor.title || !tor.background || !tor.objective) {
       return NextResponse.json(
         { message: "Please fill in all required fields (Title, Background, Objective)" },
@@ -93,7 +88,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // Get workflow for this bidang
     const workflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: {
@@ -112,15 +106,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     const firstStep = workflow.steps[0];
 
-    // ✅ Generate final TOR number from title (if still draft number)
     const now = new Date();
     const finalTorNumber = generateTorNumber(tor.title || "untitled", tor.createdAt || now);
 
-    // Update ToR to first approval step with final number
     const updatedTor = await prisma.tor.update({
       where: { id: parseInt(id) },
       data: {
-        number: finalTorNumber, // ✅ Update to final number
+        number: finalTorNumber,
         statusStage: firstStep.statusStage,
         currentStepNumber: firstStep.stepNumber,
       },
@@ -134,13 +126,12 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // Create approval history
     await prisma.torApprovalHistory.create({
       data: {
         torId: updatedTor.id,
         stepNumber: 0,
         action: "SUBMIT",
-        fromStatusStage: tor.statusStage, // Use actual current status (DRAFT or REVISE)
+        fromStatusStage: tor.statusStage,
         toStatusStage: firstStep.statusStage,
         actedByUserId: user.id,
         actedByNameSnapshot: user.name,
@@ -149,11 +140,9 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // Send email notification to first approver
     try {
       const { sendSubmitNotification } = await import("@/lib/email");
       
-      // Get first approver
       const firstApprover = await prisma.user.findFirst({
         where: { 
           positionId: firstStep.positionId, 

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
           include: {
             position: {
               include: {
-                users: true, // Include users who have this position
+                users: true,
               },
             },
           },
@@ -41,7 +41,6 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Format the response to include user info
     const formattedSteps = workflow.steps.map((step) => ({
       id: step.id,
       stepNumber: step.stepNumber,
@@ -51,7 +50,6 @@ export async function GET(req: NextRequest) {
         name: step.position.name,
         code: step.position.code,
       },
-      // Get the first active user with this position (or null if none)
       user: step.position.users.find((u) => u.isActive) || null,
     }));
 

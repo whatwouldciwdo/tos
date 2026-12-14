@@ -1,4 +1,3 @@
-// src/app/api/admin/positions/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
@@ -54,7 +53,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Jika isGlobal true → bidangId = null
     const finalBidangId =
       isGlobal || !bidangId ? null : Number(bidangId ?? null);
 

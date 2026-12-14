@@ -1,8 +1,3 @@
-// lib/api-response.ts
-/**
- * Standardized API response helpers with proper error handling
- */
-
 import { NextResponse } from 'next/server';
 
 export interface ApiError {
@@ -20,9 +15,6 @@ export interface ApiErrorResponse {
   error: ApiError;
 }
 
-/**
- * Success response helper
- */
 export function successResponse<T>(
   data?: T,
   message?: string,
@@ -37,9 +29,6 @@ export function successResponse<T>(
   );
 }
 
-/**
- * Error response helper
- */
 export function errorResponse(
   message: string,
   status: number = 500,
@@ -58,9 +47,6 @@ export function errorResponse(
   );
 }
 
-/**
- * Handle Prisma errors and return appropriate response
- */
 export function handlePrismaError(error: any): NextResponse {
   console.error('Database error:', error);
 
@@ -116,7 +102,6 @@ export function handlePrismaError(error: any): NextResponse {
     );
   }
 
-  // Generic database error
   return errorResponse(
     'Terjadi kesalahan pada database. Silakan coba lagi.',
     500,
@@ -124,9 +109,6 @@ export function handlePrismaError(error: any): NextResponse {
   );
 }
 
-/**
- * Rate limit response
- */
 export function rateLimitResponse(resetAt: number): NextResponse {
   const resetDate = new Date(resetAt);
   
@@ -146,9 +128,6 @@ export function rateLimitResponse(resetAt: number): NextResponse {
   return response;
 }
 
-/**
- * Add rate limit headers to response
- */
 export function addRateLimitHeaders(
   response: NextResponse,
   limit: number,

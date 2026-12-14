@@ -21,13 +21,11 @@ import {
 import fs from "fs";
 import path from "path";
 
-// Enhanced HTML to Paragraphs parser - WITH TABLE SUPPORT
 function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
   if (!html) return [new Paragraph({})];
 
   const paragraphs: Array<Paragraph | Table> = [];
   
-  // Helper: Convert number to Roman numerals
   function toRoman(num: number): string {
     const map: [number, string][] = [
       [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
@@ -44,7 +42,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     return result;
   }
   
-  // Helper: Generate list marker based on type
   function getListMarker(type: string, index: number): string {
     switch (type) {
       case 'lower-alpha': return `${String.fromCharCode(96 + index)}. `;
@@ -56,7 +53,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     }
   }
   
-  // Helper: Clean text from HTML tags
   function cleanHtml(text: string): string {
     return text
       .replace(/<[^>]+>/g, '')
@@ -74,12 +70,10 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       .trim();
   }
   
-  // Helper: Parse inline formatting. Strikethrough is intentionally ignored
-  // so old editor marks cannot make exported content look crossed out.
+  // Ignore strikethrough so old editor marks cannot make exported content look crossed out.
   function parseInlineText(text: string): TextRun[] {
     const runs: TextRun[] = [];
     let cleanedText = text.replace(/^\u003cp[^\u003e]*\u003e|\u003c\/p\u003e$/gi, '').trim();
-    // Split by formatting tags including strikethrough
     const parts = cleanedText.split(/(\u003c\/?(?:strong|b|em|i|u|s|strike|del|p)[^\u003e]*\u003e)/gi);
     
     let isBold = false;
@@ -126,7 +120,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     return runs;
   }
   
-  // Helper: Extract list style type from ol tag
   function extractListStyleType(olTag: string): string {
     const dataStyleMatch = olTag.match(/data-list-style=["']([^"']+)["']/i);
     if (dataStyleMatch) {
@@ -146,13 +139,11 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     return 'decimal';
   }
   
-  // Process table element with gray header background
   function processTable(tableHtml: string): Table {
     console.log('   📊 Processing table');
     
     const rows: TableRow[] = [];
     
-    // Extract all <tr> elements
     const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
     let trMatch;
     let rowIndex = 0;
@@ -161,10 +152,8 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       const trContent = trMatch[1];
       const cells: TableCell[] = [];
       
-      // Check if this row contains <th> elements (header row)
       const hasHeaders = /<th[^>]*>/i.test(trContent);
       
-      // Extract all <td> and <th> elements
       const cellRegex = /<(td|th)[^>]*>([\s\S]*?)<\/\1>/gi;
       let cellMatch;
       
@@ -195,9 +184,8 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
               left: 100,
               right: 100,
             },
-            // Add gray background for header cells
             shading: isHeader ? {
-              fill: "D3D3D3", // Light gray color (same as Tiptap)
+              fill: "D3D3D3", // Match Tiptap header gray
               color: "auto",
             } : undefined,
           })
@@ -230,7 +218,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Process image element with base64 support
   function processImage(imgTag: string): Paragraph {
     const srcMatch = imgTag.match(/src=["']([^"']+)["']/i);
     const altMatch = imgTag.match(/alt=["']([^"']+)["']/i);
@@ -243,23 +230,18 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     console.log(`   🖼️ Image found: ${alt}`);
     console.log(`      Source type: ${src.startsWith('data:') ? 'base64 data URL' : 'external URL'}`);
     
-    // Handle base64 data URLs (from Tiptap paste)
     if (src.startsWith('data:image/')) {
       try {
-        // Extract the base64 data
         const base64Match = src.match(/^data:image\/([^;]+);base64,(.+)$/);
         if (base64Match) {
-          const imageType = base64Match[1]; // png, jpeg, gif, etc.
+          const imageType = base64Match[1];
           const base64Data = base64Match[2];
           
-          // Convert base64 to buffer
           const imageBuffer = Buffer.from(base64Data, 'base64');
           
-          // Calculate dimensions (max 600px width for document)
           let width = widthMatch ? parseInt(widthMatch[1]) : 600;
           let height = heightMatch ? parseInt(heightMatch[1]) : 400;
           
-          // Scale down if too large
           if (width > 600) {
             const ratio = 600 / width;
             width = 600;
@@ -268,7 +250,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
           
           console.log(`   ✅ Base64 image loaded: ${width}x${height}px, type: ${imageType}`);
           
-          // Map image type for docx
           let docxType: "jpg" | "png" | "gif" | "bmp" = "png";
           if (imageType === "jpeg" || imageType === "jpg") docxType = "jpg";
           else if (imageType === "png") docxType = "png";
@@ -295,7 +276,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       }
     }
     
-    // Fallback for non-base64 images or errors
     console.log(`   ⚠️ Image cannot be embedded (only base64 data URLs are supported)`);
     return new Paragraph({
       children: [
@@ -312,7 +292,7 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Track processed ranges to avoid duplicates
+  // Track processed HTML ranges so nested elements (e.g. <p> in <li>) are skipped
   const processedRanges: Array<{ start: number; end: number }> = [];
   
   function isOverlapping(start: number, end: number): boolean {
@@ -323,7 +303,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     );
   }
   
-  // Find all top-level elements and their positions
   const elements: Array<{ 
     type: string; 
     index: number; 
@@ -333,7 +312,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     caption?: string;
   }> = [];
   
-  // Find all <p> tags
   const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/gi;
   let pMatch;
   while ((pMatch = pRegex.exec(html)) !== null) {
@@ -345,7 +323,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Find all <ol> tags
   const olRegex = /<ol([^>]*)>([\s\S]*?)<\/ol>/gi;
   let olMatch;
   while ((olMatch = olRegex.exec(html)) !== null) {
@@ -357,7 +334,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Find all <ul> tags
   const ulRegex = /<ul[^>]*>([\s\S]*?)<\/ul>/gi;
   let ulMatch;
   while ((ulMatch = ulRegex.exec(html)) !== null) {
@@ -369,12 +345,10 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Find all <figure> tags (with captions)
   const figureRegex = /<figure[^>]*>([\s\S]*?)<\/figure>/gi;
   let figureMatch;
   while ((figureMatch = figureRegex.exec(html)) !== null) {
     const figureContent = figureMatch[1];
-    // Extract img and figcaption from figure
     const imgInFigure = figureContent.match(/<img[^>]*>/i);
     const figcaption = figureContent.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
     
@@ -390,11 +364,9 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     }
   }
   
-  // Find standalone <img> tags (without figure wrapper)
   const imgRegex = /<img[^>]*>/gi;
   let imgMatch;
   while ((imgMatch = imgRegex.exec(html)) !== null) {
-    // Check if this img is inside a figure tag (already processed)
     const isInFigure = elements.some(el => 
       el.type === 'figure' && 
       imgMatch.index >= el.index && 
@@ -412,7 +384,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     }
   }
   
-  // Find all <table> tags
   const tableRegex = /<table[^>]*>([\s\S]*?)<\/table>/gi;
   let tableMatch;
   while ((tableMatch = tableRegex.exec(html)) !== null) {
@@ -425,16 +396,13 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
     });
   }
   
-  // Sort by position in HTML
   elements.sort((a, b) => a.index - b.index);
   
   console.log(`📋 Found ${elements.length} elements`);
   
-  // Process each element in order
   elements.forEach((element, idx) => {
     
     if (element.type === 'ol') {
-      // Skip if overlapping (for nested lists)
       if (isOverlapping(element.index, element.index + element.length)) {
         console.log(`   ⏭️ Skipping overlapping ${element.type} at position ${element.index}`);
         return;
@@ -484,7 +452,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       });
       
     } else if (element.type === 'ul') {
-      // Skip if overlapping (for nested lists)
       if (isOverlapping(element.index, element.index + element.length)) {
         console.log(`   ⏭️ Skipping overlapping ${element.type} at position ${element.index}`);
         return;
@@ -532,23 +499,17 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       });
       
     } else if (element.type === 'img') {
-      // Standalone images (without caption) should NEVER be skipped
       console.log(`${idx + 1}. 🖼️ Image element`);
       
       const imageParagraph = processImage(element.content!);
       paragraphs.push(imageParagraph);
       
-      // Don't add to processedRanges - images are standalone
-      
     } else if (element.type === 'figure') {
-      // Figure with caption
       console.log(`${idx + 1}. 🖼️ Figure with caption`);
       
-      // Process image
       const imageParagraph = processImage(element.content!);
       paragraphs.push(imageParagraph);
       
-      // Process caption if exists
       if (element.caption) {
         const captionText = cleanHtml(element.caption);
         if (captionText) {
@@ -557,7 +518,7 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
               new TextRun({
                 text: captionText,
                 font: "Arial",
-                size: 18, // Slightly smaller than body text
+                size: 18,
                 italics: true,
                 color: "666666",
               })
@@ -569,10 +530,7 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
         }
       }
       
-      // Don't add to processedRanges - figures are standalone
-      
     } else if (element.type === 'table') {
-      // Tables should NEVER be skipped
       console.log(`${idx + 1}. 📊 Table element`);
       
       const table = processTable(element.content!);
@@ -584,7 +542,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       });
       
     } else if (element.type === 'p') {
-      // Skip if overlapping (for paragraphs inside lists)
       if (isOverlapping(element.index, element.index + element.length)) {
         console.log(`   ⏭️ Skipping overlapping ${element.type} at position ${element.index}`);
         return;
@@ -593,7 +550,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
       const pContent = element.match![1];
       const cleaned = cleanHtml(pContent);
       
-      // Handle empty paragraphs as line breaks
       if (!cleaned || cleaned === '' || pContent.trim() === '<br>' || pContent.trim() === '<br/>') {
         paragraphs.push(new Paragraph({
           children: [new TextRun({ text: '', font: "Arial", size: 20 })],
@@ -634,7 +590,6 @@ function parseHtmlToParagraphs(html: string | null): Array<Paragraph | Table> {
   return paragraphs.length > 0 ? paragraphs : [new Paragraph({})];
 }
 
-// Helper function to load image with error handling
 function loadCoverImage(coverImagePath: string | null): {
   buffer: Buffer | null;
   type: "jpg" | "png" | "gif" | "bmp";
@@ -645,15 +600,12 @@ function loadCoverImage(coverImagePath: string | null): {
   }
 
   try {
-    // ✅ FIX: Normalize path - remove leading slashes
     const normalizedPath = coverImagePath.replace(/^\/+/, '');
     
-    // Build full path from project root
     const fullImagePath = path.join(process.cwd(), "public", normalizedPath);
     
     console.log("🖼️  Attempting to load cover image from:", fullImagePath);
     
-    // Check if file exists
     if (!fs.existsSync(fullImagePath)) {
       console.error("❌ Cover image not found at:", fullImagePath);
       return { 
@@ -663,10 +615,8 @@ function loadCoverImage(coverImagePath: string | null): {
       };
     }
     
-    // Read image file
     const imageBuffer = fs.readFileSync(fullImagePath);
     
-    // Detect image type from extension
     const ext = path.extname(normalizedPath).toLowerCase();
     let imageType: "jpg" | "png" | "gif" | "bmp" = "jpg";
     
@@ -690,7 +640,6 @@ function loadCoverImage(coverImagePath: string | null): {
   }
 }
 
-// Generate Work Stages Gantt Table
 function generateWorkStagesTable(workStagesData: any): Table {
   if (!workStagesData || !workStagesData.years || !workStagesData.rows) {
     return new Table({
@@ -709,7 +658,6 @@ function generateWorkStagesTable(workStagesData: any): Table {
   const years = workStagesData.years;
   const rows = workStagesData.rows;
 
-  // 1. Header Row 1: No, Deskripsi, Years
   const headerRow1Cells = [
     new TableCell({
       children: [new Paragraph({ children: [new TextRun({ text: "No", bold: true, font: "Arial", size: 16, color: "000000" })], alignment: AlignmentType.CENTER })],
@@ -727,12 +675,10 @@ function generateWorkStagesTable(workStagesData: any): Table {
     }),
   ];
 
-  // Calculate total months to distribute remaining width
   const totalMonths = years.reduce((acc: number, year: any) => acc + year.months.length, 0);
   const remainingWidth = 76;
   const monthWidth = totalMonths > 0 ? remainingWidth / totalMonths : 0;
 
-  // Add Year headers
   years.forEach((year: any) => {
     headerRow1Cells.push(
       new TableCell({
@@ -743,7 +689,6 @@ function generateWorkStagesTable(workStagesData: any): Table {
     );
   });
 
-  // 2. Header Row 2: Months
   const headerRow2Cells: TableCell[] = [];
   years.forEach((year: any) => {
     year.months.forEach((month: string) => {
@@ -757,7 +702,6 @@ function generateWorkStagesTable(workStagesData: any): Table {
     });
   });
 
-  // 3. Data Rows
   const dataRows = rows.map((row: any) => {
     const cells = [
       new TableCell({
@@ -768,7 +712,6 @@ function generateWorkStagesTable(workStagesData: any): Table {
       }),
     ];
 
-    // Add schedule cells
     years.forEach((year: any) => {
       year.months.forEach((_: any, monthIdx: number) => {
         const isActive = row.schedule[year.id]?.[monthIdx];
@@ -802,34 +745,24 @@ function generateWorkStagesTable(workStagesData: any): Table {
   });
 }
 
-// === TAB 6 LAMPIRAN TABLE GENERATORS ===
-
-// ============================================================
-// CUSTOM BATTERY TABLE GENERATOR - Following exact spec layout
-// ============================================================
-
-// Column widths for Battery table (in percentage)
 const BATTERY_COL_WIDTHS = {
-  no: 3,           // ~48px
-  spec: 52,        // ~820px
-  ptx: 8,          // ~120px
-  pty: 8,          // ~120px
-  ptz: 8,          // ~120px
-  keterangan: 16   // ~260px
+  no: 3,
+  spec: 52,
+  ptx: 8,
+  pty: 8,
+  ptz: 8,
+  keterangan: 16
 };
 
-// Font sizes for Battery export
 const BATTERY_FONT = {
-  header: 14,      // 7pt
-  content: 12,     // 6pt
-  nested: 10       // 5pt for nested content
+  header: 14,
+  content: 12,
+  nested: 10
 };
 
-// Cell margin for Battery
 const BATTERY_MARGIN = { top: 30, bottom: 30, left: 40, right: 40 };
 const BATTERY_MARGIN_SMALL = { top: 20, bottom: 20, left: 30, right: 30 };
 
-// Create nested grid table inside a cell
 function createNestedGrid(columns: string[]): Table {
   const cells = columns.map((text, idx) => 
     new TableCell({
@@ -865,11 +798,9 @@ function createNestedGrid(columns: string[]): Table {
   });
 }
 
-// Create a regular data row for Battery table
 function createBatteryRow(no: string, specContent: Table | Paragraph | string, dashed: boolean = false): TableRow {
   const borderStyle = dashed ? BorderStyle.DASHED : BorderStyle.SINGLE;
   
-  // Handle spec content - can be Table, Paragraph, or string
   let specChildren: (Table | Paragraph)[];
   if (typeof specContent === 'string') {
     specChildren = [new Paragraph({
@@ -888,7 +819,6 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
   
   return new TableRow({
     children: [
-      // NO column
       new TableCell({
         children: [new Paragraph({
           children: [new TextRun({ text: no, font: "Arial", size: BATTERY_FONT.content, color: "000000" })],
@@ -897,13 +827,11 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
         width: { size: BATTERY_COL_WIDTHS.no, type: WidthType.PERCENTAGE },
         margins: BATTERY_MARGIN
       }),
-      // SPESIFICATION REQUIREMENTS column
       new TableCell({
         children: specChildren,
         width: { size: BATTERY_COL_WIDTHS.spec, type: WidthType.PERCENTAGE },
         margins: BATTERY_MARGIN
       }),
-      // PT. X column
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "", font: "Arial", size: BATTERY_FONT.content })] })],
         width: { size: BATTERY_COL_WIDTHS.ptx, type: WidthType.PERCENTAGE },
@@ -912,7 +840,6 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
           top: { style: borderStyle, size: 1, color: "000000" }
         }
       }),
-      // PT. Y column
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "", font: "Arial", size: BATTERY_FONT.content })] })],
         width: { size: BATTERY_COL_WIDTHS.pty, type: WidthType.PERCENTAGE },
@@ -921,7 +848,6 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
           top: { style: borderStyle, size: 1, color: "000000" }
         }
       }),
-      // PT. Z column
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "", font: "Arial", size: BATTERY_FONT.content })] })],
         width: { size: BATTERY_COL_WIDTHS.ptz, type: WidthType.PERCENTAGE },
@@ -930,7 +856,6 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
           top: { style: borderStyle, size: 1, color: "000000" }
         }
       }),
-      // KETERANGAN column
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "", font: "Arial", size: BATTERY_FONT.content })] })],
         width: { size: BATTERY_COL_WIDTHS.keterangan, type: WidthType.PERCENTAGE },
@@ -943,7 +868,6 @@ function createBatteryRow(no: string, specContent: Table | Paragraph | string, d
   });
 }
 
-// Create section header row (text only in SPEC column)
 function createBatterySectionRow(no: string, sectionTitle: string): TableRow {
   return new TableRow({
     children: [
@@ -989,11 +913,9 @@ function createBatterySectionRow(no: string, sectionTitle: string): TableRow {
   });
 }
 
-// Create the "Tipe Sel" nested table (8 rows, 3 columns)
 function createTipeSelTable(): Table {
   const rows: TableRow[] = [];
   
-  // Row 1: OPzS (spans all 3 columns)
   rows.push(new TableRow({
     children: [
       new TableCell({
@@ -1006,7 +928,6 @@ function createTipeSelTable(): Table {
     ]
   }));
   
-  // Rows 2-8: 3-column data
   const data = [
     ["Plate", "Positif: TUBULAR", "Negatif: GRID"],
     ["Lead Alloying", "Low Antimony", "0,5 ~ 1 %"],
@@ -1047,9 +968,7 @@ function createTipeSelTable(): Table {
   });
 }
 
-// Create complete Battery spec cell with "Tipe Sel" label and nested table
 function createTipeSelCell(): TableCell {
-  // This creates a special cell with "Tipe Sel" on left and nested table on right
   const innerTable = new Table({
     rows: [new TableRow({
       children: [
@@ -1088,16 +1007,13 @@ function createTipeSelCell(): TableCell {
     children: [innerTable],
     width: { size: BATTERY_COL_WIDTHS.spec, type: WidthType.PERCENTAGE },
     margins: { top: 0, bottom: 0, left: 0, right: 0 },
-    rowSpan: 8 // Spans rows 9-16
+    rowSpan: 8
   });
 }
 
-// Main Battery table generator
 function generateBatteryTable(): Table {
   const rows: TableRow[] = [];
   
-  // ============ HEADER ROWS ============
-  // Row 1 of header: NO | SPESIFICATION REQUIREMENTS | NAMA VENDOR (colspan 3) | KETERANGAN
   rows.push(new TableRow({
     children: [
       new TableCell({
@@ -1145,7 +1061,6 @@ function generateBatteryTable(): Table {
     ]
   }));
   
-  // Row 2 of header: PT. X | PT. Y | PT. Z
   rows.push(new TableRow({
     children: [
       new TableCell({
@@ -1178,21 +1093,17 @@ function generateBatteryTable(): Table {
     ]
   }));
   
-  // ============ GENERAL SECTION (rows 1-4) ============
   rows.push(createBatterySectionRow("1", "GENERAL"));
   rows.push(createBatteryRow("2", createNestedGrid(["Kesuaian Temperature", "Temperatur (°C): 33", "Min: 28", "Max: 35"]), true));
   rows.push(createBatteryRow("3", createNestedGrid(["Kesuaian Zona Gempa", "Zona : 3"]), true));
   rows.push(createBatteryRow("4", "", true));
   
-  // ============ APPROVAL STANDARDS SECTION (rows 5-7) ============
   rows.push(createBatterySectionRow("5", "APPROVAL STANDARDS"));
   rows.push(createBatteryRow("6", createNestedGrid(["Standard", "ANSI / IEEE / IEC / JIS / DIN/VDE"]), true));
   rows.push(createBatteryRow("7", "", true));
   
-  // ============ STATIONARY BATTERY SPECIFICATION (rows 8-22) ============
   rows.push(createBatterySectionRow("8", "STATIONARY BATTERY SPECIFICATION"));
   
-  // Row 9 - Special row with Tipe Sel (rowSpan=8)
   rows.push(new TableRow({
     children: [
       new TableCell({
@@ -1203,7 +1114,7 @@ function generateBatteryTable(): Table {
         width: { size: BATTERY_COL_WIDTHS.no, type: WidthType.PERCENTAGE },
         margins: BATTERY_MARGIN
       }),
-      createTipeSelCell(), // This has rowSpan=8
+      createTipeSelCell(),
       new TableCell({ children: [new Paragraph({})], margins: BATTERY_MARGIN }),
       new TableCell({ children: [new Paragraph({})], margins: BATTERY_MARGIN }),
       new TableCell({ children: [new Paragraph({})], margins: BATTERY_MARGIN }),
@@ -1211,7 +1122,7 @@ function generateBatteryTable(): Table {
     ]
   }));
   
-  // Rows 10-16 (only NO and vendor columns, SPEC column is merged)
+  // Rows 10-16 omit the spec cell because row 9's Tipe Sel cell spans 8 rows.
   for (let i = 10; i <= 16; i++) {
     rows.push(new TableRow({
       children: [
@@ -1230,7 +1141,6 @@ function generateBatteryTable(): Table {
     }));
   }
   
-  // Rows 17-22
   rows.push(createBatteryRow("17", createNestedGrid(["Minimum Kapasitas (Ampere Hours):", "2000 Ah (C10)"]), true));
   rows.push(createBatteryRow("18", createNestedGrid(["Tegangan Nominal/Cell : 2 Volt", "Tegangan Float Cell : 2,2 Volt", "Tegangan Equalize (Boost) Cell : 2,25 V"]), true));
   rows.push(createBatteryRow("19", createNestedGrid(["End Voltage per Cell (Battery Design)", "Minimum 1,80 Volts", "End Voltage yang menyatakan battery sudah rusak."]), true));
@@ -1238,11 +1148,9 @@ function generateBatteryTable(): Table {
   rows.push(createBatteryRow("21", createNestedGrid(["Metode Pengiriman:", "Kering", "Dry Pre-Charged for Un-Limited Time Storage"]), true));
   rows.push(createBatteryRow("22", createNestedGrid(["Jumlah Discharge Cycles", "Minimal 1000 Cycle (Certified Letter by Manufacture)"]), true));
   
-  // ============ LOAD CHARACTERISTIC SECTION (rows 23-25) ============
   rows.push(createBatteryRow("23", "", true));
   rows.push(createBatterySectionRow("24", "KESESUAIAN DENGAN LOAD CHARACTERISTIC (End Voltage 1,80 VPC Back-Up Time 10 hours)"));
   
-  // Row 25: Chart placeholder (will add image later)
   rows.push(createBatteryRow("25", new Paragraph({
     children: [new TextRun({ 
       text: "Baterai harus dapat memenuhi load karakteristik berikut:\n[Lihat diagram Load Characteristic A-B-C-D]", 
@@ -1252,13 +1160,11 @@ function generateBatteryTable(): Table {
     })]
   }), true));
   
-  // ============ BATTERY RACK SPECIFICATION (rows 26-29) ============
   rows.push(createBatteryRow("26", "", true));
   rows.push(createBatterySectionRow("27", "BATTERY RACK SPECIFICATION"));
   rows.push(createBatteryRow("28", createNestedGrid(["MATERIAL", "CARBON STEEL DICAT DENGAN ANTI ACID COATING DAN DI BAWAH BATTERY DILENGKAPI DENGAN INSULATORS, CROSS BEAMS DAN WOOD STRIPS", "ANTI SEISMIC BATTERY RACK (TAHAN GEMPA)"]), true));
   rows.push(createBatteryRow("29", "", true));
   
-  // ============ ACCESSORIES SECTION (rows 30-35) ============
   rows.push(createBatterySectionRow("30", "ACCESSORIES"));
   rows.push(createBatteryRow("31", createNestedGrid(["Hydrometer Portabel", "Diperlukan 2 buah"]), true));
   rows.push(createBatteryRow("32", createNestedGrid(["Hydrometer Vent-Mounted", "Diperlukan 2 buah"]), true));
@@ -1280,31 +1186,25 @@ function generateBatteryTable(): Table {
   });
 }
 
-// Helper to generate Technical Particular & Guarantee (TPG) Table
 function generateTpgTable(items: any[]): Table {
-  const cellMargin = { top: 40, bottom: 40, left: 30, right: 30 }; // Reduced margins for page fitting
-  const headerSize = 14; // 7pt - optimized for page fitting
-  const contentSize = 12; // 6pt - optimized for page fitting
+  // Compact margins and font sizes so wide TPG tables fit on one page.
+  const cellMargin = { top: 40, bottom: 40, left: 30, right: 30 };
+  const headerSize = 14;
+  const contentSize = 12;
 
-  // Detect column structure from first data item (skip headers)
   const firstDataItem = items.find(item => {
     const keys = Object.keys(item).filter(k => k !== 'id');
-    return keys.length > 1; // Has more than just description
+    return keys.length > 1;
   });
   
-  // Detect Battery format (has specificationRequirements, vendorPTX, vendorPTY, vendorPTZ, keterangan)
   const isBatteryFormat = firstDataItem && 'specificationRequirements' in firstDataItem && 'vendorPTX' in firstDataItem;
   
-  // Detect multi-column Battery format (has spec1, spec2, spec3, spec4, vendorPTX)
   const isMultiColumnBattery = firstDataItem && 'spec1' in firstDataItem && 'vendorPTX' in firstDataItem;
   
-  // Detect AVR format (has unit, required, proposedGuaranteed)
   const isAvrFormat = firstDataItem && 'unit' in firstDataItem && 'required' in firstDataItem && 'proposedGuaranteed' in firstDataItem;
   
-  // Detect Arrester format (has description, specified, proposedGuarantee)
   const isArresterFormat = firstDataItem && 'description' in firstDataItem && 'specified' in firstDataItem;
   
-  // Define columns based on format
   let columns: { key: string; label: string; width: number }[];
   
   if (isBatteryFormat || isMultiColumnBattery) {
@@ -1337,11 +1237,9 @@ function generateTpgTable(items: any[]): Table {
     ];
   }
 
-  // Header row(s) - Battery format needs two rows with merged "NAMA VENDOR" header
   let headerRows: TableRow[];
   
   if (isBatteryFormat || isMultiColumnBattery) {
-    // Row 1: NO (rowspan 2) | SPESIFICATION REQUIREMENTS (rowspan 2) | NAMA VENDOR (colspan 3) | KETERANGAN (rowspan 2)
     const headerRow1Cells = [
       new TableCell({
         children: [new Paragraph({
@@ -1387,7 +1285,6 @@ function generateTpgTable(items: any[]): Table {
       })
     ];
 
-    // Row 2: PT. X | PT. Y | PT. Z
     const headerRow2Cells = [
       new TableCell({
         children: [new Paragraph({
@@ -1423,7 +1320,6 @@ function generateTpgTable(items: any[]): Table {
       new TableRow({ children: headerRow2Cells })
     ];
   } else {
-    // Standard single-row header for other formats
     const headerCells = [
       new TableCell({ 
         children: [new Paragraph({ 
@@ -1432,7 +1328,7 @@ function generateTpgTable(items: any[]): Table {
         })], 
         width: { size: 5, type: WidthType.PERCENTAGE }, 
         margins: cellMargin, 
-        shading: { fill: "F3F4F6", color: "auto" } // Light gray header
+        shading: { fill: "F3F4F6", color: "auto" }
       }),
       ...columns.map(col => 
         new TableCell({ 
@@ -1442,7 +1338,7 @@ function generateTpgTable(items: any[]): Table {
           })], 
           width: { size: col.width, type: WidthType.PERCENTAGE }, 
           margins: cellMargin, 
-          shading: { fill: "F3F4F6", color: "auto" } // Light gray header
+          shading: { fill: "F3F4F6", color: "auto" }
         })
       )
     ];
@@ -1450,40 +1346,35 @@ function generateTpgTable(items: any[]): Table {
     headerRows = [new TableRow({ children: headerCells })];
   }
 
-  // Map section names to colors (order matters - check more specific first)
   const sectionColors: { [key: string]: string } = {
-    'SPEC ARRESTER': 'FFFF00',        // Yellow
-    'SPEC COUNTER LA': 'FFA500',      // Orange
-    'INSPECTION & TESTING REQUIREMENT AT FACTORY': 'FFDAB9', // Peach
-    'INSPECTION & TESTING REQUIREMENT AT SITE (WITNESS)': 'D4F1D4',    // Light green
-    'INSPECTION & TESTING REQUIREMENT AT SITE': 'D4F1D4',    // Light green (fallback)
-    'DOCUMENTS REQUIREMENT': 'ADD8E6'  // Light blue
+    'SPEC ARRESTER': 'FFFF00',
+    'SPEC COUNTER LA': 'FFA500',
+    'INSPECTION & TESTING REQUIREMENT AT FACTORY': 'FFDAB9',
+    'INSPECTION & TESTING REQUIREMENT AT SITE (WITNESS)': 'D4F1D4',
+    'INSPECTION & TESTING REQUIREMENT AT SITE': 'D4F1D4',
+    'DOCUMENTS REQUIREMENT': 'ADD8E6'
   };
 
   const rows = [
     ...headerRows,
     ...items.map((item, index) => {
-      // === ID-based header detection ===
-      // New format: Header IDs have no hyphen-letter pattern (e.g., "1", "1.1", "1.10")
-      // Data row IDs have hyphen-letter pattern (e.g., "1-a", "1.1-a", "1.10-a")
-      // Legacy format: Headers end with "-0" (e.g., "1-0", "1.1-0")
+      // Header IDs are numeric ("1.1") or legacy "-0" ("1.1-0");
+      // data rows use a hyphen-letter suffix ("1.1-a").
       const itemId = item.id || "";
       const hasHyphenLetter = /-[a-z]/.test(itemId);
       const isLegacyHeader = itemId.endsWith('-0');
       const isNewFormatHeader = itemId && !hasHyphenLetter && !isLegacyHeader && /^[\d.]+$/.test(itemId);
       
-      // Content-based fallback for templates without proper IDs
+      // Fallback header check for templates without structured IDs.
       const isHeaderByContent = item.description && 
-        !item.specified && !item.proposedGuarantee &&  // Arrester format
-        (!item.unit || item.unit === '-') && !item.required && !item.proposedGuaranteed; // AVR format
+        !item.specified && !item.proposedGuarantee &&
+        (!item.unit || item.unit === '-') && !item.required && !item.proposedGuaranteed;
       
       const isHeaderRow = isLegacyHeader || isNewFormatHeader || isHeaderByContent;
       
-      // Get description text for section detection (handle description, specificationRequirements, and spec1 for Battery)
       const descriptionText = (item.description || item.specificationRequirements || item.spec1 || '').toString();
       const upperText = descriptionText.toUpperCase();
       
-      // Check if this is a main section (case-insensitive)
       const isMainSection = upperText.includes("SPEC") || 
                            upperText.includes("INSPECTION") || 
                            upperText.includes("DOCUMENTS") ||
@@ -1498,7 +1389,6 @@ function generateTpgTable(items: any[]): Table {
                            upperText.includes("COMMISSIONING") ||
                            upperText.includes("SUBMITTAL");
       
-      // Get section number from item ID
       let sectionNumber = "";
       if (isLegacyHeader) {
         sectionNumber = itemId.replace('-0', '');
@@ -1506,10 +1396,8 @@ function generateTpgTable(items: any[]): Table {
         sectionNumber = itemId;
       }
       
-      // Determine section color based on text (check most specific first)
-      let sectionColor = "E0E0E0"; // default light gray for headers
+      let sectionColor = "E0E0E0";
       
-      // Check for specific sections in order of specificity
       if (upperText.includes("SPEC ARRESTER")) {
         sectionColor = sectionColors['SPEC ARRESTER'];
       } else if (upperText.includes("SPEC COUNTER LA")) {
@@ -1522,7 +1410,6 @@ function generateTpgTable(items: any[]): Table {
         sectionColor = sectionColors['DOCUMENTS REQUIREMENT'];
       }
       
-      // For section headers, create merged cell row
       if (isHeaderRow && (isMainSection || isNewFormatHeader || isLegacyHeader)) {
         return new TableRow({
           children: [
@@ -1550,7 +1437,7 @@ function generateTpgTable(items: any[]): Table {
                   color: "000000"
                 })]
               })],
-              columnSpan: columns.length, // Merge across all data columns
+              columnSpan: columns.length,
               margins: cellMargin,
               shading: { fill: sectionColor, color: "auto" }
             })
@@ -1558,12 +1445,11 @@ function generateTpgTable(items: any[]): Table {
         });
       }
       
-      // Regular data rows - no number in the No. column
       const cells = [
         new TableCell({
           children: [new Paragraph({
             children: [new TextRun({
-              text: "", // Empty number cell for data rows
+              text: "",
               font: "Arial",
               size: contentSize
             })],
@@ -1572,15 +1458,12 @@ function generateTpgTable(items: any[]): Table {
           margins: cellMargin
         }),
         ...columns.map((col) => {
-          // For multi-column Battery format, create nested table for specificationRequirements column
           if (isMultiColumnBattery && col.key === 'specificationRequirements') {
-            // Check if any spec fields have content
             const hasSpec1 = item.spec1 && item.spec1.trim() !== "";
             const hasSpec2 = item.spec2 && item.spec2.trim() !== "";
             const hasSpec3 = item.spec3 && item.spec3.trim() !== "";
             const hasSpec4 = item.spec4 && item.spec4.trim() !== "";
             
-            // If all specs are empty, just return empty cell
             if (!hasSpec1 && !hasSpec2 && !hasSpec3 && !hasSpec4) {
               return new TableCell({
                 children: [new Paragraph({ children: [new TextRun({ text: "", font: "Arial", size: contentSize })] })],
@@ -1588,20 +1471,17 @@ function generateTpgTable(items: any[]): Table {
               });
             }
             
-            // Create nested table with spec1, spec2, spec3, spec4 as columns
             const nestedTableRows: TableRow[] = [];
             
-            // Single row with 4 columns (or less if some are empty)
             const nestedCells: TableCell[] = [];
             
-            // Only add cells for non-empty specs
             if (hasSpec1) {
               nestedCells.push(new TableCell({
                 children: [new Paragraph({
                   children: [new TextRun({
                     text: item.spec1 || "",
                     font: "Arial",
-                    size: contentSize - 2, // Slightly smaller for nested content
+                    size: contentSize - 2,
                     color: "000000"
                   })]
                 })],
@@ -1670,17 +1550,14 @@ function generateTpgTable(items: any[]): Table {
               }
             });
             
-            // Return cell containing the nested table
             return new TableCell({
               children: [nestedTable],
-              margins: { top: 0, bottom: 0, left: 0, right: 0 } // No margins for nested table cell
+              margins: { top: 0, bottom: 0, left: 0, right: 0 }
             });
           }
           
-          // Regular cells for other columns
           let cellValue = item[col.key] || "";
           
-          // Remove "Harus diisi oleh vendor" placeholder text from export
           if (typeof cellValue === 'string' && cellValue.trim() === "Harus diisi oleh vendor") {
             cellValue = "";
           }
@@ -1717,11 +1594,10 @@ function generateTpgTable(items: any[]): Table {
   });
 }
 
-// Helper to generate Inspection Testing Plan (ITP) Table
 function generateItpTable(items: any[]): Table {
   const cellMargin = { top: 150, bottom: 150, left: 100, right: 100 };
-  const headerSize = 24; // 12pt
-  const contentSize = 22; // 11pt
+  const headerSize = 24;
+  const contentSize = 22;
 
   const rows = [
     new TableRow({
@@ -1753,11 +1629,10 @@ function generateItpTable(items: any[]): Table {
   return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
-// Helper to generate Document Request Sheet (DRS) Table
 function generateDrsTable(items: any[]): Table {
   const cellMargin = { top: 150, bottom: 150, left: 100, right: 100 };
-  const headerSize = 24; // 12pt
-  const contentSize = 22; // 11pt
+  const headerSize = 24;
+  const contentSize = 22;
 
   const rows = [
     new TableRow({
@@ -1781,11 +1656,10 @@ function generateDrsTable(items: any[]): Table {
   return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
-// Helper to generate Performance Guarantee Requirement Sheet (PGRS) Table
 function generatePgrsTable(items: any[]): Table {
   const cellMargin = { top: 150, bottom: 150, left: 100, right: 100 };
-  const headerSize = 24; // 12pt
-  const contentSize = 22; // 11pt
+  const headerSize = 24;
+  const contentSize = 22;
 
   const rows = [
     new TableRow({
@@ -1815,14 +1689,13 @@ function generatePgrsTable(items: any[]): Table {
   return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
-// Generate Lembar Pengesahan Table
 function generateLembarPengesahanTable(
   approvalSignatures: any[],
   torTitle: string
 ): Array<Paragraph | Table> {
   const content: Array<Paragraph | Table> = [];
   
-  // Add title (page break handled by section)
+  // Page break is handled by the enclosing section.
   content.push(
     new Paragraph({
       children: [
@@ -1850,14 +1723,12 @@ function generateLembarPengesahanTable(
     })
   );
   
-  // Group signatures by role
   const signaturesByRole = {
     "Dibuat oleh": approvalSignatures.filter(s => s.role === "Dibuat oleh"),
     "Diperiksa oleh": approvalSignatures.filter(s => s.role === "Diperiksa oleh"),
     "Disetujui oleh": approvalSignatures.filter(s => s.role === "Disetujui oleh"),
   };
   
-  // Generate table for each signature
   Object.entries(signaturesByRole).forEach(([role, sigs]) => {
     sigs.forEach((sig: any) => {
       const dateText = sig.date ? new Date(sig.date).toLocaleDateString("id-ID", {
@@ -1867,7 +1738,6 @@ function generateLembarPengesahanTable(
       }) : "";
       
       const rows: TableRow[] = [
-        // Row 1: Role label
         new TableRow({
           children: [
             new TableCell({
@@ -1923,7 +1793,6 @@ function generateLembarPengesahanTable(
             }),
           ],
         }),
-        // Row 2: Date
         new TableRow({
           children: [
             new TableCell({
@@ -1986,7 +1855,6 @@ function generateLembarPengesahanTable(
             }),
           ],
         }),
-        // Row 3: Position (centered, merged cell)
         new TableRow({
           children: [
             new TableCell({
@@ -2012,7 +1880,6 @@ function generateLembarPengesahanTable(
             }),
           ],
         }),
-        // Row 4: Signature space (single empty row with large height)
         new TableRow({
           height: { value: 1700, rule: HeightRule.ATLEAST },
           children: [
@@ -2028,7 +1895,6 @@ function generateLembarPengesahanTable(
             }),
           ],
         }),
-        // Row 7: Name (centered, underlined, merged cell)
         new TableRow({
           children: [
             new TableCell({
@@ -2063,7 +1929,7 @@ function generateLembarPengesahanTable(
           width: { size: 70, type: WidthType.PERCENTAGE },
           alignment: AlignmentType.CENTER,
         }),
-        // Add spacing between tables (reduced to fit 1 page)
+        // Compact spacing keeps all signature blocks on one page.
         new Paragraph({
           children: [new TextRun({ text: "", font: "Arial", size: 20 })],
           spacing: { before: 100, after: 100 },
@@ -2108,7 +1974,6 @@ export async function GET(
     console.log("   - ID:", tor.id);
     console.log("   - 🖼️  Cover Image Path:", tor.coverImage || "(none)");
 
-    // Read Logo Images
     const plnLogoPath = path.join(process.cwd(), "public", "logo-pln-horizontal.jpg");
     const secondaryLogoPath = path.join(process.cwd(), "public", "image7.png");
     
@@ -2129,10 +1994,8 @@ export async function GET(
       console.error("❌ Secondary Logo (image7.png) not found:", e);
     }
 
-    // Load Cover Image
     const coverImageResult = loadCoverImage(tor.coverImage);
 
-    // Create Cover Image Paragraphs
     const coverImageParagraphs = coverImageResult.buffer 
       ? [
           new Paragraph({
@@ -2168,10 +2031,9 @@ export async function GET(
           })
         ];
 
-    // Create Document
     const doc = new Document({
       sections: [
-        // === SECTION 1: COVER PAGE ===
+        // Cover page
         {
           properties: {
             page: {
@@ -2203,7 +2065,6 @@ export async function GET(
                   rows: [
                     new TableRow({
                       children: [
-                        // Left Logo (PLN)
                         new TableCell({
                           width: { size: 20, type: WidthType.PERCENTAGE },
                           children: [
@@ -2219,7 +2080,6 @@ export async function GET(
                             }) : new Paragraph(""),
                           ],
                         }),
-                        // Center Text
                         new TableCell({
                           width: { size: 60, type: WidthType.PERCENTAGE },
                           children: [
@@ -2237,11 +2097,10 @@ export async function GET(
                           ],
                           verticalAlign: VerticalAlign.CENTER,
                         }),
-                        // Right Logo
                         new TableCell({
                           width: { size: 20, type: WidthType.PERCENTAGE },
                           margins: {
-                            right: 500, // Increased margin to prevent cutoff
+                            right: 500, // Extra margin prevents right-edge logo clipping.
                           },
                           children: [
                             secondaryLogoBuffer ? new Paragraph({
@@ -2264,10 +2123,8 @@ export async function GET(
             }),
           },
           children: [
-            // Spacing
             new Paragraph({ spacing: { before: 2000 } }),
 
-            // TERM OF REFERENCE (TOR)
             new Paragraph({
               children: [
                 new TextRun({
@@ -2281,7 +2138,6 @@ export async function GET(
               spacing: { after: 400 },
             }),
 
-            // Project Title
             new Paragraph({
               children: [
                 new TextRun({
@@ -2295,13 +2151,10 @@ export async function GET(
               spacing: { after: 800 },
             }),
 
-            // Cover Image
             ...coverImageParagraphs,
 
-            // Spacing
             new Paragraph({ spacing: { before: 2000 } }),
 
-            // Bottom Footer Text
             new Paragraph({
               children: [
                 new TextRun({
@@ -2338,7 +2191,7 @@ export async function GET(
           ],
         },
 
-        // === SECTION 2: MAIN CONTENT ===
+        // Main content
         {
           properties: {
             page: {
@@ -2366,7 +2219,6 @@ export async function GET(
                   rows: [
                     new TableRow({
                       children: [
-                        // Left: Logo + Text
                         new TableCell({
                           width: { size: 80, type: WidthType.PERCENTAGE },
                           children: [
@@ -2395,7 +2247,6 @@ export async function GET(
                           ],
                           verticalAlign: VerticalAlign.CENTER,
                         }),
-                        // Right: Secondary Logo
                         new TableCell({
                           width: { size: 20, type: WidthType.PERCENTAGE },
                           children: [
@@ -2436,7 +2287,6 @@ export async function GET(
             }),
           },
           children: [
-            // 1. Pendahuluan
             new Paragraph({
               children: [
                 new TextRun({
@@ -2450,7 +2300,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.introduction),
 
-            // 2. Latar Belakang
             new Paragraph({
               children: [
                 new TextRun({
@@ -2464,7 +2313,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.background),
 
-            // 3. Tujuan
             new Paragraph({
               children: [
                 new TextRun({
@@ -2478,7 +2326,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.objective),
 
-            // 4. Ruang Lingkup
             new Paragraph({
               children: [
                 new TextRun({
@@ -2492,7 +2339,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.scope),
 
-            // 5. Garansi
             new Paragraph({
               children: [
                 new TextRun({
@@ -2506,7 +2352,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.warranty),
 
-            // 6. Kriteria yang Diterima
             new Paragraph({
               children: [
                 new TextRun({
@@ -2520,7 +2365,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.acceptanceCriteria),
 
-            // 7. TAHAPAN PEKERJAAN & Project Time Schedule
             new Paragraph({
               children: [
                 new TextRun({
@@ -2536,7 +2380,6 @@ export async function GET(
             new Paragraph({ children: [], spacing: { after: 200 } }),
             ...parseHtmlToParagraphs(tor.workStagesExplanation),
 
-            // 8. PERSYARATAN PENGIRIMAN
             new Paragraph({
               children: [
                 new TextRun({
@@ -2550,7 +2393,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.deliveryRequirements),
 
-            // 9. TITIK SERAH TERIMA
             new Paragraph({
               children: [
                 new TextRun({
@@ -2564,7 +2406,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.handoverPoint),
 
-            // 10. MEKANISME SERAH TERIMA
             new Paragraph({
               children: [
                 new TextRun({
@@ -2578,7 +2419,6 @@ export async function GET(
             }),
             ...parseHtmlToParagraphs(tor.handoverMechanism),
 
-            // ✅ 11. USULAN PELAKSANA DIREKSI (line ~1150)
 new Paragraph({
   children: [
     new TextRun({
@@ -2591,12 +2431,10 @@ new Paragraph({
   spacing: { before: 200, after: 100 },
 }),
 
-// Parse directorProposals and fieldDirectorProposals
 ...(() => {
   const directorProposals = tor.directorProposals || [];
   const fieldDirectorProposals = tor.fieldDirectorProposals || [];
   
-  // Validate array types
   if (!Array.isArray(directorProposals) || !Array.isArray(fieldDirectorProposals)) {
     return [new Paragraph({ 
       children: [new TextRun({ text: "-", font: "Arial", size: 20 })],
@@ -2604,7 +2442,6 @@ new Paragraph({
     })];
   }
   
-  // If both are empty
   if (directorProposals.length === 0 && fieldDirectorProposals.length === 0) {
     return [new Paragraph({ 
       children: [new TextRun({ text: "-", font: "Arial", size: 20 })],
@@ -2614,7 +2451,6 @@ new Paragraph({
   
   const paragraphs: Paragraph[] = [];
   
-  // Add "Direksi Pekerjaan:" label
   paragraphs.push(
     new Paragraph({
       children: [
@@ -2630,7 +2466,6 @@ new Paragraph({
     })
   );
   
-  // List all directorProposals
   directorProposals.forEach((director: any, i: number) => {
     paragraphs.push(
       new Paragraph({
@@ -2646,10 +2481,8 @@ new Paragraph({
     );
   });
   
-  // Add spacing
   paragraphs.push(new Paragraph({ children: [], spacing: { after: 100 } }));
   
-  // Add "Direksi Lapangan:" label
   paragraphs.push(
     new Paragraph({
       children: [
@@ -2665,7 +2498,6 @@ new Paragraph({
     })
   );
   
-  // List all fieldDirectorProposals
   fieldDirectorProposals.forEach((director: any, i: number) => {
     paragraphs.push(
       new Paragraph({
@@ -2684,7 +2516,6 @@ new Paragraph({
   return paragraphs;
 })(),
 
-// ✅ 12. PERSYARATAN CALON PENYEDIA
 new Paragraph({
   children: [
     new TextRun({
@@ -2698,7 +2529,6 @@ new Paragraph({
 }),
 ...parseHtmlToParagraphs(tor.vendorRequirements),
 
-// ✅ 13. USULAN METODE PENGADAAN
 new Paragraph({
   children: [
     new TextRun({
@@ -2712,7 +2542,6 @@ new Paragraph({
 }),
 ...parseHtmlToParagraphs(tor.procurementMethod),
 
-// ✅ 14. USULAN ATURAN PEMBAYARAN
 new Paragraph({
   children: [
     new TextRun({
@@ -2726,7 +2555,6 @@ new Paragraph({
 }),
 ...parseHtmlToParagraphs(tor.paymentTerms),
 
-// ✅ 15. USULAN ATURAN DENDA
 new Paragraph({
   children: [
     new TextRun({
@@ -2740,7 +2568,6 @@ new Paragraph({
 }),
 ...parseHtmlToParagraphs(tor.penaltyRules),
 
-// ✅ 16. RENCANA ANGGARAN (MOVED FROM 11)
 new Paragraph({
   children: [
     new TextRun({
@@ -2753,14 +2580,12 @@ new Paragraph({
   spacing: { before: 200, after: 100 },
 }),
 
-// Budget Table
 new Table({
   width: {
     size: 100,
     type: WidthType.PERCENTAGE,
   },
   rows: [
-    // Header
     new TableRow({
       children: [
         new TableCell({
@@ -2795,7 +2620,6 @@ new Table({
         }),
       ],
     }),
-    // Items
     ...tor.budgetItems.map((item: any, index: number) => 
       new TableRow({
         children: [
@@ -2808,7 +2632,6 @@ new Table({
         ],
       })
     ),
-    // Total Row
     new TableRow({
       children: [
         new TableCell({ 
@@ -2820,7 +2643,6 @@ new Table({
         }),
       ],
     }),
-    // PPN Row
     new TableRow({
       children: [
         new TableCell({ 
@@ -2832,7 +2654,6 @@ new Table({
         }),
       ],
     }),
-    // Grand Total Row
     new TableRow({
       children: [
         new TableCell({ 
@@ -2855,7 +2676,6 @@ new Table({
   },
 }),
 
-// Summary text
 new Paragraph({
   children: [
     new TextRun({
@@ -2867,7 +2687,6 @@ new Paragraph({
   spacing: { before: 200, after: 100 },
 }),
 
-// ✅ 17. PERSYARATAN LAINNYA
 new Paragraph({
   children: [
     new TextRun({
@@ -2881,7 +2700,6 @@ new Paragraph({
 }),
 ...parseHtmlToParagraphs(tor.otherRequirements),
 
-// ✅ 18. RISK ASSESSMENT
 new Paragraph({
   children: [
     new TextRun({
@@ -2903,12 +2721,10 @@ new Paragraph({
 
 
 
-            // Parse directorProposals and fieldDirectorProposals
             ...(() => {
               const directorProposals = tor.directorProposals || [];
               const fieldDirectorProposals = tor.fieldDirectorProposals || [];
               
-              // Validate array types
               if (!Array.isArray(directorProposals) || !Array.isArray(fieldDirectorProposals)) {
                 return [new Paragraph({ 
                   children: [new TextRun({ text: "-", font: "Arial", size: 20 })],
@@ -2916,7 +2732,6 @@ new Paragraph({
                 })];
               }
               
-              // If both are empty
               if (directorProposals.length === 0 && fieldDirectorProposals.length === 0) {
                 return [new Paragraph({ 
                   children: [new TextRun({ text: "-", font: "Arial", size: 20 })],
@@ -2926,7 +2741,6 @@ new Paragraph({
               
               const paragraphs: Paragraph[] = [];
               
-              // Combine both arrays
               const maxLength = Math.max(directorProposals.length, fieldDirectorProposals.length);
               
               for (let i = 0; i < maxLength; i++) {
@@ -2938,7 +2752,7 @@ new Paragraph({
             })(),
           ],
         },
-        // === SECTION 2: LEMBAR PENGESAHAN (No Header) ===
+        // Approval sheet (no header)
         {
           properties: {
             page: {
@@ -2962,7 +2776,7 @@ new Paragraph({
             ),
           ],
         },
-        // === SECTION 3: LAMPIRAN (With Header) ===
+        // Appendix
         {
           properties: {
             page: {
@@ -2990,7 +2804,6 @@ new Paragraph({
                   rows: [
                     new TableRow({
                       children: [
-                        // Left: Logo + Text
                         new TableCell({
                           width: { size: 80, type: WidthType.PERCENTAGE },
                           children: [
@@ -3019,7 +2832,6 @@ new Paragraph({
                           ],
                           verticalAlign: VerticalAlign.CENTER,
                         }),
-                        // Right: Secondary Logo
                         new TableCell({
                           width: { size: 20, type: WidthType.PERCENTAGE },
                           children: [
@@ -3060,7 +2872,6 @@ new Paragraph({
             }),
           },
           children: [
-            // LAMPIRAN Title
             new Paragraph({
               children: [
                 new TextRun({
@@ -3074,7 +2885,6 @@ new Paragraph({
               spacing: { before: 200, after: 400 },
             }),
 
-            // 1. Technical Particular & Guarantee (TPG)
             new Paragraph({
               children: [
                 new TextRun({
@@ -3088,22 +2898,18 @@ new Paragraph({
             }),
             ...((tor.technicalParticulars && Array.isArray(tor.technicalParticulars) && tor.technicalParticulars.length > 0)
               ? (() => {
-                  // Detect Battery template (has spec1 or vendorPTX fields)
                   const isBatteryTemplate = tor.technicalParticulars.some((item: any) => 
                     'spec1' in item || 'vendorPTX' in item
                   );
                   
                   if (isBatteryTemplate) {
-                    // Use custom Battery table generator for exact layout
                     return [generateBatteryTable()];
                   } else {
-                    // Use generic TPG table for other templates (Arrester, AVR, etc.)
                     return [generateTpgTable(tor.technicalParticulars)];
                   }
                 })()
               : [new Paragraph({ text: "-", spacing: { after: 200 } })]),
 
-            // 2. Inspection Testing Plan (ITP)
             new Paragraph({
               children: [
                 new TextRun({
@@ -3119,7 +2925,6 @@ new Paragraph({
               ? [generateItpTable(tor.inspectionTestingPlans)]
               : [new Paragraph({ text: "-", spacing: { after: 200 } })]),
 
-            // 3. Document Request Sheet (DRS)
             new Paragraph({
               children: [
                 new TextRun({
@@ -3135,7 +2940,6 @@ new Paragraph({
               ? [generateDrsTable(tor.documentRequestSheets)]
               : [new Paragraph({ text: "-", spacing: { after: 200 } })]),
 
-            // 4. Performance Guarantee Requirement Sheet (PGRS)
             new Paragraph({
               children: [
                 new TextRun({

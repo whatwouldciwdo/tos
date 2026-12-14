@@ -17,7 +17,6 @@ export function cleanPrisma(obj: any): any {
     for (const key in obj) {
       const val = obj[key];
 
-      // Skip functions or classes or special Prisma internal fields
       if (typeof val === "function") continue;
 
       out[key] = cleanPrisma(val);

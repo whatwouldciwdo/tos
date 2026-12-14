@@ -73,18 +73,14 @@ export default function DashboardClient({
 
   return (
     <div className="min-h-screen flex bg-[#262626] text-white">
-      {/* SIDEBAR KIRI */}
       <aside className="w-24 bg-[#1f1f1f] border-r border-[#42ff6b] flex flex-col items-center justify-between py-8">
-        {/* Avatar */}
         <div className="flex flex-col items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-[#42ff6b] flex items-center justify-center text-black font-semibold">
             {initials}
           </div>
         </div>
 
-        {/* Menu tengah */}
         <div className="flex flex-col items-center gap-10">
-          {/* Create → hanya kalau punya role CREATOR */}
           {canCreate && (
             <button className="flex flex-col items-center gap-2 text-xs">
               <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
@@ -94,7 +90,6 @@ export default function DashboardClient({
             </button>
           )}
 
-          {/* Search → boleh semua user */}
           <button className="flex flex-col items-center gap-2 text-xs">
             <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
               <Search className="w-5 h-5" />
@@ -102,7 +97,6 @@ export default function DashboardClient({
             <span>search</span>
           </button>
 
-          {/* Admin → hanya SUPER_ADMIN */}
           {isSuperAdmin && (
             <button
               onClick={() => router.push("/admin")}
@@ -115,7 +109,6 @@ export default function DashboardClient({
             </button>
           )}
 
-          {/* Logout */}
           <button
             onClick={handleLogout}
             className="flex flex-col items-center gap-2 text-xs"
@@ -130,7 +123,6 @@ export default function DashboardClient({
         <div className="h-10" />
       </aside>
 
-      {/* KONTEN UTAMA */}
       <main className="flex-1 flex flex-col px-10 md:px-24 py-10 relative">
         <div className="flex justify-between items-start">
           <div className="space-y-4">

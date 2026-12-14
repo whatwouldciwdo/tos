@@ -214,7 +214,6 @@ export default function BudgetPasteModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-gray-900 border border-gray-200">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -237,9 +236,7 @@ export default function BudgetPasteModal({
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
-          {/* Instructions Box */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3.5 text-xs text-blue-900 flex items-start gap-2.5">
             <HelpCircle size={17} className="text-blue-600 shrink-0 mt-0.5" />
             <div>
@@ -255,7 +252,6 @@ export default function BudgetPasteModal({
             </div>
           </div>
 
-          {/* Textarea Input */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
@@ -283,7 +279,6 @@ export default function BudgetPasteModal({
             />
           </div>
 
-          {/* Preview Section */}
           {parsedItems.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -297,7 +292,6 @@ export default function BudgetPasteModal({
                   </span>
                 </div>
 
-                {/* Import Mode Selection */}
                 {existingCount > 0 && (
                   <div className="flex items-center gap-3 text-xs bg-gray-100 p-1.5 rounded-lg border border-gray-200">
                     <label className="flex items-center gap-1.5 cursor-pointer font-medium text-gray-700">
@@ -324,7 +318,6 @@ export default function BudgetPasteModal({
                 )}
               </div>
 
-              {/* Preview Table */}
               <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-lg shadow-inner">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-gray-100 text-gray-700 uppercase font-semibold sticky top-0 border-b border-gray-200">
@@ -370,7 +363,6 @@ export default function BudgetPasteModal({
           )}
         </div>
 
-        {/* Modal Footer */}
         <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
           <div className="text-xs text-gray-500">
             {parsedItems.length > 0 ? (

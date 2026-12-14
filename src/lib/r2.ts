@@ -35,9 +35,6 @@ export function isR2Enabled(): boolean {
   return Boolean(accessKeyId && secretAccessKey && bucketName && accountId);
 }
 
-/**
- * Upload buffer directly to Cloudflare R2 via S3 SigV4 API
- */
 export async function uploadToR2(
   buffer: Buffer,
   filename: string,
@@ -117,9 +114,6 @@ export async function uploadToR2(
   }
 }
 
-/**
- * Fetch buffer from Cloudflare R2 via S3 SigV4 API
- */
 export async function getFromR2(
   filename: string
 ): Promise<{ buffer: Buffer; contentType: string } | null> {

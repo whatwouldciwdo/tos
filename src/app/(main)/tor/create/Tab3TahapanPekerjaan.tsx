@@ -7,7 +7,7 @@ import { FieldWithComment } from "./components/FieldCommentWrapper";
 
 export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = false, ydoc, awarenessProvider, collabUser }: TabProps) {
   const handleInputChange = (field: string, value: any) => {
-    if (!isEditing) return; // Prevent changes when not editing
+    if (!isEditing) return;
     onChange({ [field]: value });
   };
 
@@ -17,7 +17,6 @@ export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = f
         Tahapan Pekerjaan
       </h2>
 
-      {/* Work Stages Gantt Table */}
       <FieldWithComment fieldKey="workStages" fieldLabel="Jadwal Tahapan Pekerjaan">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -31,7 +30,6 @@ export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = f
         </div>
       </FieldWithComment>
 
-      {/* Table Explanation */}
       <FieldWithComment fieldKey="workStagesExplanation" fieldLabel="Penjelasan Tabel (Opsional)">
         <TiptapEditor
           label="Penjelasan Tabel (Opsional)"
@@ -46,7 +44,6 @@ export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = f
         />
       </FieldWithComment>
 
-      {/* Persyaratan Pengiriman */}
       <FieldWithComment fieldKey="deliveryRequirements" fieldLabel="Persyaratan Pengiriman">
         <TiptapEditor
           label="Persyaratan Pengiriman"
@@ -65,7 +62,6 @@ export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = f
         />
       </FieldWithComment>
 
-      {/* Titik Serah Terima */}
       <FieldWithComment fieldKey="handoverPoint" fieldLabel="Titik Serah Terima">
         <TiptapEditor
           label="Titik Serah Terima"
@@ -82,7 +78,6 @@ Jl. Raya Bojonegara - Salira, Desa Margasari Kecamatan Puloampel, Kab. Serang - 
         />
       </FieldWithComment>
 
-      {/* Mekanisme Serah Terima */}
       <FieldWithComment fieldKey="handoverMechanism" fieldLabel="Mekanisme Serah Terima">
         <TiptapEditor
           label="Mekanisme Serah Terima"

@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function verifyBopWorkflow() {
   console.log('🔍 Verifying Bidang Pemeliharaan BOP Workflow...\n');
 
-  // Get Bidang Pemeliharaan BOP
   const bop = await prisma.bidang.findFirst({
     where: {
       OR: [
@@ -47,7 +46,6 @@ async function verifyBopWorkflow() {
   console.log(`   Code: ${bop.code}`);
   console.log(`   Name: ${bop.name}\n`);
 
-  // Show creator positions
   console.log('📝 Creator Positions (dapat membuat TOR):');
   const creators = bop.positions.filter(p => 
     p.positionRoles.some(pr => pr.role.name === 'CREATOR')
@@ -61,7 +59,6 @@ async function verifyBopWorkflow() {
 
   console.log('');
 
-  // Show workflow
   const workflow = bop.workflows?.[0];
   if (workflow) {
     console.log('🔄 Approval Workflow Steps:');

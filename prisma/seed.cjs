@@ -1,10 +1,8 @@
-// prisma/seed.cjs
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
 
-// helper posisi: cari berdasarkan name, kalau belum ada → create
 async function ensurePositionByName(name, data) {
   const existing = await prisma.position.findFirst({ where: { name } });
   if (existing) return existing;
@@ -14,7 +12,6 @@ async function ensurePositionByName(name, data) {
 async function main() {
   console.log("Seeding start...");
 
-  // 1. Roles (Role Sistem)
   const roleNames = [
     "SUPER_ADMIN",
     "CREATOR",
@@ -38,7 +35,6 @@ async function main() {
   }
   console.log("Roles seeded");
 
-  // 2. Bidang
   const outageBidang = await prisma.bidang.upsert({
     where: { code: "OUTAGE" },
     update: {},
@@ -104,20 +100,12 @@ async function main() {
 
   console.log("All Bidang seeded");
 
-  // 3. Positions (jabatan)
-
-  // --- Super Admin (global) ---
   const superAdminPosition = await ensurePositionByName("Super Admin", {
     name: "Super Admin",
     isGlobal: true,
     isActive: true,
   });
 
-  // =========================
-  // CREATOR GROUP PER BIDANG
-  // =========================
-
-  // Outage
   const soBoiler = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING BOILER DAN HRSG UBP CLG",
     {
@@ -136,7 +124,6 @@ async function main() {
     }
   );
 
-  // Bidang Pemeliharaan Listrik
   const soHarLis = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING LISTRIK UBP CLG",
     {
@@ -155,11 +142,10 @@ async function main() {
     }
   );
 
-  // Bidang Pemeliharaan Mesin
   const soHarMec = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING LISTRIK UBP CLG",
     {
-      // sesuai spesifikasi kamu: creator mesin pakai SO & TL Listrik
+      // Mesin creators use SO and TL Listrik per spec.
       name: "SENIOR OFFICER ENJINIRING LISTRIK UBP CLG",
       bidangId: harMecBidang.id,
       levelOrder: 1,
@@ -193,7 +179,6 @@ async function main() {
     }
   );
 
-  // Bidang Pemeliharaan BOP
   const soHarBop = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING BOP UBP CLG",
     {
@@ -218,7 +203,6 @@ async function main() {
     }
   );
 
-  // Bidang K3
   const soK3 = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING KIMIA, K3 DAN LINGKUNGAN UBP CLG",
     {
@@ -234,7 +218,6 @@ async function main() {
     levelOrder: 2,
   });
 
-  // Bidang Pemeliharaan Instrumen
   const soHarIns = await ensurePositionByName(
     "SENIOR OFFICER ENJINIRING KONTROL DAN INSTRUMEN UBP CLG",
     {
@@ -253,7 +236,6 @@ async function main() {
     }
   );
 
-  // Bidang Umum → Asman Umum & Officer Umum sebagai Creator
   const asmanUmum = await ensurePositionByName(
     "ASSISTANT MANAGER UMUM UBP CLG",
     {
@@ -269,11 +251,6 @@ async function main() {
     levelOrder: 2,
   });
 
-  // =========================
-  // APPROVAL CHAIN POSITIONS
-  // =========================
-
-  // Approval 1 per bidang
   const asmanOutage = await ensurePositionByName(
     "ASSISTANT MANAGER PERENCANAAN DAN PENGENDALIAN PEMELIHARAAN DAN INVENTORY UBP CLG",
     {
@@ -319,14 +296,12 @@ async function main() {
     }
   );
 
-  // Approval 2 khusus Umum
   const madm = await ensurePositionByName("MANAGER ADMINISTRASI UBP CLG", {
     name: "MANAGER ADMINISTRASI UBP CLG",
     bidangId: umumBidang.id,
     levelOrder: 4,
   });
 
-  // Manager Pemeliharaan (Approval 3 Outage)
   const managerPemeliharaan = await ensurePositionByName(
     "MANAGER PEMELIHARAAN UBP CLG",
     {
@@ -335,8 +310,6 @@ async function main() {
       levelOrder: 5,
     }
   );
-
-  // ===== GLOBAL POSITIONS =====
 
   const asmanLim = await ensurePositionByName(
     "ASSISTANT MANAGER LIM LIFE CYCLE MANAGEMENT, INVESTASI DAN MANAJEMEN RISIKO UBP CLG",
@@ -364,76 +337,57 @@ async function main() {
 
   console.log("Positions seeded");
 
-  // 4. Mapping Position -> Role (positionRoles)
   const mappings = [
-    // === CREATOR group tiap bidang ===
-    // Outage
     { positionId: soBoiler.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: officerOutage.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // HAR Listrik
     { positionId: soHarLis.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: tlHarLis.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // HAR MEC
     { positionId: soHarMec.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: soTurbineMesin.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: tlHarMec.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: tlMesin.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // HAR BOP
     { positionId: soHarBop.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: officerBop.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: tlBop.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // K3
     { positionId: soK3.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: officerK3.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // HAR Instrumen
     { positionId: soHarIns.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: tlHarIns.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // Umum
     { positionId: asmanUmum.id, roleNames: ["CREATOR", "EDITOR"] },
     { positionId: officerUmum.id, roleNames: ["CREATOR", "EDITOR"] },
 
-    // === APPROVAL CHAIN ===
-    // Approval 1 + Editor per bidang
     { positionId: asmanOutage.id, roleNames: ["APPROVAL_1", "EDITOR"] },
     { positionId: asmanHarLis.id, roleNames: ["APPROVAL_1", "EDITOR"] },
     { positionId: asmanHarMec.id, roleNames: ["APPROVAL_1", "EDITOR"] },
     { positionId: asmanHarBop.id, roleNames: ["APPROVAL_1", "EDITOR"] },
     { positionId: asmanK3.id, roleNames: ["APPROVAL_1", "EDITOR"] },
 
-    // Asman Lim (GLOBAL):
-    // - Approval 2 untuk semua bidang teknis
-    // - Approval 1 di Bidang Umum
-    // - EXPORT: dapat export TOR dokumen
+    // Approval 1 for Umum, Approval 2 for technical bidang.
     {
       positionId: asmanLim.id,
       roleNames: ["APPROVAL_1", "APPROVAL_2", "EDITOR", "REVISE", "EXPORT"],
     },
 
-    // Manager Pemeliharaan (Outage) → Approval 3 + REVISE
     { positionId: managerPemeliharaan.id, roleNames: ["APPROVAL_3", "REVISE"] },
 
-    // MADM (Umum) → Approval 2 + REVISE
     { positionId: madm.id, roleNames: ["APPROVAL_2", "REVISE"] },
 
-    // MENG (GLOBAL) → Approval 3 / 4 + REVISE + EXPORT
     {
       positionId: meng.id,
       roleNames: ["APPROVAL_3", "APPROVAL_4", "REVISE", "EXPORT"],
     },
 
-    // Pengadaan global → Approval 4 + REVISE + EXPORT
     {
       positionId: pengadaan.id,
       roleNames: ["APPROVAL_4", "REVISE", "EXPORT"],
     },
 
-    // Super Admin
     { positionId: superAdminPosition.id, roleNames: ["SUPER_ADMIN"] },
   ];
 
@@ -457,9 +411,6 @@ async function main() {
   }
   console.log("PositionRoles seeded");
 
-  // 5. Workflows per Bidang
-
-  // 5.1 Workflow Outage
   const outageWorkflow = await prisma.workflow.upsert({
     where: { bidangId: outageBidang.id },
     update: {},
@@ -469,7 +420,6 @@ async function main() {
     },
   });
 
-  // Outage: Asman Outage → Asman Lim → Manager Pemeliharaan → MENG → Pengadaan (4.1)
   await prisma.workflowStep.upsert({
     where: {
       workflowId_stepNumber: {
@@ -568,7 +518,6 @@ async function main() {
 
   console.log("Workflow for Outage seeded");
 
-  // Helper untuk workflow standar (Asman Bidang → Asman Lim → MENG → Pengadaan)
   async function seedStandardWorkflow({
     bidang,
     name,
@@ -663,7 +612,6 @@ async function main() {
     return wf;
   }
 
-  // 5.2 Workflow HAR Listrik
   await seedStandardWorkflow({
     bidang: harLisBidang,
     name: "Workflow TOR Bidang Pemeliharaan Listrik",
@@ -671,7 +619,6 @@ async function main() {
   });
   console.log("Workflow for HAR Listrik seeded");
 
-  // 5.3 Workflow HAR MEC
   await seedStandardWorkflow({
     bidang: harMecBidang,
     name: "Workflow TOR Bidang Pemeliharaan Mesin",
@@ -679,7 +626,6 @@ async function main() {
   });
   console.log("Workflow for HAR MEC seeded");
 
-  // 5.4 Workflow HAR BOP
   await seedStandardWorkflow({
     bidang: harBopBidang,
     name: "Workflow TOR Bidang Pemeliharaan BOP",
@@ -687,7 +633,6 @@ async function main() {
   });
   console.log("Workflow for HAR BOP seeded");
 
-  // 5.5 Workflow K3
   await seedStandardWorkflow({
     bidang: k3Bidang,
     name: "Workflow TOR Bidang K3",
@@ -695,15 +640,13 @@ async function main() {
   });
   console.log("Workflow for K3 seeded");
 
-  // 5.6 Workflow HAR Instrumen
   await seedStandardWorkflow({
     bidang: harInsBidang,
     name: "Workflow TOR Bidang Pemeliharaan Instrumen",
-    asmanPosition: asmanHarLis, // sesuai flow: Asman Listrik pegang Approval 1
+    asmanPosition: asmanHarLis, // Asman Listrik holds Approval 1 for Instrumen.
   });
   console.log("Workflow for HAR Instrumen seeded");
 
-  // 5.7 Workflow Umum
   const umumWorkflow = await prisma.workflow.upsert({
     where: { bidangId: umumBidang.id },
     update: {},
@@ -713,7 +656,6 @@ async function main() {
     },
   });
 
-  // Asman Lim → MADM → MENG → Pengadaan
   await prisma.workflowStep.upsert({
     where: {
       workflowId_stepNumber: {
@@ -793,7 +735,6 @@ async function main() {
 
   console.log("Workflow for Umum seeded");
 
-  // 6. User Super Admin dan 1 contoh user Officer Outage (pakai bcrypt)
   const superAdminPassword = await bcrypt.hash("superadmin123", 10);
   const officerPassword = await bcrypt.hash("officer123", 10);
 
@@ -829,7 +770,6 @@ async function main() {
     },
   });
 
-  // User #11 - Asman HAR Listrik
   const asmanHarLisPassword = await bcrypt.hash("asman123", 10);
   const user11 = await prisma.user.upsert({
     where: { email: "asman.harlis@tor.local" },
@@ -842,12 +782,11 @@ async function main() {
       username: "asman.harlis",
       email: "asman.harlis@tor.local",
       passwordHash: asmanHarLisPassword,
-      positionId: asmanHarLis.id, // ID 15
+      positionId: asmanHarLis.id,
       isSuperAdmin: false,
     },
   });
 
-  // User #12 - Asman HAR Mekanik
   const asmanHarMecPassword = await bcrypt.hash("asman123", 10);
   const user12 = await prisma.user.upsert({
     where: { email: "asman.harmec@tor.local" },
@@ -860,7 +799,7 @@ async function main() {
       username: "asman.harmec",
       email: "asman.harmec@tor.local",
       passwordHash: asmanHarMecPassword,
-      positionId: asmanHarMec.id, // ID 16
+      positionId: asmanHarMec.id,
       isSuperAdmin: false,
     },
   });
@@ -871,10 +810,8 @@ async function main() {
   console.log("  User #11 (Asman HAR Listrik):", user11.email, "| username:", user11.username);
   console.log("  User #12 (Asman HAR Mekanik):", user12.email, "| username:", user12.username);
 
-  // 7. Cross-Bidang Access untuk User #11 dan #12
   console.log("\n🌱 Seeding Cross-Bidang Access...");
 
-  // User #11: Akses ke Bidang Pemeliharaan Listrik + Instrumen
   await prisma.positionBidangAccess.upsert({
     where: {
       positionId_bidangId: {
@@ -905,7 +842,6 @@ async function main() {
   });
   console.log(`  ✓ User #11 can access: ${harInsBidang.name}`);
 
-  // User #12: Akses ke Bidang Pemeliharaan Mesin + BOP
   await prisma.positionBidangAccess.upsert({
     where: {
       positionId_bidangId: {
@@ -938,7 +874,6 @@ async function main() {
 
   console.log("✅ Cross-Bidang Access seeded successfully!\n");
 
-  // 7. Lampiran Templates
   console.log("Seeding Lampiran Templates...");
 
   const templates = [

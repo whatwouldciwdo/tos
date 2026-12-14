@@ -6,7 +6,6 @@ import bcrypt from "bcryptjs";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-// Helper to get current user from token
 async function getCurrentUser(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth-token")?.value;
@@ -27,7 +26,6 @@ async function getCurrentUser(req: NextRequest) {
   return user;
 }
 
-// PUT /api/profile - Update user profile (email and/or password)
 export async function PUT(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
@@ -35,7 +33,6 @@ export async function PUT(req: NextRequest) {
     
     const { email, currentPassword, newPassword } = body;
 
-    // Validate input
     if (!email) {
       return NextResponse.json(
         { message: "Email is required" },
@@ -45,9 +42,7 @@ export async function PUT(req: NextRequest) {
 
     const updateData: any = { email };
 
-    // If changing password
     if (currentPassword && newPassword) {
-      // Verify current password
       const isPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
       
       if (!isPasswordValid) {
@@ -57,7 +52,6 @@ export async function PUT(req: NextRequest) {
         );
       }
 
-      // Validate new password length
       if (newPassword.length < 6) {
         return NextResponse.json(
           { message: "New password must be at least 6 characters" },
@@ -65,12 +59,10 @@ export async function PUT(req: NextRequest) {
         );
       }
 
-      // Hash new password
       const hashedPassword = await bcrypt.hash(newPassword, 10);
       updateData.passwordHash = hashedPassword;
     }
 
-    // Update user
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: updateData,
@@ -105,7 +97,6 @@ export async function PUT(req: NextRequest) {
   }
 }
 
-// GET /api/profile - Get current user profile
 export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);

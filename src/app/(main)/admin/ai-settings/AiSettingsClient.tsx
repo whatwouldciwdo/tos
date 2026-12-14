@@ -46,7 +46,6 @@ export default function AiSettingsClient() {
     local: false,
   });
 
-  // Form state
   const [isEnabled, setIsEnabled] = useState(true);
   const [provider, setProvider] = useState<AiProvider>("gemini");
   const [model, setModel] = useState("gemini-3.5-flash-lite");
@@ -57,7 +56,6 @@ export default function AiSettingsClient() {
   const [temperature, setTemperature] = useState(0.2);
   const [customInstructions, setCustomInstructions] = useState("");
 
-  // Stored metadata
   const [storedMeta, setStoredMeta] = useState<{
     provider: AiProvider;
     hasApiKey: boolean;
@@ -72,7 +70,6 @@ export default function AiSettingsClient() {
     updatedAt: null,
   });
 
-  // Feedback banners
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -249,7 +246,6 @@ export default function AiSettingsClient() {
   return (
     <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Header */}
         <header className="neu-card p-6 md:p-7 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <Link
@@ -269,7 +265,6 @@ export default function AiSettingsClient() {
             </p>
           </div>
 
-          {/* Master Toggle */}
           <div className="neu-inset-sm px-4 py-3 flex items-center gap-3 shrink-0">
             <div>
               <div className="text-xs font-semibold text-white">Analisa Pre-Submit</div>
@@ -295,7 +290,6 @@ export default function AiSettingsClient() {
           </div>
         </header>
 
-        {/* Feedback Banner */}
         {feedback && (
           <div
             className={`neu-card p-4 border flex items-start gap-3 ${
@@ -314,7 +308,6 @@ export default function AiSettingsClient() {
         )}
 
         <form onSubmit={handleSave} className="space-y-6">
-          {/* Provider Selection */}
           <section className="neu-card p-6 space-y-4">
             <div className="flex items-center gap-2">
               <Cpu className="w-4 h-4 text-[#42ff6b]" />
@@ -361,7 +354,6 @@ export default function AiSettingsClient() {
             </div>
           </section>
 
-          {/* Model & Credentials */}
           <section className="neu-card p-6 space-y-5">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-[#42ff6b]" />
@@ -370,7 +362,6 @@ export default function AiSettingsClient() {
               </h2>
             </div>
 
-            {/* Model */}
             <div className="space-y-2">
               <label className="block text-xs font-medium text-gray-300">
                 Nama Model
@@ -404,7 +395,6 @@ export default function AiSettingsClient() {
               )}
             </div>
 
-            {/* API Key */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="block text-xs font-medium text-gray-300">
@@ -485,7 +475,6 @@ export default function AiSettingsClient() {
               </div>
             </div>
 
-            {/* Base URL (Local LLM or Custom OpenAI-compatible) */}
             {(provider === "local" || provider === "openai" || provider === "claude") && (
               <div className="space-y-2">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-gray-300">
@@ -514,7 +503,6 @@ export default function AiSettingsClient() {
             )}
           </section>
 
-          {/* Advanced Tuning */}
           <section className="neu-card p-6 space-y-5">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-[#42ff6b]" />
@@ -558,7 +546,6 @@ export default function AiSettingsClient() {
             </div>
           </section>
 
-          {/* Test Connection Result */}
           {testResult && (
             <div
               className={`neu-card p-4 border flex items-start gap-3 ${
@@ -583,7 +570,6 @@ export default function AiSettingsClient() {
             </div>
           )}
 
-          {/* Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <div className="text-xs text-gray-400">
               {storedMeta.updatedAt && (

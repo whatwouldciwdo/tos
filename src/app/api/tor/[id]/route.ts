@@ -5,7 +5,6 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-// Helper to get current user from token
 async function getCurrentUser(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth-token")?.value;
@@ -37,7 +36,6 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// GET /api/tor/[id] - Get ToR detail
 export async function GET(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser(req);
@@ -72,7 +70,6 @@ export async function GET(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // Check access: creator, super admin, or approver/viewer
     const hasAccess = Boolean(user);
 
     if (!hasAccess) {
@@ -89,7 +86,6 @@ export async function GET(req: NextRequest, context: RouteContext) {
   }
 }
 
-// PUT /api/tor/[id] - Update ToR
 export async function PUT(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser(req);
@@ -104,12 +100,10 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // Only creator can edit, and only if status is DRAFT or REVISE
     if (existingTor.creatorUserId !== user.id && !user.isSuperAdmin) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
-    // Allow editing only in DRAFT or REVISE status
     if (existingTor.statusStage !== "DRAFT" && existingTor.statusStage !== "REVISE" && !user.isSuperAdmin) {
       return NextResponse.json(
         { message: "Can only edit ToR in DRAFT or REVISE status" },
@@ -163,7 +157,7 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       paymentTerms,
       penaltyRules,
       otherRequirements,
-      riskAssessment, // Risk Assessment
+      riskAssessment,
       revisionTermOfReference,
       subtotal,
       ppn,
@@ -179,18 +173,15 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       documentRequestSheets,
       performanceGuarantees,
       attachments,
-      // Budget items
       budgetItems,
     } = body;
 
-    // Update ToR
     const updatedTor = await prisma.tor.update({
       where: { id: parseInt(id) },
       data: {
         title,
         description,
         coverImage,
-        // Tab 1
         creationDate: creationDate ? new Date(creationDate) : undefined,
         creationYear,
         budgetType,
@@ -203,14 +194,12 @@ export async function PUT(req: NextRequest, context: RouteContext) {
         materialJasaValue,
         budgetCurrency,
         budgetAmount,
-        // Tab 2
         introduction,
         background,
         objective,
         scope,
         warranty,
         acceptanceCriteria,
-        // Tab 3
         duration,
         durationUnit,
         technicalSpec,
@@ -222,7 +211,6 @@ export async function PUT(req: NextRequest, context: RouteContext) {
         generalProvisions,
         deliveryPoint,
         deliveryMechanism,
-        // Tab 4
         directorProposal,
         directorProposals,
         fieldDirectorProposal,
@@ -232,7 +220,7 @@ export async function PUT(req: NextRequest, context: RouteContext) {
         paymentTerms,
         penaltyRules,
         otherRequirements,
-        riskAssessment, // Risk Assessment
+        riskAssessment,
         revisionTermOfReference,
         subtotal,
         ppn,
@@ -240,15 +228,12 @@ export async function PUT(req: NextRequest, context: RouteContext) {
         grandTotal,
         ppnRate,
         ppnIncluded,
-        // Tab 5
         approvalSignatures,
-        // Tab 6
         technicalParticulars,
         inspectionTestingPlans,
         documentRequestSheets,
         performanceGuarantees,
         attachments,
-        // Budget items - delete old and create new
         budgetItems: budgetItems
           ? {
               deleteMany: {},
@@ -287,7 +272,6 @@ export async function PUT(req: NextRequest, context: RouteContext) {
   }
 }
 
-// DELETE /api/tor/[id] - Delete ToR (only draft)
 export async function DELETE(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser(req);
@@ -301,12 +285,10 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // Only creator or super admin can delete
     if (existingTor.creatorUserId !== user.id && !user.isSuperAdmin) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
-    // Only delete if DRAFT
     if (existingTor.statusStage !== "DRAFT") {
       return NextResponse.json(
         { message: "Can only delete ToR in DRAFT status" },

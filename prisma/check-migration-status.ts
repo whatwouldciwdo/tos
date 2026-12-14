@@ -5,7 +5,6 @@ const prisma = new PrismaClient();
 async function checkMigrationStatus() {
   console.log('🔍 Checking director fields migration status...\n');
 
-  // Get ALL TORs
   const allTors = await prisma.tor.findMany({
     select: {
       id: true,
@@ -24,7 +23,6 @@ async function checkMigrationStatus() {
     return;
   }
 
-  // Check which TORs need migration
   const needsMigration = allTors.filter(tor => 
     (tor.directorProposal && !tor.directorProposals) ||
     (tor.fieldDirectorProposal && !tor.fieldDirectorProposals)

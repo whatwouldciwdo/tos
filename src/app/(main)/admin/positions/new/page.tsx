@@ -1,4 +1,3 @@
-// src/app/(main)/admin/positions/new/page.tsx
 import { prisma } from "@/lib/prisma";
 import PositionForm, { type BidangOption } from "../PositionForm";
 

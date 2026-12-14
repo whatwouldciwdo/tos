@@ -85,10 +85,7 @@ export async function PUT(req: NextRequest) {
 
     const existing = await prisma.aiSettings.findUnique({ where: { id: 1 } }).catch(() => null);
 
-    // Handle API key:
-    // - clearApiKey: true => set null
-    // - non-empty apiKey string => save new key
-    // - empty/undefined apiKey => keep existing key
+    // Preserve the existing API key when the request omits a new one.
     let nextApiKey: string | null = existing?.apiKey ?? null;
     if (body.clearApiKey === true) {
       nextApiKey = null;

@@ -53,7 +53,7 @@ export default function Sidebar({
         setIsMinimized(true);
       }
     } catch {
-      // ignore storage errors
+      // Ignore storage errors
     }
   }, []);
 
@@ -63,7 +63,7 @@ export default function Sidebar({
       try {
         localStorage.setItem("tos-sidebar-minimized", String(next));
       } catch {
-        // ignore storage errors
+        // Ignore storage errors
       }
       return next;
     });
@@ -110,7 +110,6 @@ export default function Sidebar({
 
     const result = await response.json();
 
-    // Update local profile data
     setProfileData({
       name: result.user.name,
       username: result.user.username,
@@ -157,7 +156,7 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Layout Spacer so main content adjusts smoothly when sidebar is minimized/expanded */}
+      {/* Offset main content for fixed sidebar */}
       <div
         className={`shrink-0 transition-all duration-300 ease-in-out ${
           isMinimized ? "w-0" : "w-24"
@@ -170,7 +169,6 @@ export default function Sidebar({
           isMinimized ? "-translate-x-full" : "translate-x-0"
         }`}
       >
-        {/* Arrow Toggle Button (Minimize / Expand) on the right border */}
         <button
           type="button"
           onClick={toggleMinimize}
@@ -185,9 +183,7 @@ export default function Sidebar({
           )}
         </button>
 
-        {/* Scrollable Inner Container */}
         <div className="w-full h-full flex flex-col items-center justify-between py-6 overflow-y-auto overflow-x-hidden">
-          {/* Logo & Avatar */}
           <div className="flex flex-col items-center gap-4 w-full">
             <div className="w-15 h-15 p-1.5 neu-inset-sm rounded-2xl flex items-center justify-center">
               <Image
@@ -199,7 +195,6 @@ export default function Sidebar({
               />
             </div>
 
-            {/* Avatar */}
             <div className="flex flex-col items-center">
               {pathname === "/tor" ? (
                 <button
@@ -217,7 +212,6 @@ export default function Sidebar({
             </div>
           </div>
 
-          {/* Menu Items */}
           <div className="flex flex-col items-center gap-6 my-4">
             {menuItems.map((item) => {
               if (!item.show) return null;
@@ -264,7 +258,6 @@ export default function Sidebar({
               );
             })}
 
-            {/* Logout */}
             <button
               type="button"
               onClick={handleLogout}
@@ -283,7 +276,6 @@ export default function Sidebar({
         </div>
       </aside>
 
-      {/* Profile Modal */}
       <ProfileModal
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}

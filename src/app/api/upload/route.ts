@@ -18,7 +18,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file extension and MIME type
     const ext = path.extname(file.name || "").toLowerCase();
     const allowedExtensions = [
       ".jpg",
@@ -61,8 +60,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file size (max 25MB)
-    const maxSize = 25 * 1024 * 1024; // 25MB
+    const maxSize = 25 * 1024 * 1024;
     if (file.size > maxSize) {
       return NextResponse.json(
         { message: "Ukuran file melebihi batas 25MB" },
@@ -73,10 +71,8 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Create unique filename
     const filename = `${uuidv4()}${ext || path.extname(file.name)}`;
 
-    // Try primary directory: public/uploads
     const primaryDir = path.join(process.cwd(), "public", "uploads");
     const fallbackDir = path.join(os.tmpdir(), "tor_uploads");
 
@@ -122,7 +118,7 @@ export async function POST(request: NextRequest) {
       console.warn("⚠️ Cloudflare R2 upload warning:", r2Err.message);
     }
 
-    // Return the URL WITHOUT leading slash
+    // Return the URL without leading slash
     const url = `uploads/${filename}`;
 
     return NextResponse.json({

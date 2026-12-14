@@ -1,4 +1,3 @@
-// src/app/(main)/admin/logs/page.tsx
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
@@ -53,7 +52,6 @@ type Stats = {
   totalFailed: number;
 };
 
-// Helper to format device/browser
 function parseUserAgent(ua: string | null) {
   if (!ua) return { browser: "Unknown", os: "Unknown", icon: Globe };
 
@@ -87,7 +85,6 @@ function parseUserAgent(ua: string | null) {
   return { browser, os, icon };
 }
 
-// Format local date
 function formatDateTime(isoString: string) {
   try {
     const date = new Date(isoString);
@@ -105,7 +102,6 @@ function formatDateTime(isoString: string) {
   }
 }
 
-// Get standard YYYY-MM-DD string from Date
 function toDateInputValue(date: Date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -122,7 +118,6 @@ export default function AdminAuditLogsPage() {
     totalFailed: 0,
   });
 
-  // Filter States
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [status, setStatus] = useState<string>("ALL");
@@ -132,7 +127,6 @@ export default function AdminAuditLogsPage() {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [exporting, setExporting] = useState<boolean>(false);
 
-  // Set default to today or past 7 days on mount
   useEffect(() => {
     const today = new Date();
     const past7 = new Date();
@@ -174,7 +168,6 @@ export default function AdminAuditLogsPage() {
     fetchLogs();
   }, [fetchLogs]);
 
-  // Preset Date Handlers
   const applyPreset = (preset: "today" | "yesterday" | "last7" | "last30" | "thisMonth" | "all") => {
     const now = new Date();
     setPage(1);
@@ -234,7 +227,6 @@ export default function AdminAuditLogsPage() {
     setLimit(25);
   };
 
-  // Export to CSV
   const handleExportCSV = async () => {
     try {
       setExporting(true);
@@ -255,7 +247,6 @@ export default function AdminAuditLogsPage() {
         return;
       }
 
-      // Format CSV
       const headers = [
         "ID",
         "Waktu",
@@ -309,7 +300,6 @@ export default function AdminAuditLogsPage() {
   return (
     <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Top Header */}
         <header className="neu-card p-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -330,7 +320,6 @@ export default function AdminAuditLogsPage() {
             </p>
           </div>
 
-          {/* Navigation links & Export */}
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/admin/bidang"
@@ -355,7 +344,6 @@ export default function AdminAuditLogsPage() {
           </div>
         </header>
 
-        {/* Stats Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="neu-card-sm p-5 flex items-center justify-between">
             <div>
@@ -388,7 +376,6 @@ export default function AdminAuditLogsPage() {
           </div>
         </div>
 
-        {/* Filters Section */}
         <section className="neu-card p-6 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-semibold flex items-center gap-2 text-[#42ff6b]">
@@ -396,7 +383,6 @@ export default function AdminAuditLogsPage() {
               Filter & Pencarian Audit Log
             </h2>
 
-            {/* Quick Presets */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-gray-400 mr-1 text-[11px]">Preset Tanggal:</span>
               <button
@@ -439,7 +425,6 @@ export default function AdminAuditLogsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2">
-            {/* Start Date */}
             <div className="md:col-span-3 space-y-1.5">
               <label className="text-xs text-gray-300 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-[#42ff6b]" />
@@ -457,7 +442,6 @@ export default function AdminAuditLogsPage() {
               />
             </div>
 
-            {/* End Date */}
             <div className="md:col-span-3 space-y-1.5">
               <label className="text-xs text-gray-300 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-[#42ff6b]" />
@@ -475,7 +459,6 @@ export default function AdminAuditLogsPage() {
               />
             </div>
 
-            {/* Status Filter */}
             <div className="md:col-span-2 space-y-1.5">
               <label className="text-xs text-gray-300">Status</label>
               <select
@@ -493,7 +476,6 @@ export default function AdminAuditLogsPage() {
               </select>
             </div>
 
-            {/* Search Input */}
             <div className="md:col-span-3 space-y-1.5">
               <label className="text-xs text-gray-300">Pencarian</label>
               <div className="relative">
@@ -512,7 +494,6 @@ export default function AdminAuditLogsPage() {
               </div>
             </div>
 
-            {/* Reset Button */}
             <div className="md:col-span-1 flex items-end">
               <button
                 onClick={handleResetFilters}
@@ -526,7 +507,6 @@ export default function AdminAuditLogsPage() {
           </div>
         </section>
 
-        {/* Logs Table Section */}
         <section className="neu-card p-5 md:p-7 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -536,7 +516,6 @@ export default function AdminAuditLogsPage() {
               </span>
             </div>
 
-            {/* Limit selector */}
             <div className="flex items-center gap-2 text-xs text-gray-400">
               <span>Tampilkan:</span>
               <select
@@ -602,19 +581,16 @@ export default function AdminAuditLogsPage() {
                         key={log.id}
                         className="border-b border-white/5 last:border-0 hover:bg-white/[0.03] transition"
                       >
-                        {/* Waktu */}
                         <td className="py-3 pr-4 align-top text-xs text-gray-300 whitespace-nowrap">
                           {formatDateTime(log.createdAt)}
                         </td>
 
-                        {/* Username */}
                         <td className="py-3 pr-4 align-top">
                           <span className="inline-flex items-center px-2.5 py-0.5 neu-inset-sm font-mono text-xs font-semibold text-[#42ff6b]">
                             @{log.username}
                           </span>
                         </td>
 
-                        {/* Nama / Jabatan */}
                         <td className="py-3 pr-4 align-top">
                           <div className="font-medium text-xs text-white">
                             {log.name || log.user?.name || (
@@ -633,7 +609,6 @@ export default function AdminAuditLogsPage() {
                           )}
                         </td>
 
-                        {/* Status Badge */}
                         <td className="py-3 pr-4 align-top">
                           {isSuccess ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 neu-inset-sm text-[11px] font-semibold text-[#42ff6b]">
@@ -648,12 +623,10 @@ export default function AdminAuditLogsPage() {
                           )}
                         </td>
 
-                        {/* IP Address */}
                         <td className="py-3 pr-4 align-top font-mono text-xs text-gray-300 whitespace-nowrap">
                           {log.ipAddress || "-"}
                         </td>
 
-                        {/* Perangkat & Browser */}
                         <td className="py-3 pr-4 align-top text-xs">
                           <div className="flex items-center gap-1.5 text-gray-300" title={log.userAgent || ""}>
                             <DeviceIcon className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -663,7 +636,6 @@ export default function AdminAuditLogsPage() {
                           </div>
                         </td>
 
-                        {/* Keterangan */}
                         <td className="py-3 pr-0 align-top text-xs">
                           {isSuccess ? (
                             <span className="text-gray-400">Login berhasil</span>
@@ -681,7 +653,6 @@ export default function AdminAuditLogsPage() {
             </table>
           </div>
 
-          {/* Pagination Footer */}
           {!loading && logs.length > 0 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10 text-xs text-gray-400">
               <div>

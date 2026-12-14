@@ -61,11 +61,9 @@ export default function AdminTorCompletionSection({
 
   const filteredTors = useMemo(() => {
     return tors.filter((tor) => {
-      // Tab filter
       if (activeTab === "completed" && !tor.isCompleted) return false;
       if (activeTab === "inProgress" && (tor.isCompleted || tor.statusStage === "DRAFT")) return false;
 
-      // Search filter
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       const matchTitle = tor.title.toLowerCase().includes(q);
@@ -78,9 +76,6 @@ export default function AdminTorCompletionSection({
 
   return (
     <div className="space-y-8">
-      {/* ======================================================== */}
-      {/* WAKTU TOR SELESAI SESUAI JUDUL                           */}
-      {/* ======================================================== */}
       <section className="neu-card p-5 md:p-7">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
           <div>
@@ -98,9 +93,7 @@ export default function AdminTorCompletionSection({
             </p>
           </div>
 
-          {/* Filter Tabs & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {/* Tabs */}
             <div className="flex items-center gap-1 neu-inset-sm p-1 rounded-lg">
               <button
                 type="button"
@@ -137,7 +130,6 @@ export default function AdminTorCompletionSection({
               </button>
             </div>
 
-            {/* Search Input */}
             <div className="relative min-w-[240px]">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -151,7 +143,6 @@ export default function AdminTorCompletionSection({
           </div>
         </div>
 
-        {/* Table of Finished TORs */}
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
@@ -175,12 +166,10 @@ export default function AdminTorCompletionSection({
                     key={tor.id}
                     className="border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition"
                   >
-                    {/* ID */}
                     <td className="py-3.5 pr-3 align-top text-xs font-mono text-gray-400">
                       #{tor.id}
                     </td>
 
-                    {/* Judul & Nomor TOR */}
                     <td className="py-3.5 pr-4 align-top max-w-[340px]">
                       <Link
                         href={`/tor/${tor.id}`}
@@ -202,7 +191,6 @@ export default function AdminTorCompletionSection({
                       </div>
                     </td>
 
-                    {/* Creator */}
                     <td className="py-3.5 pr-4 align-top">
                       <div className="text-xs font-medium text-gray-100">
                         {tor.creatorName}
@@ -215,7 +203,6 @@ export default function AdminTorCompletionSection({
                       </div>
                     </td>
 
-                    {/* Waktu Submit */}
                     <td className="py-3.5 pr-4 align-top text-xs text-gray-300">
                       <div className="flex items-center gap-1.5 text-gray-200 font-medium">
                         <Calendar size={12} className="text-blue-400 shrink-0" />
@@ -224,7 +211,6 @@ export default function AdminTorCompletionSection({
                       <div className="text-[10px] text-gray-500 mt-0.5">WIB</div>
                     </td>
 
-                    {/* Waktu Selesai */}
                     <td className="py-3.5 pr-4 align-top text-xs">
                       {isFinished && tor.completedTime ? (
                         <div>
@@ -244,7 +230,6 @@ export default function AdminTorCompletionSection({
                       )}
                     </td>
 
-                    {/* Durasi Waktu Selesai */}
                     <td className="py-3.5 pr-4 align-top">
                       {isFinished ? (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 neu-card-sm border border-[#42ff6b]/30 bg-[#42ff6b]/10 text-[#42ff6b] rounded-lg">
@@ -261,7 +246,6 @@ export default function AdminTorCompletionSection({
                       )}
                     </td>
 
-                    {/* Status Stage */}
                     <td className="py-3.5 pr-3 align-top">
                       {isFinished ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#42ff6b]/20 border border-[#42ff6b]/40 text-[#42ff6b] text-[11px] font-bold">
@@ -278,7 +262,6 @@ export default function AdminTorCompletionSection({
                       )}
                     </td>
 
-                    {/* Aksi */}
                     <td className="py-3.5 pr-0 align-top text-right">
                       <Link
                         href={`/tor/${tor.id}`}

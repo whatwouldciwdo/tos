@@ -1,4 +1,3 @@
-// Test script for revision email notification
 import 'dotenv/config';
 import { sendRevisionNotification } from '../src/lib/email.ts';
 

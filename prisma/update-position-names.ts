@@ -6,7 +6,6 @@ async function updatePositionNames() {
   console.log('🔄 Updating position names...\n');
 
   try {
-    // Update TURBIN position yang ada di Outage menjadi BOILER
     const turbineOutage = await prisma.position.findFirst({
       where: {
         name: "SENIOR OFFICER ENJINIRING TURBIN DAN GENERATOR UBP CLG",
@@ -30,7 +29,6 @@ async function updatePositionNames() {
       console.log('✅ Updated to BOILER:', updated.name);
     }
 
-    // Check if TURBIN exists in Mesin
     const turbineMesin = await prisma.position.findFirst({
       where: {
         name: "SENIOR OFFICER ENJINIRING TURBIN DAN GENERATOR UBP CLG",

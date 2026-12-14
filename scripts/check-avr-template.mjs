@@ -20,7 +20,6 @@ async function main() {
   console.log('\n📝 First TPG Item:', JSON.stringify(avrTemplate.technicalParticulars[0], null, 2));
   console.log('\n📝 Second TPG Item:', JSON.stringify(avrTemplate.technicalParticulars[1], null, 2));
   
-  // Check if items have the correct fields
   const firstDataItem = avrTemplate.technicalParticulars[1]; // Skip header
   const itemKeys = Object.keys(firstDataItem).filter(k => k !== 'id');
   

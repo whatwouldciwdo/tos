@@ -1,5 +1,3 @@
-// prisma/seed-superadmins.cjs
-// Create superadmin users with full access
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
@@ -8,14 +6,12 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("👑 Creating superadmin users...\n");
 
-  // Get all roles
   const allRoles = await prisma.role.findMany();
   if (allRoles.length === 0) {
     console.error("❌ No roles found. Please run main seed first.");
     process.exit(1);
   }
 
-  // Get all bidang
   const allBidang = await prisma.bidang.findMany();
   if (allBidang.length === 0) {
     console.error("❌ No bidang found. Please run main seed first.");
@@ -30,22 +26,20 @@ async function main() {
   ];
 
   for (const admin of superadmins) {
-    // Create superadmin position with access to all bidang
     const position = await prisma.position.upsert({
       where: { 
-        id: 0, // This will always create new since id 0 doesn't exist
+        id: 0, // Always insert since id 0 never exists
       },
       update: {},
       create: {
         name: `Superadmin Position - ${admin.username}`,
         code: `SUPER_${admin.username.toUpperCase().replace('.', '_')}`,
-        isGlobal: true, // Global position
-        levelOrder: 999, // Highest level
+        isGlobal: true,
+        levelOrder: 999,
         isActive: true,
       },
     });
 
-    // Assign ALL roles to this position
     for (const role of allRoles) {
       await prisma.positionRole.upsert({
         where: {
@@ -62,7 +56,6 @@ async function main() {
       });
     }
 
-    // Grant access to ALL bidang
     for (const bidang of allBidang) {
       await prisma.positionBidangAccess.upsert({
         where: {
@@ -79,7 +72,6 @@ async function main() {
       });
     }
 
-    // Create superadmin user
     const email = `${admin.username}@limraya.com`;
     const user = await prisma.user.upsert({
       where: { email },

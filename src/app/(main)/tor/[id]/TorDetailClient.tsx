@@ -70,7 +70,6 @@ export default function TorDetailClient({
     setShowNoteModal("revise");
   };
   
-  // Modal hook
   const confirmModal = useConfirmModal();
 
   async function handleSubmit() {
@@ -260,7 +259,6 @@ export default function TorDetailClient({
         </div>
       )}
 
-      {/* Modal for Note */}
       {showNoteModal && (
         <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 text-white">
           <div className="neu-card w-full max-w-lg p-6 space-y-4">
@@ -326,7 +324,6 @@ export default function TorDetailClient({
         </div>
       )}
       
-      {/* Confirm Modal */}
       <ConfirmModal
         isOpen={confirmModal.isOpen}
         onClose={confirmModal.close}

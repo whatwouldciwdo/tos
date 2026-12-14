@@ -53,10 +53,8 @@ export async function GET(
       }
     }
 
-    // If not found on local disk, fetch from Cloudflare R2
     const r2Result = await getFromR2(safeFilename);
     if (r2Result) {
-      // Cache locally in background for fast subsequent access
       try {
         const cacheDir = path.join(process.cwd(), "public", "uploads");
         if (!fs.existsSync(cacheDir)) {

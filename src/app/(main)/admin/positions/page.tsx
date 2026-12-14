@@ -1,4 +1,3 @@
-// src/app/(main)/admin/positions/page.tsx
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
@@ -11,7 +10,6 @@ export default async function PositionsListPage() {
   return (
     <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Back to Admin */}
         <div className="mb-2">
           <Link
             href="/admin"

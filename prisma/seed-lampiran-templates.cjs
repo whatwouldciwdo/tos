@@ -1,4 +1,3 @@
-// Quick script to seed only lampiran templates
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
@@ -9,15 +8,13 @@ async function main() {
     {
       name: "Arrester",
       description: "150 kV Lightning Arrester Template",
-      renderMode: "table", // Use table format for simple templates
-      // Column configuration for TPG table
+      renderMode: "table",
       tpgColumns: [
         { key: "description", label: "DESCRIPTION", width: "40%" },
         { key: "specified", label: "SPECIFIED", width: "30%" },
         { key: "proposedGuarantee", label: "PROPOSED & GUARANTEE", width: "30%" }
       ],
       technicalParticulars: [
-        // Section 1: Spec Arrester
         { id: "1", description: "SPEC ARRESTER" },
         { id: "1-a", description: "Standard Reference", specified: "IEC latest version (IEC 99)", proposedGuarantee: "" },
         { id: "1-b", description: "Number of Requirement", specified: "3 Pcs.", proposedGuarantee: "" },
@@ -39,7 +36,6 @@ async function main() {
         { id: "1-r", description: "Earth Quake Level", specified: "min 8 Ritcher Scale", proposedGuarantee: "" },
         { id: "1-s", description: "Country Origin", specified: "West Europe,Japan or USA", proposedGuarantee: "" },
         
-        // Section 2: Spec Counter LA
         { id: "2", description: "SPEC COUNTER LA" },
         { id: "2-a", description: "Minimum Operating Current", specified: "10 kA (8/20 us)", proposedGuarantee: "" },
         { id: "2-b", description: "Max High Current Withstand Capability", specified: "100 kA (8/10 us)", proposedGuarantee: "" },
@@ -47,7 +43,6 @@ async function main() {
         { id: "2-d", description: "Measurement Range Frequency", specified: "47 – 55 Hz", proposedGuarantee: "" },
         { id: "2-e", description: "Country Origin", specified: "West Europe,Japan or USA", proposedGuarantee: "" },
         
-        // Section 3: Inspection & Testing Requirement at Factory
         { id: "3", description: "Inspection & Testing Requirement at Factory" },
         { id: "3-a", description: "Insulation Withstand Test", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
         { id: "3-b", description: "Discharge Voltage Test", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
@@ -56,12 +51,10 @@ async function main() {
         { id: "3-e", description: "Long Duration Test", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
         { id: "3-f", description: "Internal Partial Discharge Test", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
         
-        // Section 4: Inspection & Testing Requirement at Site (WITNESS)
         { id: "4", description: "Inspection & Testing Requirement at Site (WITNESS)" },
         { id: "4-a", description: "Insulation Withstand Test Record", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
         { id: "4-b", description: "Current Leakage Test", specified: "IEC 60099-4 & IEC 37/268/FDIS", proposedGuarantee: "" },
         
-        // Section 5: Documents Requirement
         { id: "5", description: "Documents Requirement" },
         { id: "5-a", description: "Insulation Withstand Test Record", specified: "Required", proposedGuarantee: "" },
         { id: "5-b", description: "Discharge Voltage Test Record", specified: "Required", proposedGuarantee: "" },
@@ -78,7 +71,7 @@ async function main() {
     {
       name: "AVR",
       description: "Automatic Voltage Regulator Template",
-      renderMode: "spreadsheet", // Use spreadsheet format for complex templates
+      renderMode: "spreadsheet",
       tpgColumns: [
         { key: "description", label: "DESCRIPTION", width: "25%" },
         { key: "unit", label: "UNIT", width: "10%" },
@@ -94,7 +87,7 @@ async function main() {
     {
       name: "Battery",
       description: "Battery System Template",
-      renderMode: "spreadsheet", // Use spreadsheet format for complex templates
+      renderMode: "spreadsheet",
       technicalParticulars: require('./battery-template-data.cjs').technicalParticulars,
       inspectionTestingPlans: require('./battery-template-data.cjs').inspectionTestingPlans,
       documentRequestSheets: require('./battery-template-data.cjs').documentRequestSheets,

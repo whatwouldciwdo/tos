@@ -6,7 +6,6 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
-// Helper to get current user from token
 async function getCurrentUser(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth-token")?.value;
@@ -34,7 +33,6 @@ async function getCurrentUser(req: NextRequest) {
   return user;
 }
 
-// Generate TOR number: {title-slug}-{ddmmyyyy}-{ms}
 function generateTorNumber(title: string, createdAt: Date): string {
   const titleSlug = (title || "draft")
     .toLowerCase()
@@ -52,7 +50,6 @@ function generateTorNumber(title: string, createdAt: Date): string {
   return `${titleSlug}-${dateStr}-${ms}`;
 }
 
-// POST /api/tor - Create new ToR
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
@@ -63,7 +60,6 @@ export async function POST(req: NextRequest) {
       description,
       bidangId,
       coverImage,
-      // Tab 1: Informasi Umum
       creationDate,
       creationYear,
       budgetType,
@@ -76,14 +72,12 @@ export async function POST(req: NextRequest) {
       materialJasaValue,
       budgetCurrency,
       budgetAmount,
-      // Tab 2: Pendahuluan
       introduction,
       background,
       objective,
       scope,
       warranty,
       acceptanceCriteria,
-      // Tab 3: Tahapan Pekerjaan
       duration,
       durationUnit,
       technicalSpec,
@@ -95,17 +89,16 @@ export async function POST(req: NextRequest) {
       deliveryRequirements,
       handoverPoint,
       handoverMechanism,
-      // Tab 4: Usulan
-      directorProposal, // ⚠️ OLD FIELD (deprecated)
-      fieldDirectorProposal, // ⚠️ OLD FIELD (deprecated)
-      directorProposals, // ✅ NEW FIELD (Json array)
-      fieldDirectorProposals, // ✅ NEW FIELD (Json array)
+      directorProposal, // Deprecated legacy field.
+      fieldDirectorProposal, // Deprecated legacy field.
+      directorProposals,
+      fieldDirectorProposals,
       vendorRequirements,
       procurementMethod,
       paymentTerms,
       penaltyRules,
       otherRequirements,
-      riskAssessment, // Risk Assessment
+      riskAssessment,
       revisionTermOfReference,
       subtotal,
       ppn,
@@ -113,17 +106,14 @@ export async function POST(req: NextRequest) {
       grandTotal,
       ppnRate,
       ppnIncluded,
-      // Tab 6: Lampiran
       technicalParticulars,
       inspectionTestingPlans,
       documentRequestSheets,
       performanceGuarantees,
       attachments,
-      // Budget items
       budgetItems,
     } = body;
 
-    // Use user's bidang if not specified
     const finalBidangId = bidangId || user.position?.bidangId;
 
     if (!finalBidangId) {
@@ -132,12 +122,10 @@ export async function POST(req: NextRequest) {
 
     const now = new Date();
     
-    // Create ToR with retry logic for unique constraint conflicts
-    // This handles concurrent creation attempts
+    // Retry on unique constraint conflicts from concurrent ToR number generation.
     const tor = await withRetry(async () => {
       const torNumber = generateTorNumber(title, new Date());
       
-      // Use transaction to ensure atomicity
       return await prisma.tor.create({
         data: {
           number: torNumber,
@@ -146,7 +134,6 @@ export async function POST(req: NextRequest) {
           bidangId: finalBidangId,
           creatorUserId: user.id,
           coverImage,
-          // Tab 1
           creationDate: creationDate ? new Date(creationDate) : now,
           creationYear: creationYear || now.getFullYear(),
           budgetType,
@@ -159,14 +146,12 @@ export async function POST(req: NextRequest) {
           materialJasaValue,
           budgetCurrency,
           budgetAmount,
-          // Tab 2
           introduction,
           background,
           objective,
           scope,
           warranty,
           acceptanceCriteria,
-          // Tab 3
           duration,
           durationUnit,
           technicalSpec,
@@ -178,7 +163,6 @@ export async function POST(req: NextRequest) {
           deliveryRequirements,
           handoverPoint,
           handoverMechanism,
-          // Tab 4
           directorProposal,
           fieldDirectorProposal,
           directorProposals: directorProposals || null,
@@ -196,13 +180,11 @@ export async function POST(req: NextRequest) {
           grandTotal,
           ppnRate,
           ppnIncluded: ppnIncluded ?? true,
-          // Tab 6
           technicalParticulars,
           inspectionTestingPlans,
           documentRequestSheets,
           performanceGuarantees,
           attachments: attachments || null,
-          // Budget items
           budgetItems: budgetItems
             ? {
                 create: budgetItems.map((item: any, index: number) => ({
@@ -233,7 +215,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(tor, { status: 201 });
   } catch (error: any) {
-    // Handle Prisma errors
     if (error.code && error.code.startsWith('P')) {
       return handlePrismaError(error);
     }
@@ -247,7 +228,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/tor - Get list of ToRs
 export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
@@ -258,7 +238,6 @@ export async function GET(req: NextRequest) {
     let tors;
 
     if (view === "mine") {
-      // Get ToRs created by user
       tors = await prisma.tor.findMany({
         where: user.isSuperAdmin ? {} : { creatorUserId: user.id },
         include: {
@@ -272,7 +251,6 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
       });
     } else {
-      // Get ToRs that need approval from user
       tors = [];
     }
 

@@ -1,11 +1,9 @@
-// lib/prisma.ts
 import { PrismaClient, Prisma } from '@prisma/client';
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-// Determine log level based on environment
 const logLevel: ('query' | 'info' | 'warn' | 'error')[] = process.env.NODE_ENV === 'production' 
   ? ['error']
   : ['query', 'error', 'warn'];
@@ -19,12 +17,8 @@ export const prisma =
         url: process.env.DATABASE_URL,
       },
     },
-    // Connection pool configuration for concurrent users
-    // Prisma automatically manages connection pooling
-    // The default pool size should handle 10+ concurrent connections
   });
 
-// Graceful shutdown handler
 if (typeof window === 'undefined') {
   const shutdown = async () => {
     await prisma.$disconnect();
@@ -39,7 +33,6 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
 }
 
-// Helper function to execute with retry logic for transient errors
 export async function withRetry<T>(
   operation: () => Promise<T>,
   maxRetries: number = 3,
@@ -53,7 +46,6 @@ export async function withRetry<T>(
     } catch (error: any) {
       lastError = error;
       
-      // Check if error is retryable (connection issues, deadlocks, etc.)
       const isRetryable = 
         error.code === 'P2024' || // Timed out fetching a new connection
         error.code === 'P2034' || // Transaction conflicts
@@ -67,7 +59,6 @@ export async function withRetry<T>(
         throw error;
       }
       
-      // Exponential backoff
       const delay = delayMs * Math.pow(2, attempt - 1);
       await new Promise(resolve => setTimeout(resolve, delay));
       

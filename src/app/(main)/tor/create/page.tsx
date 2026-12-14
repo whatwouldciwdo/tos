@@ -17,7 +17,6 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
 
-  // Get user's bidang info and roles
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },
     include: {
@@ -46,12 +45,10 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   const bidangName = dbUser.position.bidang?.name || "Unknown";
   const creatorName = dbUser.name;
 
-  // Check if user has SUPER_ADMIN or EXPORT role
   const userRoles = dbUser.position.positionRoles.map(pr => pr.role.name);
   const isSuperAdmin = Boolean(dbUser.isSuperAdmin || userRoles.includes("SUPER_ADMIN"));
   const hasExportRole = isSuperAdmin || userRoles.includes("EXPORT");
 
-  // If editing existing ToR
   if (params?.id) {
     const torId = parseInt(params.id);
     const tor = await prisma.tor.findUnique({
@@ -73,23 +70,19 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
       redirect("/tor");
     }
 
-    // Check access
     if (tor.creatorUserId !== user.id && !isSuperAdmin) {
       redirect("/tor");
     }
 
-    // Check if can edit
     const canEdit = tor.statusStage === "DRAFT" || tor.statusStage === "REVISE";
     if (!canEdit && !isSuperAdmin) {
-      // Redirect to view mode
       redirect(`/tor/${torId}`);
     }
 
-    // Convert to form data format
-    // ✅ Convert all Decimal fields to numbers and Dates to strings for client component compatibility
+    // Serialize Prisma Decimal and Date fields for the client component
     const initialData = {
       ...tor,
-      number: tor.number ?? undefined,  // Convert null to undefined
+      number: tor.number ?? undefined,
       description: tor.description ?? undefined,
       creationDate: tor.creationDate?.toISOString().split("T")[0],
       projectStartDate: tor.projectStartDate?.toISOString().split("T")[0],
@@ -97,24 +90,21 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
       scope: tor.scope ?? undefined,
       warranty: (tor as any).warranty ?? undefined, // Cast to any to avoid stale type error
       acceptanceCriteria: (tor as any).acceptanceCriteria ?? undefined,
-      // Tab 3: Work stages
       workStages: (tor as any).workStagesData ?? undefined,
       workStagesExplanation: (tor as any).workStagesExplanation ?? undefined,
       deliveryRequirements: (tor as any).deliveryRequirements ?? undefined,
       handoverPoint: (tor as any).handoverPoint ?? undefined,
       handoverMechanism: (tor as any).handoverMechanism ?? undefined,
-      // Convert Decimal fields to numbers
       materialJasaValue: tor.materialJasaValue ? Number(tor.materialJasaValue) : undefined,
       budgetAmount: tor.budgetAmount ? Number(tor.budgetAmount) : null,
       subtotal: tor.subtotal ? Number(tor.subtotal) : undefined,
       ppn: tor.ppn ? Number(tor.ppn) : undefined,
       pph: tor.pph ? Number(tor.pph) : undefined,
       grandTotal: tor.grandTotal ? Number(tor.grandTotal) : undefined,
-      // Convert Date fields to strings
       createdAt: tor.createdAt.toISOString(),
       updatedAt: tor.updatedAt.toISOString(),
       exportedAt: tor.exportedAt?.toISOString(),
-      duration: tor.duration ?? undefined, // Fix null vs undefined
+      duration: tor.duration ?? undefined,
       budgetItems: tor.budgetItems.map((item) => ({
         ...item,
         quantity: Number(item.quantity),
@@ -151,7 +141,6 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
     );
   }
 
-  // Creating new ToR
   return (
     <div className="min-h-screen flex neu-bg">
       <Sidebar

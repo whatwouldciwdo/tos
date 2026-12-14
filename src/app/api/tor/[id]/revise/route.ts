@@ -6,7 +6,6 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// POST /api/tor/[id]/revise
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
@@ -22,7 +21,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 1. Get TOR
     const tor = await prisma.tor.findUnique({
       where: { id: torId },
     });
@@ -31,7 +29,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
     }
 
-    // 2. Validate Status
     if (tor.statusStage === "DRAFT" || tor.statusStage === "REVISE") {
       return NextResponse.json(
         { message: "ToR is not in an approval stage" },
@@ -39,7 +36,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 3. Get Workflow Step
     const workflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: { steps: true },
@@ -50,7 +46,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
     const currentStep = workflow.steps.find((s) => s.stepNumber === tor.currentStepNumber);
     if (!currentStep) return NextResponse.json({ message: "Step not found" }, { status: 500 });
 
-    // 4. Check Permission
     if (user.positionId !== currentStep.positionId && !user.isSuperAdmin) {
       return NextResponse.json(
         { message: "You are not authorized to revise this step" },
@@ -58,18 +53,15 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    // 5. Update TOR to REVISE and reset step number
-    // When revision is requested, reset currentStepNumber to 0 so the progress bar resets.
-    // Creator can then edit and re-submit to start the approval workflow again.
+    // Reset step to 0 so the progress bar clears and the creator can re-submit.
     const updatedTor = await prisma.tor.update({
       where: { id: torId },
       data: {
         statusStage: "REVISE",
-        currentStepNumber: 0, // Reset to 0 so progress bar resets
+        currentStepNumber: 0,
       },
     });
 
-    // 6. Log History
     await prisma.torApprovalHistory.create({
       data: {
         torId: torId,
@@ -84,7 +76,6 @@ export async function POST(req: NextRequest, context: RouteContext) {
       },
     });
 
-    // Send email notification to creator
     try {
       const { sendRevisionNotification } = await import("@/lib/email");
       

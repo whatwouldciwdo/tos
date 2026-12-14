@@ -1,25 +1,13 @@
 #!/usr/bin/env node
-/**
- * Load Testing Script for TOR Online Application
- * Tests concurrent user access and TOR creation
- * 
- * Usage:
- *   node scripts/load-test.js                    # Run all tests
- *   node scripts/load-test.js --scenario login   # Test only concurrent login
- *   node scripts/load-test.js --scenario create  # Test only TOR creation
- *   node scripts/load-test.js--users 20          # Test with 20 concurrent users
- */
 
 const http = require('http');
 const https = require('https');
 
-// Configuration
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3120';
 const CONCURRENT_USERS = parseInt(process.env.CONCURRENT_USERS || '10');
 const SCENARIO = process.argv.find(arg => arg.startsWith('--scenario='))?.split('=')[1] || 'all';
 
-// Test users - created by: node prisma/seed-test-users.cjs
-// 10 test users across different bidang for load testing
+// Seeded via: node prisma/seed-test-users.cjs (covers different bidang).
 const TEST_USERS = [
   { username: 'testuser1', password: 'test123' },   // Outage
   { username: 'testuser2', password: 'test123' },   // HAR Listrik
@@ -33,7 +21,6 @@ const TEST_USERS = [
   { username: 'testuser10', password: 'test123' },  // HAR Mekanik
 ];
 
-// Helper: Make HTTP request
 function makeRequest(method, path, body = null, cookies = null) {
   return new Promise((resolve, reject) => {
     const url = new URL(path, BASE_URL);
@@ -98,7 +85,6 @@ function makeRequest(method, path, body = null, cookies = null) {
   });
 }
 
-// Helper: Extract auth token from cookies
 function extractAuthToken(cookies) {
   if (!cookies) return null;
   
@@ -112,7 +98,6 @@ function extractAuthToken(cookies) {
   return null;
 }
 
-// Test: Concurrent Login
 async function testConcurrentLogin() {
   console.log(`\n🔐 Testing ${CONCURRENT_USERS} Concurrent Logins...`);
   console.log('='.repeat(60));
@@ -169,7 +154,6 @@ async function testConcurrentLogin() {
   const results = await Promise.all(promises);
   const totalTime = Date.now() - startTime;
 
-  // Analyze results
   const successful = results.filter(r => r.success);
   const failed = results.filter(r => !r.success);
   const times = results.map(r => r.time);
@@ -201,12 +185,10 @@ async function testConcurrentLogin() {
   };
 }
 
-// Test: Concurrent TOR Creation
 async function testConcurrentTorCreation() {
   console.log(`\n📝 Testing ${CONCURRENT_USERS} Concurrent TOR Creations...`);
   console.log('='.repeat(60));
 
-  // First, login all users
   console.log('Logging in users...');
   const userSessions = [];
   
@@ -234,7 +216,6 @@ async function testConcurrentTorCreation() {
 
   console.log(`✅ ${userSessions.length} users logged in successfully\n`);
 
-  // Now create TORs concurrently
   const startTime = Date.now();
   const promises = [];
 
@@ -288,7 +269,6 @@ async function testConcurrentTorCreation() {
   const results = await Promise.all(promises);
   const totalTime = Date.now() - startTime;
 
-  // Analyze results
   const successful = results.filter(r => r.success);
   const failed = results.filter(r => !r.success);
   const times = results.map(r => r.time);
@@ -327,7 +307,6 @@ async function testConcurrentTorCreation() {
   };
 }
 
-// Test: Health Check
 async function testHealthCheck() {
   console.log('\n🏥 Testing Health Check Endpoint...');
   console.log('='.repeat(60));
@@ -352,7 +331,6 @@ async function testHealthCheck() {
   }
 }
 
-// Main
 async function main() {
   console.log('╔══════════════════════════════════════════════════════════╗');
   console.log('║         TOR Online Load Testing                         ║');
@@ -369,14 +347,12 @@ async function main() {
   };
 
   try {
-    // Always check health first
     results.healthCheck = await testHealthCheck();
     
     if (!results.healthCheck) {
       console.log('\n⚠️  Warning: Health check failed, but continuing tests...\n');
     }
 
-    // Run tests based on scenario
     if (SCENARIO === 'all' || SCENARIO === 'login') {
       results.login = await testConcurrentLogin();
     }
@@ -385,7 +361,6 @@ async function main() {
       results.create = await testConcurrentTorCreation();
     }
 
-    // Summary
     console.log('\n' + '='.repeat(60));
     console.log('📊 TEST SUMMARY');
     console.log('='.repeat(60));
@@ -423,7 +398,6 @@ async function main() {
   }
 }
 
-// Run if executed directly
 if (require.main === module) {
   main().catch(console.error);
 }

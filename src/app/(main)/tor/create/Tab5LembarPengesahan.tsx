@@ -27,11 +27,9 @@ export default function Tab5LembarPengesahan({
   const [workflowSteps, setWorkflowSteps] = useState<any[]>([]);
   const [isLoadingWorkflow, setIsLoadingWorkflow] = useState(false);
   
-  // Modal hooks
   const alertModal = useAlertModal();
   const confirmModal = useConfirmModal();
 
-  // Fetch workflow steps when component mounts
   useEffect(() => {
     if (bidangId && torId) {
       fetchWorkflowSteps();
@@ -55,11 +53,7 @@ export default function Tab5LembarPengesahan({
     }
   };
 
-  // Initialize approval signatures if empty OR when workflow loads
   useEffect(() => {
-    // Auto-populate when:
-    // 1. No signatures exist yet, OR
-    // 2. Workflow just loaded and we have workflow steps
     const shouldAutoPopulate = 
       (!formData.approvalSignatures || formData.approvalSignatures.length === 0) ||
       (workflowSteps.length > 0 && formData.approvalSignatures && 
@@ -73,7 +67,6 @@ export default function Tab5LembarPengesahan({
   const populateSignaturesFromWorkflow = () => {
     const defaultSignatures: ApprovalSignature[] = [];
     
-    // 1. Dibuat oleh (creator) - always first
     defaultSignatures.push({
       id: uuidv4(),
       role: "Dibuat oleh",
@@ -82,18 +75,13 @@ export default function Tab5LembarPengesahan({
       date: formData.creationDate || new Date().toISOString().split("T")[0],
     });
 
-    // 2. Filter and process workflow steps
     if (workflowSteps.length > 0) {
-      // Filter out procurement approval (APPROVAL_4_1) and any steps >= 5
-      // Also filter by position/label containing "PENGADAAN"
+      // Exclude procurement approval steps from Lembar Pengesahan.
       const approvalSteps = workflowSteps.filter(step => {
-        // Exclude by status stage
         if (step.statusStage === 'APPROVAL_4_1') return false;
         
-        // Exclude by step number
         if (step.stepNumber >= 5) return false;
         
-        // Exclude if position or label contains "PENGADAAN" (case insensitive)
         const positionName = (step.position?.name || '').toUpperCase();
         const labelName = (step.label || '').toUpperCase();
         if (positionName.includes('PENGADAAN') || labelName.includes('PENGADAAN')) {
@@ -103,12 +91,9 @@ export default function Tab5LembarPengesahan({
         return true;
       });
 
-      // Create signatures for each approval step
       approvalSteps.forEach((step) => {
-        // Determine role based on position and statusStage
-        let role = 'Diperiksa oleh'; // Default
+        let role = 'Diperiksa oleh';
         
-        // Check if this is Manager Enjiniring (always "Disetujui oleh")
         const positionName = (step.position?.name || '').toUpperCase();
         const labelName = (step.label || '').toUpperCase();
         
@@ -118,11 +103,10 @@ export default function Tab5LembarPengesahan({
             labelName.includes('MANAGER ENGINEERING')) {
           role = 'Disetujui oleh';
         } else if (step.statusStage === 'APPROVAL_4') {
-          // Also "Disetujui oleh" for final approval step
+          // APPROVAL_4 is the final bidang approval step.
           role = 'Disetujui oleh';
         }
         
-        // Get user name from workflow data
         const userName = step.user?.name || step.position?.users?.[0]?.name || "";
         const positionNameDisplay = step.position?.name || step.label || "";
 
@@ -135,7 +119,6 @@ export default function Tab5LembarPengesahan({
         });
       });
     } else {
-      // Fallback if no workflow - create generic entries
       defaultSignatures.push({
         id: uuidv4(),
         role: "Diperiksa oleh",
@@ -216,7 +199,6 @@ export default function Tab5LembarPengesahan({
         </p>
       </div>
 
-      {/* Preview Alur Approval */}
       {workflowSteps.length > 0 && (
         <div className="border border-gray-200 rounded-lg p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Preview Alur Approval</h3>
@@ -243,7 +225,6 @@ export default function Tab5LembarPengesahan({
         </div>
       )}
 
-      {/* Approval Signatures Form */}
       <FieldWithComment
         fieldKey="approvalSignatures"
         fieldLabel="Penandatangan (Lembar Pengesahan)"
@@ -300,7 +281,6 @@ export default function Tab5LembarPengesahan({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Role */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Peran <span className="text-red-500">*</span>
@@ -317,7 +297,6 @@ export default function Tab5LembarPengesahan({
                     </select>
                   </div>
 
-                  {/* Date */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Tanggal
@@ -331,7 +310,6 @@ export default function Tab5LembarPengesahan({
                     />
                   </div>
 
-                  {/* Position */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Jabatan <span className="text-red-500">*</span>
@@ -346,7 +324,6 @@ export default function Tab5LembarPengesahan({
                     />
                   </div>
 
-                  {/* Name */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Nama <span className="text-red-500">*</span>
@@ -377,7 +354,6 @@ export default function Tab5LembarPengesahan({
         </div>
       </FieldWithComment>
 
-      {/* Preview Info */}
       {!isEditing && signatures.length > 0 && (
         <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
           <h4 className="text-sm font-medium text-gray-700 mb-3">Preview Lembar Pengesahan</h4>
@@ -395,7 +371,6 @@ export default function Tab5LembarPengesahan({
         </div>
       )}
       
-      {/* Modals */}
       <AlertModal
         isOpen={alertModal.isOpen}
         onClose={alertModal.close}
