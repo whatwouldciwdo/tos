@@ -11,8 +11,8 @@ import Tab4Usulan from "./Tab4Usulan";
 import Tab5LembarPengesahan from "./Tab5LembarPengesahan";
 import Tab6Lampiran from "./Tab6Lampiran";
 import { FieldCommentProvider } from "./components/FieldCommentWrapper";
-import { Edit, X, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
-import { AlertModal, ConfirmModal } from "@/components/Modal";
+import { Edit, X, MessageSquare, ChevronDown, ChevronUp, Sparkles, Send, Loader2 } from "lucide-react";
+import { AlertModal, ConfirmModal, Modal } from "@/components/Modal";
 import { useAlertModal, useConfirmModal } from "@/hooks/useModal";
 import { useCollaboration } from "@/hooks/useCollaboration";
 import { useFieldSync } from "@/hooks/useFieldSync";
@@ -201,6 +201,7 @@ export default function TorFormLayout({
   const [submitting, setSubmitting] = useState(false);
 
   // Pre-submit AI Analysis Modal state
+  const [submitChoiceModalOpen, setSubmitChoiceModalOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiMinimized, setAiMinimized] = useState(false);
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
@@ -540,7 +541,8 @@ export default function TorFormLayout({
     }
   };
 
-  const runPreSubmitAiAnalysis = async () => {
+  const runPreSubmitAiAnalysis = async (fromSubmitChoice = false) => {
+    setSubmitChoiceModalOpen(false);
     setAiModalOpen(true);
     setAiMinimized(false);
     setAiAnalyzing(true);
@@ -559,15 +561,22 @@ export default function TorFormLayout({
         throw new Error(data.message || "Gagal menjalankan analisa AI");
       }
 
-      // Jika fitur AI dinonaktifkan oleh Admin, langsung fallback ke konfirmasi submit biasa
+      // Jika fitur AI dinonaktifkan oleh Admin
       if (data.skipped || data.enabled === false) {
         setAiModalOpen(false);
         setAiAnalyzing(false);
-        confirmModal.showConfirm(
-          "Submit this ToR for approval? You won't be able to edit it after submission.",
-          executeActualSubmit,
-          "warning"
-        );
+        if (fromSubmitChoice) {
+          confirmModal.showConfirm(
+            "Fitur Analisa AI sedang dinonaktifkan oleh Admin. Lanjutkan submit TOR untuk approval?",
+            executeActualSubmit,
+            "warning"
+          );
+        } else {
+          alertModal.showAlert(
+            "Fitur Analisa AI sedang dinonaktifkan oleh Admin.",
+            "info"
+          );
+        }
         return;
       }
 
@@ -580,6 +589,11 @@ export default function TorFormLayout({
     }
   };
 
+  const handleManualAnalyze = async () => {
+    if (!torId) return;
+    await runPreSubmitAiAnalysis(false);
+  };
+
   const handleSubmit = async () => {
     // Validation
     if (!formData.title || !formData.background || !formData.objective) {
@@ -590,7 +604,8 @@ export default function TorFormLayout({
       return;
     }
 
-    await runPreSubmitAiAnalysis();
+    // Tampilkan popup pilihan (Analisa AI Dulu atau Langsung Submit), tidak otomatis auto-analyze
+    setSubmitChoiceModalOpen(true);
   };
 
   const handleReviseFromAi = (targetTabId?: TabId) => {
@@ -1179,13 +1194,30 @@ export default function TorFormLayout({
               )}
 
               {torId && (formData.statusStage === "DRAFT" || formData.statusStage === "REVISE") && (
-                <button
-                  onClick={handleSubmit}
-                  disabled={submitting}
-                  className="neu-btn px-6 py-2.5 text-blue-400 border border-blue-500/40 font-semibold disabled:opacity-50"
-                >
-                  {submitting ? "Submitting..." : "Submit for Approval"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleManualAnalyze}
+                    disabled={aiAnalyzing || submitting}
+                    className="neu-btn px-5 py-2.5 text-[#42ff6b] border border-[#42ff6b]/40 font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    {aiAnalyzing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                    {aiAnalyzing ? "Analyzing..." : "Analyze AI"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={submitting || aiAnalyzing}
+                    className="neu-btn px-6 py-2.5 text-blue-400 border border-blue-500/40 font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    {submitting ? "Submitting..." : "Submit for Approval"}
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -1206,6 +1238,73 @@ export default function TorFormLayout({
         message={confirmModal.confirmMessage}
         type={confirmModal.confirmType}
       />
+
+      {/* Popup Pilihan Sebelum Submit (Analisa AI Dulu atau Langsung Submit) */}
+      <Modal
+        isOpen={submitChoiceModalOpen}
+        onClose={() => {
+          if (!submitting) setSubmitChoiceModalOpen(false);
+        }}
+        title="Konfirmasi Submit TOR"
+        size="md"
+      >
+        <div className="space-y-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl neu-inset-sm flex items-center justify-center text-[#42ff6b] shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-sm text-gray-200 leading-relaxed">
+                Apakah Anda ingin menjalankan <strong>Analisa AI</strong> terlebih dahulu sebelum
+                mengirim TOR ini ke tahap approval?
+              </p>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                AI akan membantu mengecek inkonsistensi angka &amp; RAB, kelengkapan tahapan/pengesahan,
+                serta typo di Tab 1–6. Setelah disubmit, dokumen tidak dapat diedit lagi.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => setSubmitChoiceModalOpen(false)}
+              disabled={submitting}
+              className="neu-btn px-4 py-2 text-xs text-gray-300 hover:text-white disabled:opacity-40 cursor-pointer"
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={() => runPreSubmitAiAnalysis(true)}
+              disabled={submitting}
+              className="neu-btn px-4 py-2 text-xs font-semibold text-[#42ff6b] border border-[#42ff6b]/40 hover:bg-[#42ff6b]/10 flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Analisa AI Dulu
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setSubmitChoiceModalOpen(false);
+                await executeActualSubmit();
+              }}
+              disabled={submitting}
+              className="neu-btn-accent px-4 py-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            >
+              {submitting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              {submitting ? "Mengirim..." : "Langsung Submit"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
       <AiAnalysisModal
         isOpen={aiModalOpen}
         isMinimized={aiMinimized}
@@ -1219,7 +1318,7 @@ export default function TorFormLayout({
         }}
         onMinimize={() => setAiMinimized(true)}
         onRestore={() => setAiMinimized(false)}
-        onRetry={runPreSubmitAiAnalysis}
+        onRetry={() => runPreSubmitAiAnalysis(false)}
         onRevise={handleReviseFromAi}
         onProceedSubmit={executeActualSubmit}
       />
