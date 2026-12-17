@@ -26,6 +26,9 @@ export default function Tab3TahapanPekerjaan({ formData, onChange, isEditing = f
             data={formData.workStages}
             onChange={(data) => handleInputChange("workStages", data)}
             isEditing={isEditing}
+            projectStartDate={formData.projectStartDate}
+            projectEndDate={formData.projectEndDate}
+            executionYear={formData.executionYear}
           />
         </div>
       </FieldWithComment>
