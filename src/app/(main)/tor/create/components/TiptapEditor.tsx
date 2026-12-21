@@ -446,15 +446,12 @@ const MenuBar = ({ editor, promptModal }: any) => {
     };
   }, [showListStyleDropdown]);
 
-  if (!editor) {
-    return null;
-  }
-
   const addImage = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
 
   const handleImageUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!editor) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -478,6 +475,7 @@ const MenuBar = ({ editor, promptModal }: any) => {
   }, [editor]);
 
   const setLink = useCallback(() => {
+    if (!editor) return;
     const previousUrl = editor.getAttributes("link").href;
     
     promptModal.showPrompt(
@@ -493,6 +491,10 @@ const MenuBar = ({ editor, promptModal }: any) => {
       previousUrl || ""
     );
   }, [editor, promptModal]);
+
+  if (!editor) {
+    return null;
+  }
 
   const setListStyle = (style: string) => {
     if (!editor.isActive('orderedList')) {
