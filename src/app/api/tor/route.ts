@@ -114,10 +114,18 @@ export async function POST(req: NextRequest) {
       budgetItems,
     } = body;
 
-    const finalBidangId = bidangId || user.position?.bidangId;
+    const rawBidangId = bidangId ?? user.position?.bidangId;
+    const finalBidangId = rawBidangId !== undefined && rawBidangId !== null && rawBidangId !== ""
+      ? Number(rawBidangId)
+      : NaN;
 
-    if (!finalBidangId) {
-      return errorResponse("Bidang is required", 400, "MISSING_BIDANG");
+    if (!Number.isFinite(finalBidangId) || finalBidangId <= 0) {
+      return errorResponse(
+        "Bidang wajib dipilih sebelum menyimpan TOR.",
+        400,
+        "MISSING_BIDANG",
+        "bidangId"
+      );
     }
 
     const now = new Date();

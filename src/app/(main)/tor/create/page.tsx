@@ -17,21 +17,28 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    include: {
-      position: {
-        include: {
-          bidang: true,
-          positionRoles: {
-            include: {
-              role: true,
+  const [dbUser, bidangOptions] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        position: {
+          include: {
+            bidang: true,
+            positionRoles: {
+              include: {
+                role: true,
+              },
             },
           },
         },
       },
-    },
-  });
+    }),
+    prisma.bidang.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, code: true },
+    }),
+  ]);
 
   if (!dbUser || !dbUser.position) {
     return (
@@ -125,8 +132,9 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
           <TorFormLayout
             torId={torId}
             initialData={initialData}
-            bidangId={bidangId}
-            bidangName={bidangName}
+            bidangId={tor.bidangId ?? bidangId}
+            bidangName={tor.bidang?.name || bidangName}
+            bidangOptions={bidangOptions}
             creatorName={tor.creator?.name || creatorName}
             creatorPosition={tor.creator?.position?.name || dbUser.position.name}
             hasExportRole={hasExportRole}
@@ -152,6 +160,7 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
         <TorFormLayout
           bidangId={bidangId}
           bidangName={bidangName}
+          bidangOptions={bidangOptions}
           creatorName={creatorName}
           creatorPosition={dbUser.position.name}
           hasExportRole={hasExportRole}

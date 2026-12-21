@@ -219,6 +219,12 @@ export interface Tab {
   component: React.ComponentType<TabProps>;
 }
 
+export interface BidangOption {
+  id: number;
+  name: string;
+  code?: string | null;
+}
+
 export interface TabProps {
   formData: TorFormData;
   onChange: (data: Partial<TorFormData>) => void;
@@ -230,6 +236,8 @@ export interface TabProps {
   collabUser?: { name: string; color: string };
   torId?: number;
   bidangId?: number;
+  bidangOptions?: BidangOption[];
+  canSelectBidang?: boolean;
   creatorName?: string;
   creatorPosition?: string;
 }

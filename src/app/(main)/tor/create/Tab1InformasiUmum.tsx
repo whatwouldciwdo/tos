@@ -3,7 +3,13 @@
 import { TabProps } from "./types";
 import { FieldWithComment } from "./components/FieldCommentWrapper";
 
-export default function Tab1InformasiUmum({ formData, onChange, isEditing = false }: TabProps) {
+export default function Tab1InformasiUmum({
+  formData,
+  onChange,
+  isEditing = false,
+  bidangOptions = [],
+  canSelectBidang = false,
+}: TabProps) {
   const handleInputChange = (field: string, value: any) => {
     if (!isEditing) return;
     onChange({ [field]: value });
@@ -16,6 +22,37 @@ export default function Tab1InformasiUmum({ formData, onChange, isEditing = fals
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {bidangOptions.length > 0 && (canSelectBidang || !formData.bidangId) && (
+          <FieldWithComment fieldKey="bidangId" fieldLabel="Bidang" className="md:col-span-2">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Bidang <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.bidangId ?? ""}
+                onChange={(e) =>
+                  handleInputChange("bidangId", e.target.value ? Number(e.target.value) : undefined)
+                }
+                disabled={!isEditing || !canSelectBidang}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
+              >
+                <option value="">Pilih Bidang</option>
+                {bidangOptions.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                    {b.code ? ` (${b.code})` : ""}
+                  </option>
+                ))}
+              </select>
+              {!formData.bidangId && (
+                <p className="text-xs text-red-500 mt-1">
+                  Akun Anda tidak terikat ke bidang tertentu. Wajib pilih bidang sebelum menyimpan TOR.
+                </p>
+              )}
+            </div>
+          </FieldWithComment>
+        )}
+
         <FieldWithComment fieldKey="creationDate" fieldLabel="Tanggal Pembuatan">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

@@ -403,49 +403,58 @@ export default function GanttTableEditor({
               >
                 Deskripsi
               </th>
-              {table.years.map((year) => (
-                <th
-                  key={year.id}
-                  colSpan={Math.max(1, year.months.length)}
-                  className="border border-gray-400 px-2 py-2 text-center font-bold text-sm !text-black relative group"
-                  style={{ color: "black" }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
+              {table.years.map((year) => {
+                const isNarrowYear = year.months.length <= 2;
+                return (
+                  <th
+                    key={year.id}
+                    colSpan={Math.max(1, year.months.length)}
+                    className="border border-gray-400 px-1 py-1.5 text-center font-bold text-sm !text-black relative group align-middle"
+                    style={{ color: "black" }}
+                  >
                     {isEditing ? (
-                      <>
+                      <div
+                        className={`flex items-center justify-center ${
+                          isNarrowYear ? "flex-col gap-0.5" : "flex-row gap-1"
+                        }`}
+                      >
                         <input
                           type="text"
                           value={year.label}
                           onChange={(e) => handleYearLabelChange(year.id, e.target.value)}
-                          className="w-20 text-center bg-transparent border-b border-gray-600 focus:outline-none focus:border-gray-800 !text-black placeholder-gray-600"
+                          className={`${
+                            isNarrowYear ? "w-11 text-xs" : "w-14 text-sm"
+                          } text-center bg-transparent border-b border-gray-600 focus:outline-none focus:border-gray-800 !text-black placeholder-gray-600`}
                           style={{ color: "black" }}
                         />
-                        <button
-                          type="button"
-                          onClick={() => handleAddMonth(year.id)}
-                          className="p-1 hover:bg-cyan-500 rounded !text-black cursor-pointer"
-                          style={{ color: "black" }}
-                          title="Tambah Bulan"
-                        >
-                          <Plus size={14} />
-                        </button>
-                        {table.years.length > 1 && (
+                        <div className="flex items-center justify-center gap-0.5">
                           <button
                             type="button"
-                            onClick={() => handleDeleteYear(year.id)}
-                            className="p-1 hover:bg-red-500 hover:text-white rounded !text-red-800 cursor-pointer"
-                            title="Hapus Tahun"
+                            onClick={() => handleAddMonth(year.id)}
+                            className="p-0.5 hover:bg-cyan-500 rounded !text-black cursor-pointer"
+                            style={{ color: "black" }}
+                            title="Tambah Bulan"
                           >
-                            <Trash2 size={13} />
+                            <Plus size={isNarrowYear ? 11 : 13} />
                           </button>
-                        )}
-                      </>
+                          {table.years.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteYear(year.id)}
+                              className="p-0.5 hover:bg-red-500 hover:text-white rounded !text-red-800 cursor-pointer"
+                              title="Hapus Tahun"
+                            >
+                              <Trash2 size={isNarrowYear ? 11 : 12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     ) : (
                       year.label
                     )}
-                  </div>
-                </th>
-              ))}
+                  </th>
+                );
+              })}
             </tr>
 
             <tr className="bg-cyan-400">
@@ -453,7 +462,7 @@ export default function GanttTableEditor({
                 year.months.map((month, idx) => (
                   <th
                     key={`${year.id}-month-${idx}`}
-                    className="border border-gray-400 px-1 py-1 text-center text-xs font-semibold w-16 !text-black relative group"
+                    className="border border-gray-400 px-1 py-1 text-center text-xs font-semibold w-12 min-w-[48px] max-w-[56px] !text-black relative group"
                     style={{ color: "black" }}
                   >
                     {isEditing ? (
@@ -532,7 +541,7 @@ export default function GanttTableEditor({
                       <td
                         key={`${row.id}-${year.id}-${monthIdx}`}
                         onClick={() => handleCellToggle(row.id, year.id, monthIdx)}
-                        className={`border border-gray-400 p-0 w-16 h-10 cursor-pointer transition-colors ${
+                        className={`border border-gray-400 p-0 w-12 min-w-[48px] max-w-[56px] h-10 cursor-pointer transition-colors ${
                           isActive ? "bg-green-500 hover:bg-green-600" : "bg-white hover:bg-gray-100"
                         } ${!isEditing ? "cursor-default" : ""}`}
                         title={isEditing ? "Klik untuk toggle" : ""}

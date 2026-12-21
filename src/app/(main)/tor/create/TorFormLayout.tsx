@@ -3,7 +3,7 @@
 import { saveAs } from "file-saver";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { TorFormData, TabId, TorFieldComment } from "./types";
+import { TorFormData, TabId, TorFieldComment, BidangOption } from "./types";
 import Tab1InformasiUmum from "./Tab1InformasiUmum";
 import Tab2Pendahuluan from "./Tab2Pendahuluan";
 import Tab3TahapanPekerjaan from "./Tab3TahapanPekerjaan";
@@ -83,6 +83,7 @@ interface TorFormLayoutProps {
   initialData?: TorFormData;
   bidangId?: number;
   bidangName?: string;
+  bidangOptions?: BidangOption[];
   creatorName?: string;
   creatorPosition?: string;
   isViewOnly?: boolean;
@@ -99,6 +100,7 @@ export default function TorFormLayout({
   initialData,
   bidangId,
   bidangName,
+  bidangOptions = [],
   creatorName,
   creatorPosition,
   isViewOnly = false,
@@ -356,6 +358,17 @@ export default function TorFormLayout({
       const method = torId ? "PUT" : "POST";
       const isCreatingNew = !torId;
 
+      if (isCreatingNew && !formData.bidangId) {
+        if (!isAutoSave) {
+          alertModal.showAlert(
+            "Bidang wajib dipilih terlebih dahulu di Tab 1 (Informasi Umum).",
+            "warning"
+          );
+          setActiveTab("informasi-umum");
+        }
+        return;
+      }
+
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -363,8 +376,8 @@ export default function TorFormLayout({
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to save");
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error?.error?.message || error?.message || "Failed to save");
       }
 
       const responseData = await response.json();
@@ -1106,6 +1119,8 @@ export default function TorFormLayout({
                   isEditing={tabEditingState[activeTab]}
                   torId={torId}
                   bidangId={formData.bidangId}
+                  bidangOptions={bidangOptions}
+                  canSelectBidang={!torId && (!bidangId || isSuperAdmin)}
                   creatorName={creatorName}
                   creatorPosition={creatorPosition}
                   ydoc={ydoc}
