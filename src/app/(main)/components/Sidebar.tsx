@@ -6,7 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Home,
-  FilePlus2,
   Files,
   RotateCcw,
   CheckCircle2,
@@ -174,7 +173,6 @@ export default function Sidebar({
   const isTorListPage = pathname === "/tor/list";
 
   const isDashboardActive = isTorDashboard && (!viewParam || viewParam === "mine");
-  const isCreateActive = pathname === "/tor/create";
   const isAllTorActive =
     isTorListPage && (!statusParam || statusParam === "all");
   const isReviseActive = isTorListPage && statusParam === "revise";
@@ -321,29 +319,6 @@ export default function Sidebar({
             />
             {!isCompact && <span className="truncate">Dashboard</span>}
           </Link>
-
-          {canCreate && (
-            <Link
-              href="/tor/create"
-              title="Buat TOR Baru"
-              className={`h-10 rounded-xl flex items-center gap-3 text-[14px] transition-colors ${
-                isCompact ? "justify-center px-0" : "px-3"
-              } ${
-                isCreateActive
-                  ? "bg-[#ececef] text-[#111827] font-medium"
-                  : "text-[#18181b] hover:bg-[#f0f0f3]"
-              }`}
-            >
-              <FilePlus2
-                className={`w-[18px] h-[18px] shrink-0 ${
-                  isCreateActive ? "text-[#111827]" : "text-[#71717a]"
-                }`}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              {!isCompact && <span className="truncate">Buat TOR</span>}
-            </Link>
-          )}
         </nav>
 
         {/* Section: Dokumen TOR (with Fintrack curved tree branches) */}

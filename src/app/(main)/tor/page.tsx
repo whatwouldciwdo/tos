@@ -10,7 +10,6 @@ import {
   Plus,
   Search,
   FileText,
-  ArrowUpRight,
   CheckCircle2,
   RotateCcw,
   XCircle,
@@ -21,11 +20,7 @@ import {
   Maximize2,
   FolderKanban,
   LayoutDashboard,
-  Files,
-  FileCheck2,
-  FileEdit,
   BadgeCheck,
-  FilePlus2,
 } from "lucide-react";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
@@ -422,15 +417,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
     .toUpperCase();
 
   const shortBidangName = bidangName.replace(/^Bidang\s+/i, "");
-
-  const buildViewHref = (nextView: "mine" | "approve" | "drafts") => {
-    const p = new URLSearchParams();
-    if (nextView !== "mine") p.set("view", nextView);
-    if (searchQuery) p.set("q", searchQuery);
-    const qs = p.toString();
-    return qs ? `/tor?${qs}` : "/tor";
-  };
-
   const showSummaryDashboard = view === "mine" && !searchQuery;
 
   const barPalettes = [
@@ -510,86 +496,27 @@ export default async function TorListPage({ searchParams }: PageProps) {
         <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col xl:flex-row gap-5 items-start">
           {/* Primary column */}
           <main className="flex-1 min-w-0 w-full space-y-4">
-            {/* Sub-header + Tessera-style underline tabs with icons */}
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#111827]">
-                  {view === "approve"
-                    ? "Perlu Persetujuan"
-                    : view === "drafts"
-                    ? "Draft Saya"
-                    : "Ringkasan TOR"}
-                </h2>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#71717a] tabular-nums">
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                    {formatDateTime(new Date())} WIB
-                  </span>
-                  <Link
-                    href="/tor/create"
-                    className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Buat TOR</span>
-                  </Link>
-                </div>
-              </div>
-
-              <div className="border-b border-[#ececef] flex items-center gap-5 overflow-x-auto">
-                {[
-                  {
-                    id: "mine" as const,
-                    label: "Ringkasan",
-                    href: buildViewHref("mine"),
-                    icon: LayoutDashboard,
-                    active: view === "mine",
-                  },
-                  {
-                    id: "approve" as const,
-                    label: "Perlu Persetujuan",
-                    href: buildViewHref("approve"),
-                    icon: FileCheck2,
-                    active: view === "approve",
-                    count: pendingApprovalTors.length,
-                  },
-                  {
-                    id: "drafts" as const,
-                    label: "Draft Saya",
-                    href: buildViewHref("drafts"),
-                    icon: FileEdit,
-                    active: view === "drafts",
-                    count: stats.drafts,
-                  },
-                  {
-                    id: "list" as const,
-                    label: "Semua TOR",
-                    href: "/tor/list",
-                    icon: Files,
-                    active: false,
-                    count: allMineTors.length,
-                  },
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <Link
-                      key={tab.id}
-                      href={tab.href}
-                      className={`pb-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px flex items-center gap-1.5 transition-colors ${
-                        tab.active
-                          ? "border-[#111827] text-[#111827] font-semibold"
-                          : "border-transparent text-[#71717a] hover:text-[#111827]"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{tab.label}</span>
-                      {typeof tab.count === "number" && tab.count > 0 && (
-                        <span className="text-[11px] tabular-nums text-[#71717a]">
-                          {tab.count}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+            {/* Sub-header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#ececef]">
+              <h2 className="text-base font-semibold text-[#111827]">
+                {view === "approve"
+                  ? "Perlu Persetujuan"
+                  : view === "drafts"
+                  ? "Draft Saya"
+                  : "Ringkasan TOR"}
+              </h2>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#71717a] tabular-nums">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  {formatDateTime(new Date())} WIB
+                </span>
+                <Link
+                  href="/tor/create"
+                  className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Buat TOR</span>
+                </Link>
               </div>
             </div>
 
@@ -851,18 +778,9 @@ export default async function TorListPage({ searchParams }: PageProps) {
 
                 {/* Recent Activity (matching Tessera Recent activity with tinted dot pills) */}
                 <section className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-[#18181b]">
-                      Aktivitas Terbaru
-                    </h3>
-                    <Link
-                      href="/tor/list"
-                      className="text-xs font-medium text-[#52525b] hover:text-[#111827] inline-flex items-center gap-1"
-                    >
-                      <span>Lihat semua TOR</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
+                  <h3 className="text-xs font-semibold text-[#18181b]">
+                    Aktivitas Terbaru
+                  </h3>
 
                   <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden">
                     {recentActivityRaw.length > 0 ? (
@@ -990,21 +908,12 @@ export default async function TorListPage({ searchParams }: PageProps) {
             <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
               {/* Soft pastel top cover */}
               <div
-                className="h-24 relative"
+                className="h-20"
                 style={{
                   background:
                     "linear-gradient(125deg, #fde2e4 0%, #e0e7ff 45%, #fbcfe8 80%, #fef3c7 100%)",
                 }}
-              >
-                <Link
-                  href="/tor/create"
-                  title="Buat TOR Baru"
-                  aria-label="Buat TOR Baru"
-                  className="absolute top-3 right-3 w-7 h-7 rounded-lg bg-white/85 backdrop-blur-sm border border-white flex items-center justify-center text-[#52525b] hover:text-[#111827] shadow-sm"
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
-              </div>
+              />
 
               <div className="px-5 pb-5">
                 {/* Overlapping avatar */}
@@ -1038,32 +947,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
                   </p>
                 </div>
 
-                {/* 3 compact quick buttons (matching Message | Assign | Share) */}
-                <div className="grid grid-cols-3 gap-2 mt-4">
-                  <Link
-                    href="/tor/create"
-                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
-                  >
-                    <Plus className="w-3 h-3" aria-hidden="true" />
-                    <span>Buat</span>
-                  </Link>
-                  <Link
-                    href="/tor/list"
-                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
-                  >
-                    <Files className="w-3 h-3" aria-hidden="true" />
-                    <span>Semua</span>
-                  </Link>
-                  <Link
-                    href="/tor?view=approve"
-                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
-                  >
-                    <FileCheck2 className="w-3 h-3" aria-hidden="true" />
-                    <span>Approval</span>
-                  </Link>
-                </div>
-
-                {/* 2 info tiles (matching Joined | Timezone) */}
+                {/* 2 info tiles */}
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
                   <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
                     <div className="text-[11px] text-[#71717a]">Bidang</div>
@@ -1163,9 +1047,9 @@ export default async function TorListPage({ searchParams }: PageProps) {
                   )}
                 </div>
 
-                {/* Bottom summary card (matching Your week, summarized — real counts only) */}
+                {/* Bottom summary card (real counts only, no duplicate nav buttons) */}
                 <div
-                  className="mt-5 rounded-xl p-4 border border-[#ececef] space-y-3"
+                  className="mt-5 rounded-xl p-4 border border-[#ececef] space-y-2.5"
                   style={{
                     background:
                       "linear-gradient(135deg, #f8fafc 0%, #f5f3ff 60%, #e0e7ff 100%)",
@@ -1183,20 +1067,6 @@ export default async function TorListPage({ searchParams }: PageProps) {
                       {breakdownRevise} perlu revisi, dan {breakdownDraft} masih
                       draft.
                     </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href="/tor/list"
-                      className="h-8 px-3 bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-medium rounded-lg inline-flex items-center justify-center"
-                    >
-                      Lihat Semua TOR
-                    </Link>
-                    <Link
-                      href="/tor/list?status=draft"
-                      className="h-8 px-3 bg-white border border-[#e4e4e7] text-[#3f3f46] hover:bg-[#fafafa] text-xs font-medium rounded-lg inline-flex items-center justify-center"
-                    >
-                      Draft
-                    </Link>
                   </div>
                 </div>
               </div>
