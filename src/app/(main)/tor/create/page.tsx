@@ -8,6 +8,7 @@ import {
   TorFormData,
 } from "./types";
 import Sidebar from "../../components/Sidebar";
+import { isPbjPosition } from "@/lib/pbj";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,11 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
         bidangId: true,
         isGlobal: true,
         bidang: { select: { name: true } },
+        positionRoles: {
+          select: {
+            role: { select: { name: true } },
+          },
+        },
         users: {
           where: { isActive: true },
           select: { name: true },
@@ -88,14 +94,30 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
     );
   }
 
-  const positionOptions: PositionOption[] = positionsRaw.map((p) => ({
-    id: p.id,
-    name: p.name,
-    userName: p.users?.[0]?.name || null,
-    bidangId: p.bidangId,
-    bidangName: p.bidang?.name || null,
-    isGlobal: p.isGlobal,
-  }));
+  // Only allow approver positions (must have APPROVAL_* role, never CREATOR / SUPER_ADMIN / PBJ)
+  const positionOptions: PositionOption[] = positionsRaw
+    .filter((p) => {
+      const roleNames = (p.positionRoles || []).map((pr) =>
+        pr.role.name.toUpperCase()
+      );
+      const isCreatorPosition = roleNames.includes("CREATOR");
+      const isAdminPosition =
+        roleNames.includes("SUPER_ADMIN") ||
+        p.name.toUpperCase() === "SUPER ADMIN";
+      const hasApprovalRole = roleNames.some((r) => r.startsWith("APPROVAL_"));
+      if (isCreatorPosition || isAdminPosition || isPbjPosition(p.name)) {
+        return false;
+      }
+      return hasApprovalRole;
+    })
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      userName: p.users?.[0]?.name || null,
+      bidangId: p.bidangId,
+      bidangName: p.bidang?.name || null,
+      isGlobal: p.isGlobal,
+    }));
 
   const workflowTemplates: BidangWorkflowTemplate[] = workflowsRaw.map((wf) => ({
     bidangId: wf.bidangId,
@@ -115,9 +137,21 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   const bidangName = dbUser.position.bidang?.name || "Unknown";
   const creatorName = dbUser.name;
 
-  const userRoles = dbUser.position.positionRoles.map((pr) => pr.role.name);
-  const isSuperAdmin = Boolean(dbUser.isSuperAdmin || userRoles.includes("SUPER_ADMIN"));
+  const userRoles = dbUser.position.positionRoles.map((pr) =>
+    pr.role.name.toUpperCase()
+  );
+  const isSuperAdmin = Boolean(
+    dbUser.isSuperAdmin ||
+      userRoles.includes("SUPER_ADMIN") ||
+      userRoles.includes("ADMIN")
+  );
+  const canCreateTor = isSuperAdmin || userRoles.includes("CREATOR");
   const hasExportRole = isSuperAdmin || userRoles.includes("EXPORT");
+
+  // Block non-Creator users from accessing /tor/create for creating a new TOR
+  if (!params?.id && !canCreateTor) {
+    redirect("/tor");
+  }
 
   if (params?.id) {
     const torId = parseInt(params.id, 10);

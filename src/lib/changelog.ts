@@ -9,14 +9,37 @@ export interface ChangelogEntry {
   }[];
 }
 
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.5.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.5.1",
+    date: "Desember 2026",
+    title: "Dashboard Khusus PBJ, Halaman Semua TOR & Penyempurnaan UI",
+    isLatest: true,
+    changes: [
+      {
+        type: "fitur",
+        text: "Dashboard khusus Asman PBJ (Reviewer) yang hanya menampilkan TOR yang sudah Final Approved serta riwayat TOR yang telah direview/direvisi PBJ.",
+      },
+      {
+        type: "fitur",
+        text: "Halaman penuh Semua TOR (/tor/list) dengan filter Semua TOR, Revisi, TOR Selesai, dan Draft agar daftar dokumen lebih lega dan informatif.",
+      },
+      {
+        type: "peningkatan",
+        text: "Sidebar tunggal minimalis dengan cabang menu melengkung, header breadcrumb baru, kanvas putih bersih, penyederhanaan tombol duplikat, dan ID Dokumen rapi di bawah judul.",
+      },
+      {
+        type: "perbaikan",
+        text: "Tombol Buat TOR kini dinonaktifkan untuk akun non-Creator, jabatan Creator disaring keluar dari pilihan approver Custom Workflow, dan komentar per field mendukung Custom Workflow.",
+      },
+    ],
+  },
   {
     version: "1.5.0",
     date: "Desember 2026",
     title: "Light UI Baru, Custom Workflow, Review PBJ & Clone TOR",
-    isLatest: true,
     changes: [
       {
         type: "fitur",

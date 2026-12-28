@@ -196,7 +196,8 @@ export default async function TorDetailPage({ params }: PageProps) {
         userPosition={dbUser?.position?.name || "-"}
         userBidang={dbUser?.position?.bidang?.name || "-"}
         isSuperAdmin={isSuperAdmin}
-        canCreate={true}
+        isPbjReviewer={Boolean(dbUser && isPbjPosition(dbUser.position?.name))}
+        canCreate={!(dbUser && isPbjPosition(dbUser.position?.name) && !isSuperAdmin)}
       />
 
       <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">

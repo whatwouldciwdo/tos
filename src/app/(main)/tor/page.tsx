@@ -24,13 +24,15 @@ import {
 } from "lucide-react";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
-import { isPbjPosition } from "@/lib/pbj";
+import { buildPbjTorWhere, classifyPbjTorBucket, isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import PbjDashboardView, { PbjTabFilter } from "./components/PbjDashboardView";
 
 type PageProps = {
   searchParams?: Promise<{
     view?: string;
     q?: string;
+    pbjTab?: string;
   }>;
 };
 
@@ -109,12 +111,12 @@ export default async function TorListPage({ searchParams }: PageProps) {
     },
   });
 
-  const hasSuperAdminRole = dbUser?.position?.positionRoles?.some(
-    (pr) =>
-      pr.role?.name?.toUpperCase() === "SUPER_ADMIN" ||
-      pr.role?.name?.toUpperCase() === "ADMIN"
-  );
+  const userRoles =
+    dbUser?.position?.positionRoles?.map((pr) => pr.role?.name?.toUpperCase()) || [];
+  const hasSuperAdminRole =
+    userRoles.includes("SUPER_ADMIN") || userRoles.includes("ADMIN");
   const isSuperAdmin = Boolean(dbUser?.isSuperAdmin || hasSuperAdminRole);
+  const canCreateTor = isSuperAdmin || userRoles.includes("CREATOR");
   const userName = dbUser?.name || "User";
   const positionName = dbUser?.position?.name || "-";
   const bidangName = dbUser?.position?.bidang?.name || "-";
@@ -123,6 +125,88 @@ export default async function TorListPage({ searchParams }: PageProps) {
 
   // Compute pending approval / PBJ review query condition
   const isPbjUser = isPbjPosition(dbUser?.position?.name);
+
+  // Dedicated PBJ Reviewer Dashboard (only final-approved TORs + reviewed/revised by PBJ)
+  if (isPbjUser && !isSuperAdmin) {
+    const rawPbjTab = (params?.pbjTab || "all").toLowerCase();
+    const pbjTab: PbjTabFilter =
+      rawPbjTab === "pending" ||
+      rawPbjTab === "reviewed" ||
+      rawPbjTab === "revised"
+        ? rawPbjTab
+        : "all";
+
+    const [pbjTorsRaw, recentPbjActivityRaw] = await Promise.all([
+      prisma.tor.findMany({
+        where: buildPbjTorWhere(sessionUser.id),
+        include: {
+          bidang: true,
+          creator: { include: { position: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+      prisma.torApprovalHistory.findMany({
+        where: {
+          actedByUserId: sessionUser.id,
+          action: { in: ["REVIEW", "REVISE"] },
+        },
+        include: {
+          tor: { select: { id: true, title: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+      }),
+    ]);
+
+    const pbjTors = cleanPrisma(pbjTorsRaw) as any[];
+    const pbjCounts = {
+      all: pbjTors.length,
+      pending: pbjTors.filter((t) => classifyPbjTorBucket(t) === "pending").length,
+      reviewed: pbjTors.filter((t) => classifyPbjTorBucket(t) === "reviewed").length,
+      revised: pbjTors.filter((t) => classifyPbjTorBucket(t) === "revised").length,
+    };
+
+    let displayedPbjTors = pbjTors;
+    if (pbjTab !== "all") {
+      displayedPbjTors = pbjTors.filter(
+        (t) => classifyPbjTorBucket(t) === pbjTab
+      );
+    }
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      displayedPbjTors = displayedPbjTors.filter((t) => {
+        const title = (t.title || "").toLowerCase();
+        const number = (t.number || "").toLowerCase();
+        const bidang = (t.bidang?.name || "").toLowerCase();
+        const creator = (t.creator?.name || "").toLowerCase();
+        const workType = (t.workType || "").toLowerCase();
+        return (
+          title.includes(q) ||
+          number.includes(q) ||
+          bidang.includes(q) ||
+          creator.includes(q) ||
+          workType.includes(q)
+        );
+      });
+    }
+
+    return (
+      <PbjDashboardView
+        userName={userName}
+        userEmail={dbUser?.email || ""}
+        userUsername={dbUser?.username || ""}
+        positionName={positionName}
+        bidangName={bidangName}
+        pbjTab={pbjTab}
+        searchQuery={searchQuery}
+        allPbjTors={pbjTors}
+        displayedTors={displayedPbjTors}
+        counts={pbjCounts}
+        recentPbjActivity={cleanPrisma(recentPbjActivityRaw)}
+      />
+    );
+  }
+
   let approveTorWhere: any = null;
   let filterCustomAndTemplateByPosition = false;
   if (isSuperAdmin) {
@@ -435,7 +519,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
         userPosition={positionName}
         userBidang={bidangName}
         isSuperAdmin={isSuperAdmin}
-        canCreate={true}
+        canCreate={canCreateTor}
         counts={{
           mine: allMineTors.length,
           approve: pendingApprovalTors.length,
@@ -483,13 +567,25 @@ export default async function TorListPage({ searchParams }: PageProps) {
             </div>
           </form>
 
-          <Link
-            href="/tor/create"
-            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-xl hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Buat TOR</span>
-          </Link>
+          {canCreateTor ? (
+            <Link
+              href="/tor/create"
+              className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-xl hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Buat TOR</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="Hanya akun dengan role Creator yang dapat membuat TOR"
+              className="h-9 px-3.5 bg-[#f4f4f5] text-[#a1a1aa] border border-[#e4e4e7] text-sm font-medium rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-not-allowed"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Buat TOR</span>
+            </button>
+          )}
         </header>
 
         {/* Main workspace + unified right profile panel */}
@@ -510,13 +606,25 @@ export default async function TorListPage({ searchParams }: PageProps) {
                   <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   {formatDateTime(new Date())} WIB
                 </span>
-                <Link
-                  href="/tor/create"
-                  className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Buat TOR</span>
-                </Link>
+                {canCreateTor ? (
+                  <Link
+                    href="/tor/create"
+                    className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Buat TOR</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="Hanya akun dengan role Creator yang dapat membuat TOR"
+                    className="lg:hidden h-8 px-3 bg-[#f4f4f5] text-[#a1a1aa] border border-[#e4e4e7] text-xs font-medium rounded-lg inline-flex items-center gap-1.5 cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Buat TOR</span>
+                  </button>
+                )}
               </div>
             </div>
 

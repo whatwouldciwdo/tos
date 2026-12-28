@@ -40,6 +40,7 @@ type SidebarProps = {
   userPosition?: string;
   userBidang?: string;
   isSuperAdmin: boolean;
+  isPbjReviewer?: boolean;
   canCreate?: boolean;
   counts?: SidebarCounts;
 };
@@ -51,6 +52,7 @@ export default function Sidebar({
   userPosition = "",
   userBidang = "",
   isSuperAdmin,
+  isPbjReviewer = false,
   canCreate = true,
   counts,
 }: SidebarProps) {
@@ -169,10 +171,15 @@ export default function Sidebar({
 
   const viewParam = searchParams?.get("view");
   const statusParam = searchParams?.get("status");
+  const pbjTabParam = searchParams?.get("pbjTab");
   const isTorDashboard = pathname === "/tor";
   const isTorListPage = pathname === "/tor/list";
+  const isPbjMode = isPbjReviewer && !isSuperAdmin;
 
-  const isDashboardActive = isTorDashboard && (!viewParam || viewParam === "mine");
+  const isDashboardActive =
+    isTorDashboard &&
+    (!viewParam || viewParam === "mine") &&
+    (!pbjTabParam || pbjTabParam === "all");
   const isAllTorActive =
     isTorListPage && (!statusParam || statusParam === "all");
   const isReviseActive = isTorListPage && statusParam === "revise";
@@ -182,29 +189,59 @@ export default function Sidebar({
     (isTorDashboard && viewParam === "drafts");
   const isApproveActive = isTorDashboard && viewParam === "approve";
 
-  const torBranchItems = [
-    {
-      label: "Revisi",
-      href: "/tor/list?status=revise",
-      icon: RotateCcw,
-      active: isReviseActive,
-      count: counts?.revise,
-    },
-    {
-      label: "TOR Selesai",
-      href: "/tor/list?status=done",
-      icon: CheckCircle2,
-      active: isDoneActive,
-      count: counts?.done,
-    },
-    {
-      label: "Draft",
-      href: "/tor/list?status=draft",
-      icon: Clock,
-      active: isDraftActive,
-      count: counts?.drafts,
-    },
-  ];
+  const torBranchItems = isPbjMode
+    ? [
+        {
+          label: "Menunggu Review",
+          href: "/tor?pbjTab=pending",
+          icon: Clock,
+          active:
+            (isTorDashboard && pbjTabParam === "pending") ||
+            (isTorListPage && statusParam === "pending"),
+          count: counts?.approve,
+        },
+        {
+          label: "Tervalidasi PBJ",
+          href: "/tor?pbjTab=reviewed",
+          icon: CheckCircle2,
+          active:
+            (isTorDashboard && pbjTabParam === "reviewed") ||
+            (isTorListPage && statusParam === "reviewed"),
+          count: counts?.done,
+        },
+        {
+          label: "Direvisi PBJ",
+          href: "/tor?pbjTab=revised",
+          icon: RotateCcw,
+          active:
+            (isTorDashboard && pbjTabParam === "revised") ||
+            (isTorListPage && statusParam === "revised"),
+          count: counts?.revise,
+        },
+      ]
+    : [
+        {
+          label: "Revisi",
+          href: "/tor/list?status=revise",
+          icon: RotateCcw,
+          active: isReviseActive,
+          count: counts?.revise,
+        },
+        {
+          label: "TOR Selesai",
+          href: "/tor/list?status=done",
+          icon: CheckCircle2,
+          active: isDoneActive,
+          count: counts?.done,
+        },
+        {
+          label: "Draft",
+          href: "/tor/list?status=draft",
+          icon: Clock,
+          active: isDraftActive,
+          count: counts?.drafts,
+        },
+      ];
 
   const adminItems = [
     {
@@ -317,7 +354,11 @@ export default function Sidebar({
               strokeWidth={1.8}
               aria-hidden="true"
             />
-            {!isCompact && <span className="truncate">Dashboard</span>}
+            {!isCompact && (
+              <span className="truncate">
+                {isPbjMode ? "Dashboard PBJ" : "Dashboard"}
+              </span>
+            )}
           </Link>
         </nav>
 
@@ -329,7 +370,7 @@ export default function Sidebar({
               onClick={() => setDocsOpen((prev) => !prev)}
               className="px-3 py-1 flex items-center gap-1.5 text-[12.5px] font-medium text-[#71717a] hover:text-[#18181b] transition-colors cursor-pointer"
             >
-              <span>Dokumen TOR</span>
+              <span>{isPbjMode ? "Review PBJ" : "Dokumen TOR"}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   docsOpen ? "rotate-0" : "-rotate-90"
@@ -344,7 +385,7 @@ export default function Sidebar({
               {/* Parent: Semua TOR */}
               <Link
                 href="/tor/list"
-                title="Semua TOR"
+                title={isPbjMode ? "Semua Masuk PBJ" : "Semua TOR"}
                 className={`h-10 rounded-xl flex items-center justify-between gap-2 text-[14px] transition-colors ${
                   isCompact ? "justify-center px-0" : "px-3"
                 } ${
@@ -361,7 +402,11 @@ export default function Sidebar({
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                  {!isCompact && <span className="truncate">Semua TOR</span>}
+                  {!isCompact && (
+                    <span className="truncate">
+                      {isPbjMode ? "Semua Masuk PBJ" : "Semua TOR"}
+                    </span>
+                  )}
                 </span>
                 {!isCompact && typeof counts?.mine === "number" && (
                   <span className="text-[13px] text-[#71717a] tabular-nums">
@@ -417,42 +462,44 @@ export default function Sidebar({
                 </div>
               )}
 
-              {/* Sibling below tree: Perlu Persetujuan */}
-              <Link
-                href="/tor?view=approve"
-                title="Perlu Persetujuan"
-                className={`h-10 rounded-xl flex items-center justify-between gap-2 text-[14px] transition-colors ${
-                  isCompact ? "justify-center px-0" : "px-3 mt-1"
-                } ${
-                  isApproveActive
-                    ? "bg-[#ececef] text-[#111827] font-medium"
-                    : "text-[#18181b] hover:bg-[#f0f0f3]"
-                }`}
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <FileCheck2
-                    className={`w-[18px] h-[18px] shrink-0 ${
-                      isApproveActive ? "text-[#111827]" : "text-[#71717a]"
-                    }`}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                  {!isCompact && (
-                    <span className="truncate">Perlu Persetujuan</span>
-                  )}
-                </span>
-                {!isCompact && counts?.approve && counts.approve > 0 ? (
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[12.5px] text-[#71717a] tabular-nums">
-                      {counts.approve}
-                    </span>
-                    <span
-                      className="w-2 h-2 rounded-full bg-[#ef4444]"
+              {/* Sibling below tree: Perlu Persetujuan (hidden in PBJ mode since PBJ has dedicated Menunggu Review) */}
+              {!isPbjMode && (
+                <Link
+                  href="/tor?view=approve"
+                  title="Perlu Persetujuan"
+                  className={`h-10 rounded-xl flex items-center justify-between gap-2 text-[14px] transition-colors ${
+                    isCompact ? "justify-center px-0" : "px-3 mt-1"
+                  } ${
+                    isApproveActive
+                      ? "bg-[#ececef] text-[#111827] font-medium"
+                      : "text-[#18181b] hover:bg-[#f0f0f3]"
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <FileCheck2
+                      className={`w-[18px] h-[18px] shrink-0 ${
+                        isApproveActive ? "text-[#111827]" : "text-[#71717a]"
+                      }`}
+                      strokeWidth={1.8}
                       aria-hidden="true"
                     />
+                    {!isCompact && (
+                      <span className="truncate">Perlu Persetujuan</span>
+                    )}
                   </span>
-                ) : null}
-              </Link>
+                  {!isCompact && counts?.approve && counts.approve > 0 ? (
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[12.5px] text-[#71717a] tabular-nums">
+                        {counts.approve}
+                      </span>
+                      <span
+                        className="w-2 h-2 rounded-full bg-[#ef4444]"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  ) : null}
+                </Link>
+              )}
             </div>
           )}
         </div>

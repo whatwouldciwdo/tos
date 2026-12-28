@@ -200,7 +200,8 @@ export default async function PbjReviewPage({ params }: PageProps) {
         userPosition={dbUser?.position?.name || "-"}
         userBidang={dbUser?.position?.bidang?.name || "-"}
         isSuperAdmin={isSuperAdmin}
-        canCreate={true}
+        isPbjReviewer={isPbjUser}
+        canCreate={!(isPbjUser && !isSuperAdmin)}
       />
 
       <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">

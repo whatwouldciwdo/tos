@@ -6,10 +6,10 @@ import Sidebar from "../../components/Sidebar";
 import TorListItem from "../TorListItem";
 import { FileText, Files, FolderKanban, Plus, Search } from "lucide-react";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
-import { isPbjPosition } from "@/lib/pbj";
+import { buildPbjTorWhere, classifyPbjTorBucket, isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
 
-type StatusFilter = "all" | "revise" | "done" | "draft";
+type StatusFilter = "all" | "revise" | "done" | "draft" | "pending" | "reviewed" | "revised";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -24,7 +24,12 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
 
   const rawStatus = (params?.status || "all").toLowerCase();
   const statusFilter: StatusFilter =
-    rawStatus === "revise" || rawStatus === "done" || rawStatus === "draft"
+    rawStatus === "revise" ||
+    rawStatus === "done" ||
+    rawStatus === "draft" ||
+    rawStatus === "pending" ||
+    rawStatus === "reviewed" ||
+    rawStatus === "revised"
       ? rawStatus
       : "all";
   const searchQuery = (params?.q || "").trim();
@@ -49,27 +54,32 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
     },
   });
 
-  const hasSuperAdminRole = dbUser?.position?.positionRoles?.some(
-    (pr) =>
-      pr.role?.name?.toUpperCase() === "SUPER_ADMIN" ||
-      pr.role?.name?.toUpperCase() === "ADMIN"
-  );
+  const userRoles =
+    dbUser?.position?.positionRoles?.map((pr) => pr.role?.name?.toUpperCase()) || [];
+  const hasSuperAdminRole =
+    userRoles.includes("SUPER_ADMIN") || userRoles.includes("ADMIN");
   const isSuperAdmin = Boolean(dbUser?.isSuperAdmin || hasSuperAdminRole);
+  const canCreateTor = isSuperAdmin || userRoles.includes("CREATOR");
   const isPbjUser = isPbjPosition(dbUser?.position?.name);
 
   const userName = dbUser?.name || "User";
   const positionName = dbUser?.position?.name || "-";
   const bidangName = dbUser?.position?.bidang?.name || "-";
 
-  const mineWhere = isSuperAdmin ? {} : { creatorUserId: sessionUser.id };
+  const isPbjMode = isPbjUser && !isSuperAdmin;
+  const mineWhere = isSuperAdmin
+    ? {}
+    : isPbjMode
+    ? buildPbjTorWhere(sessionUser.id)
+    : { creatorUserId: sessionUser.id };
 
   // Also count pending approvals for the sidebar badge
   let approveTorWhere: any = null;
   let filterCustomAndTemplateByPosition = false;
   if (isSuperAdmin) {
     approveTorWhere = { statusStage: { not: "DRAFT" }, isFinalApproved: false };
-  } else if (isPbjUser) {
-    approveTorWhere = { statusStage: { not: "DRAFT" }, pbjReviewedAt: null };
+  } else if (isPbjMode) {
+    approveTorWhere = { isFinalApproved: true, pbjReviewedAt: null };
   } else if (dbUser?.positionId) {
     approveTorWhere = {
       statusStage: { notIn: ["DRAFT", "REVISE"] },
@@ -139,17 +149,38 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
       }).length
     : rawPendingApprovalTors.length;
 
-  const countsByStatus = {
-    all: allTors.length,
-    revise: allTors.filter(
-      (t) => !t.isFinalApproved && t.statusStage === "REVISE"
-    ).length,
-    done: allTors.filter((t) => t.isFinalApproved).length,
-    draft: allTors.filter((t) => t.statusStage === "DRAFT").length,
-  };
+  const countsByStatus = isPbjMode
+    ? {
+        all: allTors.length,
+        pending: allTors.filter((t: any) => classifyPbjTorBucket(t) === "pending").length,
+        reviewed: allTors.filter((t: any) => classifyPbjTorBucket(t) === "reviewed").length,
+        revised: allTors.filter((t: any) => classifyPbjTorBucket(t) === "revised").length,
+        revise: allTors.filter((t: any) => classifyPbjTorBucket(t) === "revised").length,
+        done: allTors.filter((t: any) => classifyPbjTorBucket(t) === "reviewed").length,
+        draft: 0,
+      }
+    : {
+        all: allTors.length,
+        pending: 0,
+        reviewed: 0,
+        revised: 0,
+        revise: allTors.filter(
+          (t) => !t.isFinalApproved && t.statusStage === "REVISE"
+        ).length,
+        done: allTors.filter((t) => t.isFinalApproved).length,
+        draft: allTors.filter((t) => t.statusStage === "DRAFT").length,
+      };
 
   let filteredTors = allTors;
-  if (statusFilter === "revise") {
+  if (isPbjMode) {
+    if (statusFilter === "pending") {
+      filteredTors = allTors.filter((t: any) => classifyPbjTorBucket(t) === "pending");
+    } else if (statusFilter === "reviewed" || statusFilter === "done") {
+      filteredTors = allTors.filter((t: any) => classifyPbjTorBucket(t) === "reviewed");
+    } else if (statusFilter === "revised" || statusFilter === "revise") {
+      filteredTors = allTors.filter((t: any) => classifyPbjTorBucket(t) === "revised");
+    }
+  } else if (statusFilter === "revise") {
     filteredTors = allTors.filter(
       (t) => !t.isFinalApproved && t.statusStage === "REVISE"
     );
@@ -195,12 +226,19 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
     return qs ? `/tor/list?${qs}` : "/tor/list";
   };
 
-  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
-    { id: "all", label: "Semua TOR", count: countsByStatus.all },
-    { id: "revise", label: "Revisi", count: countsByStatus.revise },
-    { id: "done", label: "TOR Selesai", count: countsByStatus.done },
-    { id: "draft", label: "Draft", count: countsByStatus.draft },
-  ];
+  const filterTabs: { id: StatusFilter; label: string; count: number }[] = isPbjMode
+    ? [
+        { id: "all", label: "Semua Masuk PBJ", count: countsByStatus.all },
+        { id: "pending", label: "Menunggu Review", count: countsByStatus.pending },
+        { id: "reviewed", label: "Tervalidasi PBJ", count: countsByStatus.reviewed },
+        { id: "revised", label: "Direvisi PBJ", count: countsByStatus.revised },
+      ]
+    : [
+        { id: "all", label: "Semua TOR", count: countsByStatus.all },
+        { id: "revise", label: "Revisi", count: countsByStatus.revise },
+        { id: "done", label: "TOR Selesai", count: countsByStatus.done },
+        { id: "draft", label: "Draft", count: countsByStatus.draft },
+      ];
 
   return (
     <div className="min-h-screen flex bg-white text-[#111827]">
@@ -211,10 +249,11 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
         userPosition={positionName}
         userBidang={bidangName}
         isSuperAdmin={isSuperAdmin}
-        canCreate={true}
+        isPbjReviewer={isPbjUser}
+        canCreate={canCreateTor && !isPbjMode}
         counts={{
           mine: allTors.length,
-          approve: pendingApproveCount,
+          approve: isPbjMode ? countsByStatus.pending : pendingApproveCount,
           drafts: countsByStatus.draft,
           revise: countsByStatus.revise,
           done: countsByStatus.done,
@@ -228,12 +267,22 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
             items={[
               { label: "TOR System", href: "/tor", icon: FolderKanban },
               ...(statusFilter === "all"
-                ? [{ label: "Semua TOR", icon: Files }]
+                ? [{ label: isPbjMode ? "Semua Masuk PBJ" : "Semua TOR", icon: Files }]
                 : [
-                    { label: "Semua TOR", href: "/tor/list", icon: Files },
+                    {
+                      label: isPbjMode ? "Semua Masuk PBJ" : "Semua TOR",
+                      href: "/tor/list",
+                      icon: Files,
+                    },
                     {
                       label:
-                        statusFilter === "revise"
+                        statusFilter === "pending"
+                          ? "Menunggu Review"
+                          : statusFilter === "reviewed"
+                          ? "Tervalidasi PBJ"
+                          : statusFilter === "revised"
+                          ? "Direvisi PBJ"
+                          : statusFilter === "revise"
                           ? "Revisi"
                           : statusFilter === "done"
                           ? "TOR Selesai"
@@ -266,13 +315,29 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
             </div>
           </form>
 
-          <Link
-            href="/tor/create"
-            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Buat TOR</span>
-          </Link>
+          {isPbjMode ? (
+            <span className="px-3 py-1 rounded-full bg-[#f0f9ff] border border-[#bae6fd] text-[#0369a1] text-xs font-medium shrink-0">
+              Mode Reviewer PBJ
+            </span>
+          ) : canCreateTor ? (
+            <Link
+              href="/tor/create"
+              className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Buat TOR</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="Hanya akun dengan role Creator yang dapat membuat TOR"
+              className="h-9 px-3.5 bg-[#f4f4f5] text-[#a1a1aa] border border-[#e4e4e7] text-sm font-medium rounded-lg inline-flex items-center gap-1.5 shrink-0 cursor-not-allowed"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Buat TOR</span>
+            </button>
+          )}
         </header>
 
         {/* Focused full-width TOR list */}
@@ -301,13 +366,26 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
                   Reset pencarian
                 </Link>
               )}
-              <Link
-                href="/tor/create"
-                className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Buat TOR</span>
-              </Link>
+              {!isPbjMode &&
+                (canCreateTor ? (
+                  <Link
+                    href="/tor/create"
+                    className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Buat TOR</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="Hanya akun dengan role Creator yang dapat membuat TOR"
+                    className="lg:hidden h-8 px-3 bg-[#f4f4f5] text-[#a1a1aa] border border-[#e4e4e7] text-xs font-medium rounded-lg inline-flex items-center gap-1.5 cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Buat TOR</span>
+                  </button>
+                ))}
             </div>
           </div>
 
@@ -398,7 +476,11 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
                       : "Dokumen TOR yang sesuai kategori ini akan tampil di sini."}
                   </p>
                 </div>
-                {!searchQuery && statusFilter !== "revise" && statusFilter !== "done" && (
+                {!searchQuery &&
+                  canCreateTor &&
+                  !isPbjMode &&
+                  statusFilter !== "revise" &&
+                  statusFilter !== "done" && (
                   <div className="pt-1">
                     <Link
                       href="/tor/create"

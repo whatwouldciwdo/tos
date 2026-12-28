@@ -3,6 +3,7 @@ import { prisma, withRetry } from "@/lib/prisma";
 import { handlePrismaError, errorResponse, successResponse } from "@/lib/api-response";
 import { generateStructuredTorNumber } from "@/lib/tor-number";
 import { normalizeCustomWorkflowSteps } from "@/lib/workflow";
+import { isPbjPosition } from "@/lib/pbj";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -23,6 +24,9 @@ async function getCurrentUser(req: NextRequest) {
       position: {
         include: {
           bidang: true,
+          positionRoles: {
+            include: { role: true },
+          },
         },
       },
     },
@@ -38,6 +42,23 @@ async function getCurrentUser(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
+    const userRoles =
+      user.position?.positionRoles?.map((pr: any) =>
+        String(pr.role?.name || "").toUpperCase()
+      ) || [];
+    const isSuperAdmin = Boolean(
+      user.isSuperAdmin ||
+        userRoles.includes("SUPER_ADMIN") ||
+        userRoles.includes("ADMIN")
+    );
+    if (!isSuperAdmin && !userRoles.includes("CREATOR")) {
+      return errorResponse(
+        "Hanya akun dengan role Creator yang dapat membuat TOR baru.",
+        403,
+        "FORBIDDEN_CREATE"
+      );
+    }
+
     const body = await req.json();
 
     const {
@@ -103,6 +124,29 @@ export async function POST(req: NextRequest) {
     } = body;
 
     const normalizedCustomSteps = normalizeCustomWorkflowSteps(customWorkflowSteps);
+    if (workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0) {
+      const selectedPosIds = normalizedCustomSteps.map((s) => s.positionId);
+      const selectedPositions = await prisma.position.findMany({
+        where: { id: { in: selectedPosIds } },
+        include: { positionRoles: { include: { role: true } } },
+      });
+      const hasInvalidApprover = selectedPositions.some((p) => {
+        const roles = p.positionRoles.map((pr) => pr.role.name.toUpperCase());
+        return (
+          roles.includes("CREATOR") ||
+          roles.includes("SUPER_ADMIN") ||
+          isPbjPosition(p.name) ||
+          !roles.some((r) => r.startsWith("APPROVAL_"))
+        );
+      });
+      if (hasInvalidApprover) {
+        return errorResponse(
+          "Jabatan Creator atau PBJ tidak boleh dimasukkan sebagai Approver di Custom Workflow.",
+          400,
+          "INVALID_CUSTOM_APPROVER"
+        );
+      }
+    }
     const effectiveWorkflowMode =
       workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0
         ? "CUSTOM"

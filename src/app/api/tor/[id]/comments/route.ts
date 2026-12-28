@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { isPbjPosition } from "@/lib/pbj";
+import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
 import { v4 as uuidv4 } from "uuid";
 
 type RouteContext = {
@@ -22,14 +23,18 @@ async function isActiveApprover(tor: any, user: any): Promise<boolean> {
     where: { bidangId: tor.bidangId },
     include: {
       steps: {
+        orderBy: { stepNumber: "asc" },
         include: { position: true },
       },
     },
   });
 
-  if (!workflow) return false;
+  const effectiveSteps = resolveEffectiveWorkflowSteps(
+    tor,
+    workflow?.steps || []
+  );
 
-  const currentStep = workflow.steps.find(
+  const currentStep = effectiveSteps.find(
     (s) => s.stepNumber === tor.currentStepNumber
   );
   if (!currentStep) return false;
@@ -37,8 +42,8 @@ async function isActiveApprover(tor: any, user: any): Promise<boolean> {
   if (user.positionId === currentStep.positionId) return true;
   if (
     user.position?.name &&
-    currentStep.position?.name &&
-    user.position.name === currentStep.position.name
+    currentStep.positionName &&
+    user.position.name === currentStep.positionName
   ) {
     return true;
   }

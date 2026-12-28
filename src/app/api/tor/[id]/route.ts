@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { normalizeCustomWorkflowSteps } from "@/lib/workflow";
+import { isPbjPosition } from "@/lib/pbj";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -181,6 +182,28 @@ export async function PUT(req: NextRequest, context: RouteContext) {
 
     const hasWorkflowUpdate = workflowMode !== undefined || customWorkflowSteps !== undefined;
     const normalizedCustomSteps = normalizeCustomWorkflowSteps(customWorkflowSteps);
+    if (hasWorkflowUpdate && workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0) {
+      const selectedPosIds = normalizedCustomSteps.map((s) => s.positionId);
+      const selectedPositions = await prisma.position.findMany({
+        where: { id: { in: selectedPosIds } },
+        include: { positionRoles: { include: { role: true } } },
+      });
+      const hasInvalidApprover = selectedPositions.some((p) => {
+        const roles = p.positionRoles.map((pr) => pr.role.name.toUpperCase());
+        return (
+          roles.includes("CREATOR") ||
+          roles.includes("SUPER_ADMIN") ||
+          isPbjPosition(p.name) ||
+          !roles.some((r) => r.startsWith("APPROVAL_"))
+        );
+      });
+      if (hasInvalidApprover) {
+        return NextResponse.json(
+          { message: "Jabatan Creator atau PBJ tidak boleh dimasukkan sebagai Approver di Custom Workflow." },
+          { status: 400 }
+        );
+      }
+    }
     const effectiveWorkflowMode =
       workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0
         ? "CUSTOM"
