@@ -175,16 +175,16 @@ export default function TorListItem({
           className="w-full px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer"
         >
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              {tor.number && (
-                <span className="px-2 py-0.5 rounded bg-[#f3f4f6] border border-[#e5e7eb] font-mono text-[11px] font-medium text-[#374151] shrink-0">
-                  {tor.number}
-                </span>
-              )}
+            <div className="flex items-center gap-2 min-w-0">
               <span className="text-sm font-medium text-[#111827] truncate">
                 {tor.title || "Tanpa Judul"}
               </span>
             </div>
+            {tor.number && (
+              <div className="mt-0.5 text-xs text-[#6b7280] font-mono truncate">
+                ID : {tor.number}
+              </div>
+            )}
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6b7280] tabular-nums">
               <span>{tor.bidang?.name || "-"}</span>
               {tor.workType && (
