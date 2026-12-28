@@ -25,6 +25,7 @@ import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
 import { buildPbjTorWhere, classifyPbjTorBucket, isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import { getTorCreatorName } from "@/lib/tor-creator";
 import PbjDashboardView, { PbjTabFilter } from "./components/PbjDashboardView";
 
 type PageProps = {
@@ -177,7 +178,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
         const title = (t.title || "").toLowerCase();
         const number = (t.number || "").toLowerCase();
         const bidang = (t.bidang?.name || "").toLowerCase();
-        const creator = (t.creator?.name || "").toLowerCase();
+        const creator = getTorCreatorName(t, "").toLowerCase();
         const workType = (t.workType || "").toLowerCase();
         return (
           title.includes(q) ||
@@ -323,7 +324,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
       const title = (t.title || "").toLowerCase();
       const number = (t.number || "").toLowerCase();
       const bidang = (t.bidang?.name || "").toLowerCase();
-      const creator = (t.creator?.name || "").toLowerCase();
+      const creator = getTorCreatorName(t, "").toLowerCase();
       const workType = (t.workType || "").toLowerCase();
       return (
         title.includes(q) ||

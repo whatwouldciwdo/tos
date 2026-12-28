@@ -18,6 +18,7 @@ import {
   formatRelativeTime,
 } from "@/lib/format";
 import { classifyPbjTorBucket } from "@/lib/pbj";
+import { getTorCreatorName } from "@/lib/tor-creator";
 
 export type PbjTabFilter = "all" | "pending" | "reviewed" | "revised";
 
@@ -345,7 +346,7 @@ export default function PbjDashboardView({
                               <span className="text-[#3f3f46]">{tor.workType}</span>
                             )}
                             {tor.executionYear && <span>TA {tor.executionYear}</span>}
-                            <span>Pembuat: {tor.creator?.name || "-"}</span>
+                            <span>Pembuat: {getTorCreatorName(tor)}</span>
                             {tor.budgetAmount ? (
                               <span className="text-[#18181b] font-medium">
                                 {formatCurrency(

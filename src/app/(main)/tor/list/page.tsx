@@ -8,6 +8,7 @@ import { FileText, Files, FolderKanban, Plus, Search } from "lucide-react";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { buildPbjTorWhere, classifyPbjTorBucket, isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import { getTorCreatorName } from "@/lib/tor-creator";
 
 type StatusFilter = "all" | "revise" | "done" | "draft" | "pending" | "reviewed" | "revised";
 
@@ -196,7 +197,7 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
       const title = (t.title || "").toLowerCase();
       const number = (t.number || "").toLowerCase();
       const bidang = (t.bidang?.name || "").toLowerCase();
-      const creator = (t.creator?.name || "").toLowerCase();
+      const creator = getTorCreatorName(t, "").toLowerCase();
       const workType = (t.workType || "").toLowerCase();
       return (
         title.includes(q) ||

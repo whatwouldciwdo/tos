@@ -7,6 +7,7 @@ import AdminTorCompletionSection, {
   AdminTorStats,
 } from "./components/AdminTorCompletionSection";
 import { formatDateTime, formatDuration } from "@/lib/format";
+import { getTorCreatorName, getTorCreatorPosition } from "@/lib/tor-creator";
 
 export default async function AdminPage() {
   const [users, tors] = await Promise.all([
@@ -70,8 +71,8 @@ export default async function AdminPage() {
       number: tor.number,
       title: tor.title,
       bidangName: tor.bidang?.name || "-",
-      creatorName: tor.creator?.name || "-",
-      creatorPosition: tor.creator?.position?.name || "-",
+      creatorName: getTorCreatorName(tor as any),
+      creatorPosition: getTorCreatorPosition(tor as any),
       statusStage: tor.statusStage,
       isFinalApproved: tor.isFinalApproved,
       createdAt: tor.createdAt.toISOString(),

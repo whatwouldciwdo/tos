@@ -1,6 +1,7 @@
 import type { TabId } from "@/app/(main)/tor/create/types";
 import { AiProvider, getEffectiveAiSettings } from "./config";
 import { callLlm } from "./providers";
+import { getTorCreatorName, getTorCreatorPosition } from "@/lib/tor-creator";
 
 export type FindingSeverity = "critical" | "warning" | "info";
 
@@ -281,7 +282,7 @@ ${deterministicNotes.length > 0 ? deterministicNotes.map((n) => `- ${n}`).join("
 === TAB 1: INFORMASI UMUM ===
 - Nomor TOR: ${tor.number || "(draft)"}
 - Bidang: ${tor.bidang?.name || "-"}
-- Pembuat: ${tor.creator?.name || "-"} (${tor.creator?.position?.name || "-"})
+- Pembuat: ${getTorCreatorName(tor)} (${getTorCreatorPosition(tor)})
 - Tanggal Pembuatan: ${formatDate(tor.creationDate)}
 - Tahun Pembuatan: ${tor.creationYear ?? "(kosong)"}
 - Jenis Anggaran: ${tor.budgetType || "(kosong)"}

@@ -78,6 +78,8 @@ export async function POST(req: NextRequest, context: RouteContext) {
           description: sourceTor.description,
           bidangId: sourceTor.bidangId,
           creatorUserId: user.id,
+          creatorNameSnapshot: null,
+          creatorPositionSnapshot: null,
           currentStepNumber: 0,
           statusStage: "DRAFT",
           isFinalApproved: false,

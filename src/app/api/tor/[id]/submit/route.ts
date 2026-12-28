@@ -48,6 +48,11 @@ export async function POST(req: NextRequest, context: RouteContext) {
       where: { id: torId },
       include: {
         bidang: true,
+        creator: {
+          include: {
+            position: true,
+          },
+        },
       },
     })) as any;
 
@@ -105,6 +110,32 @@ export async function POST(req: NextRequest, context: RouteContext) {
           year: tor.executionYear || tor.creationYear || new Date().getFullYear(),
         });
 
+    // Freeze creator name & position snapshot on first submit (preserve existing snapshot on re-submit)
+    const frozenCreatorName =
+      tor.creatorNameSnapshot || tor.creator?.name || user.name;
+    const frozenCreatorPosition =
+      tor.creatorPositionSnapshot ||
+      tor.creator?.position?.name ||
+      user.position?.name ||
+      null;
+
+    // Also ensure Lembar Pengesahan "Dibuat oleh" has the frozen creator name/position
+    let updatedSignatures = tor.approvalSignatures;
+    if (Array.isArray(tor.approvalSignatures)) {
+      updatedSignatures = (tor.approvalSignatures as any[]).map((sig) => {
+        if (sig && typeof sig === "object" && sig.role === "Dibuat oleh") {
+          return {
+            ...sig,
+            name: sig.name?.trim() ? sig.name : frozenCreatorName,
+            position: sig.position?.trim()
+              ? sig.position
+              : frozenCreatorPosition || "",
+          };
+        }
+        return sig;
+      });
+    }
+
     const updatedTor = await prisma.tor.update({
       where: { id: torId },
       data: {
@@ -112,7 +143,12 @@ export async function POST(req: NextRequest, context: RouteContext) {
         statusStage: firstStep.statusStage,
         currentStepNumber: firstStep.stepNumber,
         isFinalApproved: false,
-      },
+        creatorNameSnapshot: frozenCreatorName,
+        creatorPositionSnapshot: frozenCreatorPosition,
+        ...(updatedSignatures !== tor.approvalSignatures
+          ? { approvalSignatures: updatedSignatures as any }
+          : {}),
+      } as any,
       include: {
         bidang: true,
         creator: {
@@ -157,7 +193,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
           to: firstApprover.email,
           torNumber: updatedTor.number || "N/A",
           torTitle: updatedTor.title,
-          creatorName: user.name,
+          creatorName: frozenCreatorName,
           approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tor/${updatedTor.id}`,
         });
       }

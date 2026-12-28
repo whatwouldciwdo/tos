@@ -128,8 +128,10 @@ export default function Tab5LembarPengesahan({
     onChange({ approvalSignatures: defaultSignatures });
   }, [activeSteps, creatorName, creatorPosition, formData.creationDate, onChange]);
 
-  // Auto-populate signatures when empty or when placeholder blank rows exist.
+  // Auto-populate signatures ONLY in editable Draft/Revise mode when empty or placeholder rows exist
+  // (never mutate saved signatures of already-submitted TORs in view-only mode).
   useEffect(() => {
+    if (!isEditing) return;
     if (activeSteps.length === 0) return;
     const current = formData.approvalSignatures || [];
     const hasNoMeaningfulEntries =
@@ -144,7 +146,7 @@ export default function Tab5LembarPengesahan({
     if (hasNoMeaningfulEntries || hasMissingApproverPosition) {
       populateSignaturesFromWorkflow();
     }
-  }, [activeSteps, formData.approvalSignatures, populateSignaturesFromWorkflow]);
+  }, [isEditing, activeSteps, formData.approvalSignatures, populateSignaturesFromWorkflow]);
 
   const handleRefreshFromWorkflow = () => {
     if (activeSteps.length === 0) {

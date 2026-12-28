@@ -9,6 +9,7 @@ import {
 } from "./types";
 import Sidebar from "../../components/Sidebar";
 import { isPbjPosition } from "@/lib/pbj";
+import { getTorCreatorName, getTorCreatorPosition } from "@/lib/tor-creator";
 
 export const dynamic = "force-dynamic";
 
@@ -239,8 +240,8 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
             bidangOptions={bidangOptions}
             positionOptions={positionOptions}
             workflowTemplates={workflowTemplates}
-            creatorName={tor.creator?.name || creatorName}
-            creatorPosition={tor.creator?.position?.name || dbUser.position.name}
+            creatorName={getTorCreatorName(tor as any, creatorName)}
+            creatorPosition={getTorCreatorPosition(tor as any, dbUser.position.name)}
             hasExportRole={hasExportRole}
             currentUserName={dbUser.name}
             currentUserId={dbUser.id}

@@ -18,6 +18,7 @@ import TorStatusBadge from "./components/TorStatusBadge";
 import { AlertModal, ConfirmModal, Modal } from "@/components/Modal";
 import { useAlertModal, useConfirmModal } from "@/hooks/useModal";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { getTorCreatorName } from "@/lib/tor-creator";
 
 type TorListItemProps = {
   tor: any;
@@ -191,7 +192,7 @@ export default function TorListItem({
                 <span className="text-[#374151]">{tor.workType}</span>
               )}
               {tor.executionYear && <span>TA {tor.executionYear}</span>}
-              {view === "approve" && <span>{tor.creator?.name || "-"}</span>}
+              {view === "approve" && <span>{getTorCreatorName(tor)}</span>}
               <span>{formatDate(tor.creationDate || tor.createdAt)}</span>
               {tor.budgetAmount ? (
                 <span className="text-[#374151] font-medium">

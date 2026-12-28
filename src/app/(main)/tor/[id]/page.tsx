@@ -14,6 +14,7 @@ import Sidebar from "../../components/Sidebar";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import { getTorCreatorName, getTorCreatorPosition } from "@/lib/tor-creator";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -304,13 +305,13 @@ export default async function TorDetailPage({ params }: PageProps) {
                   <span>Pembuat</span>
                 </div>
                 <div className="text-sm font-medium text-[#111827] truncate">
-                  {tor.creator?.name || "-"}
+                  {getTorCreatorName(tor)}
                 </div>
                 <div
                   className="text-xs text-[#6b7280] truncate"
-                  title={tor.creator?.position?.name || ""}
+                  title={getTorCreatorPosition(tor, "")}
                 >
-                  {tor.creator?.position?.name || "-"}
+                  {getTorCreatorPosition(tor)}
                 </div>
               </div>
 
@@ -347,8 +348,8 @@ export default async function TorDetailPage({ params }: PageProps) {
             initialData={torFormData}
             bidangId={tor.bidangId}
             bidangName={tor.bidang?.name}
-            creatorName={tor.creator?.name}
-            creatorPosition={tor.creator?.position?.name}
+            creatorName={getTorCreatorName(tor, "")}
+            creatorPosition={getTorCreatorPosition(tor, "")}
             isViewOnly={true}
             currentUserName={dbUser?.name || sessionUser.name}
             canComment={Boolean(canApprove || canReviewPbj)}

@@ -1,7 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { TabProps } from "./types";
 import { FieldWithComment } from "./components/FieldCommentWrapper";
+
+function formatBudgetNumber(value?: number | null): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "";
+  const [intPart, decPart] = String(value).split(".");
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
+}
 
 export default function Tab1InformasiUmum({
   formData,
@@ -10,9 +18,62 @@ export default function Tab1InformasiUmum({
   bidangOptions = [],
   canSelectBidang = false,
 }: TabProps) {
+  const [budgetInput, setBudgetInput] = useState<string>(() =>
+    formatBudgetNumber(formData.budgetAmount)
+  );
+
+  useEffect(() => {
+    setBudgetInput((prev) => {
+      const normalizedPrev = prev.replace(/\./g, "").replace(",", ".");
+      const currentNum =
+        formData.budgetAmount === null || formData.budgetAmount === undefined
+          ? null
+          : Number(formData.budgetAmount);
+      const prevNum = normalizedPrev === "" ? null : Number(normalizedPrev);
+      if (currentNum === prevNum) return prev;
+      return formatBudgetNumber(currentNum);
+    });
+  }, [formData.budgetAmount]);
+
   const handleInputChange = (field: string, value: any) => {
     if (!isEditing) return;
     onChange({ [field]: value });
+  };
+
+  const handleBudgetChange = (raw: string) => {
+    if (!isEditing) return;
+    // Strip everything except digits and comma (decimal separator)
+    const cleaned = raw.replace(/[^0-9,]/g, "");
+    if (!cleaned) {
+      setBudgetInput("");
+      onChange({ budgetAmount: null });
+      return;
+    }
+
+    const commaIndex = cleaned.indexOf(",");
+    const rawInt =
+      commaIndex >= 0 ? cleaned.slice(0, commaIndex) : cleaned;
+    const rawDec =
+      commaIndex >= 0
+        ? cleaned.slice(commaIndex + 1).replace(/,/g, "").slice(0, 2)
+        : undefined;
+
+    const trimmedInt = rawInt.replace(/^0+(?=\d)/, "");
+    const formattedInt = (trimmedInt || (rawDec !== undefined ? "0" : "")).replace(
+      /\B(?=(\d{3})+(?!\d))/g,
+      "."
+    );
+    const displayValue =
+      rawDec !== undefined ? `${formattedInt},${rawDec}` : formattedInt;
+
+    setBudgetInput(displayValue);
+
+    const numericStr =
+      rawDec !== undefined
+        ? `${trimmedInt || "0"}.${rawDec}`
+        : trimmedInt || "0";
+    const parsed = parseFloat(numericStr);
+    onChange({ budgetAmount: Number.isFinite(parsed) ? parsed : null });
   };
 
   return (
@@ -232,12 +293,13 @@ export default function Tab1InformasiUmum({
               <div className="col-span-2">
                 <label className="block text-xs text-gray-600 mb-1">Jumlah Nilai</label>
                 <input
-                  type="number"
-                  value={formData.budgetAmount || ""}
-                  onChange={(e) => handleInputChange("budgetAmount", parseFloat(e.target.value))}
-                  placeholder="Masukkan jumlah nilai anggaran"
+                  type="text"
+                  inputMode="decimal"
+                  value={budgetInput}
+                  onChange={(e) => handleBudgetChange(e.target.value)}
+                  placeholder="Contoh: 1.500.000.000"
                   disabled={!isEditing}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 tabular-nums disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                 />
               </div>
             </div>

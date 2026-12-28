@@ -84,6 +84,27 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
       dataToUpdate.passwordHash = hashed;
     }
 
+    // Safety guard: before renaming a user account, snapshot the old name onto any
+    // already-submitted TORs that do not have a creator snapshot yet.
+    const existingUser = await prisma.user.findUnique({
+      where: { id },
+      include: { position: { select: { name: true } } },
+    });
+
+    if (existingUser && existingUser.name !== name) {
+      await prisma.tor.updateMany({
+        where: {
+          creatorUserId: id,
+          statusStage: { not: "DRAFT" },
+          creatorNameSnapshot: null,
+        } as any,
+        data: {
+          creatorNameSnapshot: existingUser.name,
+          creatorPositionSnapshot: existingUser.position?.name || null,
+        } as any,
+      });
+    }
+
     const updatedUser = await prisma.user.update({
       where: { id },
       data: dataToUpdate,

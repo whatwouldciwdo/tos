@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import { getTorCreatorName } from "@/lib/tor-creator";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
             sigPos.includes(approverPos) ||
             approverPos.includes(sigPos))
         ) {
-          return { ...sig, date: todayWib, name: sig.name || user.name };
+          return { ...sig, date: todayWib, name: user.name || sig.name };
         }
         return sig;
       });
@@ -195,7 +196,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
               to: nextApprover.email,
               torNumber: tor.number || "N/A",
               torTitle: tor.title,
-              creatorName: creator?.name || "Unknown",
+              creatorName: getTorCreatorName(
+                {
+                  creatorNameSnapshot: tor.creatorNameSnapshot,
+                  creator: creator ? { name: creator.name } : null,
+                },
+                "Unknown"
+              ),
               approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tor/${tor.id}`,
             });
           }
