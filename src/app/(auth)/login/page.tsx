@@ -90,14 +90,8 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#b3b9c5] flex items-center justify-center p-4 sm:p-8 text-[#1f2937]">
-      <div
-        className="w-full max-w-[1040px] rounded-[32px] p-3.5 sm:p-4 shadow-[0_28px_70px_rgba(15,23,42,0.18)] grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-[630px]"
-        style={{
-          background:
-            "linear-gradient(155deg, #f3f3f4 0%, #f5f4ef 46%, #f8efc7 100%)",
-        }}
-      >
+    <main className="min-h-screen bg-[#f6f4ec] flex items-center justify-center p-4 sm:p-8 text-[#1f2937]">
+      <div className="w-full max-w-[1040px] bg-white rounded-[32px] p-3.5 sm:p-4 border border-[#e7e3d6] shadow-[0_24px_60px_rgba(15,23,42,0.08)] grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-[630px]">
         {/* Left column: login form */}
         <section className="lg:col-span-5 flex flex-col justify-between px-6 sm:px-9 py-6">
           {/* Center login form with enlarged centered TOS logo */}
@@ -135,7 +129,7 @@ export default function LoginPage() {
                   id="login-username"
                   type="text"
                   placeholder="Masukkan username"
-                  className="w-full h-11 px-5 bg-white/85 border border-white rounded-full text-sm text-[#1f2937] placeholder:text-[#9ca3af] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:bg-white focus:border-[#e6d178] focus:outline-none transition-colors"
+                  className="w-full h-11 px-5 bg-[#f5f6f8] border border-[#e5e7eb] rounded-full text-sm text-[#1f2937] placeholder:text-[#9ca3af] focus:bg-white focus:border-[#d4c88c] focus:outline-none transition-colors"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
@@ -154,7 +148,7 @@ export default function LoginPage() {
                     id="login-password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Masukkan password"
-                    className="w-full h-11 pl-5 pr-11 bg-white/85 border border-white rounded-full text-sm text-[#1f2937] placeholder:text-[#9ca3af] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus:bg-white focus:border-[#e6d178] focus:outline-none transition-colors"
+                    className="w-full h-11 pl-5 pr-11 bg-[#f5f6f8] border border-[#e5e7eb] rounded-full text-sm text-[#1f2937] placeholder:text-[#9ca3af] focus:bg-white focus:border-[#d4c88c] focus:outline-none transition-colors"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
