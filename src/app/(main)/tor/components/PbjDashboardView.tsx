@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  BadgeCheck,
   ClipboardCheck,
   Clock,
   FileText,
@@ -427,31 +426,20 @@ export default function PbjDashboardView({
               />
 
               <div className="px-5 pb-5">
-                <div className="w-16 h-16 rounded-full bg-[#18181b] text-white text-lg font-semibold flex items-center justify-center -mt-8 border-4 border-white shadow-sm relative z-10">
+                <div className="w-14 h-14 rounded-full bg-[#18181b] text-white text-base font-semibold flex items-center justify-center -mt-7 border-4 border-white relative z-10">
                   {initials}
                 </div>
 
                 <div className="mt-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-[16px] font-semibold text-[#111827] truncate">
-                      {userName}
-                    </h3>
-                    <BadgeCheck
-                      className="w-4 h-4 text-[#0284c7] shrink-0"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    {userUsername && (
-                      <span className="text-xs text-[#71717a]">
-                        @{userUsername}
-                      </span>
-                    )}
-                    <span className="px-1.5 py-0.5 rounded-md bg-[#f0f9ff] text-[#0369a1] text-[10px] font-medium">
-                      Reviewer PBJ
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#71717a] mt-1 truncate" title={positionName}>
+                  <h3 className="text-base font-semibold text-[#111827] truncate">
+                    {userName}
+                  </h3>
+                  {userUsername && (
+                    <p className="text-xs text-[#71717a] mt-0.5">
+                      @{userUsername}
+                    </p>
+                  )}
+                  <p className="text-xs text-[#71717a] mt-1 leading-snug break-words">
                     {positionName}
                   </p>
                 </div>
@@ -459,14 +447,14 @@ export default function PbjDashboardView({
                 {/* 2 summary tiles */}
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
                   <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
-                    <div className="text-[11px] text-[#71717a]">Menunggu</div>
-                    <div className="text-sm font-semibold text-[#0369a1] mt-0.5 tabular-nums">
+                    <div className="text-xs text-[#71717a]">Menunggu</div>
+                    <div className="text-sm font-semibold text-[#111827] mt-0.5 tabular-nums">
                       {counts.pending} TOR
                     </div>
                   </div>
                   <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
-                    <div className="text-[11px] text-[#71717a]">Tervalidasi</div>
-                    <div className="text-sm font-semibold text-[#15803d] mt-0.5 tabular-nums">
+                    <div className="text-xs text-[#71717a]">Tervalidasi</div>
+                    <div className="text-sm font-semibold text-[#111827] mt-0.5 tabular-nums">
                       {counts.reviewed} TOR
                     </div>
                   </div>
@@ -488,9 +476,11 @@ export default function PbjDashboardView({
                     }}
                   >
                     <div
-                      className="h-full rounded-full transition-all bg-[#0284c7]"
+                      className="h-full rounded-full transition-all"
                       style={{
                         width: `${Math.max(reviewedPct, reviewedPct > 0 ? 6 : 0)}%`,
+                        background:
+                          "linear-gradient(90deg, #0ea5e9 0%, #3b82f6 50%, #6366f1 100%)",
                       }}
                     />
                   </div>

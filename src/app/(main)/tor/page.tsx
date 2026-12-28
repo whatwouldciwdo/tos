@@ -20,7 +20,6 @@ import {
   Maximize2,
   FolderKanban,
   LayoutDashboard,
-  BadgeCheck,
 } from "lucide-react";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
@@ -1011,10 +1010,9 @@ export default async function TorListPage({ searchParams }: PageProps) {
             )}
           </main>
 
-          {/* Unified Right Profile & Summary Panel (matching Image 3) */}
+          {/* Unified Right Profile & Summary Panel */}
           <aside className="w-full xl:w-[320px] shrink-0">
             <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
-              {/* Soft pastel top cover */}
               <div
                 className="h-20"
                 style={{
@@ -1025,32 +1023,21 @@ export default async function TorListPage({ searchParams }: PageProps) {
 
               <div className="px-5 pb-5">
                 {/* Overlapping avatar */}
-                <div className="w-16 h-16 rounded-full bg-[#18181b] text-white text-lg font-semibold flex items-center justify-center -mt-8 border-4 border-white shadow-sm relative z-10">
+                <div className="w-14 h-14 rounded-full bg-[#18181b] text-white text-base font-semibold flex items-center justify-center -mt-7 border-4 border-white relative z-10">
                   {initials}
                 </div>
 
                 {/* Identity */}
                 <div className="mt-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-[16px] font-semibold text-[#111827] truncate">
-                      {userName}
-                    </h3>
-                    <BadgeCheck
-                      className="w-4 h-4 text-[#2563eb] shrink-0"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    {dbUser?.username && (
-                      <span className="text-xs text-[#71717a]">
-                        @{dbUser.username}
-                      </span>
-                    )}
-                    <span className="px-1.5 py-0.5 rounded-md bg-[#f0fdf4] text-[#15803d] text-[10px] font-medium">
-                      Aktif
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#71717a] mt-1 truncate" title={positionName}>
+                  <h3 className="text-base font-semibold text-[#111827] truncate">
+                    {userName}
+                  </h3>
+                  {dbUser?.username && (
+                    <p className="text-xs text-[#71717a] mt-0.5">
+                      @{dbUser.username}
+                    </p>
+                  )}
+                  <p className="text-xs text-[#71717a] mt-1 leading-snug break-words">
                     {positionName}
                   </p>
                 </div>
@@ -1058,23 +1045,20 @@ export default async function TorListPage({ searchParams }: PageProps) {
                 {/* 2 info tiles */}
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
                   <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
-                    <div className="text-[11px] text-[#71717a]">Bidang</div>
-                    <div
-                      className="text-xs font-semibold text-[#111827] mt-0.5 truncate"
-                      title={bidangName}
-                    >
+                    <div className="text-xs text-[#71717a]">Bidang</div>
+                    <div className="text-xs font-semibold text-[#111827] mt-0.5 leading-snug break-words">
                       {shortBidangName}
                     </div>
                   </div>
                   <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
-                    <div className="text-[11px] text-[#71717a]">Total TOR</div>
+                    <div className="text-xs text-[#71717a]">Total TOR</div>
                     <div className="text-xs font-semibold text-[#111827] mt-0.5 tabular-nums">
                       {completionTotal} dokumen
                     </div>
                   </div>
                 </div>
 
-                {/* Ticked progress card (matching Image 3) */}
+                {/* Ticked progress card */}
                 <div className="mt-3 bg-[#f8f9fb] rounded-xl p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[#71717a]">Progres selesai</span>
@@ -1100,14 +1084,14 @@ export default async function TorListPage({ searchParams }: PageProps) {
                   </div>
                 </div>
 
-                {/* Menunggu Aksi (matching Upcoming) */}
+                {/* Menunggu Aksi */}
                 <div className="mt-5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-semibold text-[#111827]">
                       Menunggu Aksi
                     </h4>
                     {actionItems.length > 0 && (
-                      <span className="text-[11px] text-[#71717a] tabular-nums">
+                      <span className="text-xs text-[#71717a] tabular-nums">
                         {actionItems.length}
                       </span>
                     )}
@@ -1138,11 +1122,11 @@ export default async function TorListPage({ searchParams }: PageProps) {
                             <p className="text-xs font-semibold text-[#111827] truncate">
                               {item.title}
                             </p>
-                            <p className="text-[11px] text-[#71717a] tabular-nums truncate">
+                            <p className="text-xs text-[#71717a] tabular-nums truncate">
                               {item.kind === "approve"
                                 ? "Perlu approval"
                                 : "Perlu revisi"}{" "}
-                              · {formatDate(item.date)}
+                              ({formatDate(item.date)})
                             </p>
                           </div>
                         </Link>
@@ -1155,7 +1139,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
                   )}
                 </div>
 
-                {/* Bottom summary card (real counts only, no duplicate nav buttons) */}
+                {/* Bottom summary card */}
                 <div
                   className="mt-5 rounded-xl p-4 border border-[#ececef] space-y-2.5"
                   style={{
