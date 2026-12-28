@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import BidangForm from "../BidangForm";
 
@@ -11,44 +13,48 @@ export default async function EditBidangPage({ params }: PageProps) {
 
   if (Number.isNaN(id)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#262626] text-white">
-        <p>ID bidang tidak valid.</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+        <p className="text-sm">ID bidang tidak valid.</p>
       </div>
     );
   }
 
-  const bidang = await prisma.bidang.findUnique({
-    where: { id },
-  });
-
+  const bidang = await prisma.bidang.findUnique({ where: { id } });
   if (!bidang) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#262626] text-white">
-        <p>Bidang tidak ditemukan.</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+        <p className="text-sm">Bidang tidak ditemukan.</p>
       </div>
     );
   }
 
-  const initialData = {
-    id: bidang.id,
-    name: bidang.name,
-    code: bidang.code || "",
-    isActive: bidang.isActive,
-  };
-
   return (
-    <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <header className="neu-card p-6 space-y-1">
-          <h1 className="text-2xl font-semibold text-white">Edit Bidang</h1>
-          <p className="text-xs text-gray-300">
-            Perbarui data bidang. Perubahan akan mempengaruhi pilihan jabatan.
-          </p>
-        </header>
+    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <Link
+          href="/admin/bidang"
+          className="inline-flex items-center gap-1.5 text-sm text-[#4b5563] hover:text-[#111827]"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Kembali ke Bidang</span>
+        </Link>
 
-        <section className="neu-card p-6 md:p-8">
-          <BidangForm mode="edit" initialData={initialData} />
-        </section>
+        <div className="max-w-3xl bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#e5e7eb]">
+            <h1 className="text-base font-semibold text-[#111827]">Edit Bidang</h1>
+          </div>
+          <div className="p-5">
+            <BidangForm
+              mode="edit"
+              initialData={{
+                id: bidang.id,
+                name: bidang.name,
+                code: bidang.code || "",
+                isActive: bidang.isActive,
+              }}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

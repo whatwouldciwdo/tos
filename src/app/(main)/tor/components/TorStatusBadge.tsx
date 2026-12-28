@@ -1,68 +1,47 @@
 "use client";
 
-import { FileText, CheckCircle, RotateCcw, XCircle, FileEdit, Send } from "lucide-react";
-
 interface TorStatusBadgeProps {
   status: string;
   isFinalApproved?: boolean;
   className?: string;
-  showIcon?: boolean;
 }
 
-const statusConfig = {
+const statusConfig: Record<string, { label: string; className: string }> = {
   DRAFT: {
     label: "Draft",
-    color: "bg-gray-100 text-gray-700 border-gray-300",
-    icon: FileEdit,
-    description: "TOR is being created",
+    className: "bg-[#f3f4f6] text-[#4b5563] border-[#e5e7eb]",
   },
   APPROVAL_1: {
     label: "Approval 1",
-    color: "bg-blue-100 text-blue-700 border-blue-300",
-    icon: Send,
-    description: "Awaiting first approval",
+    className: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
   },
   APPROVAL_2: {
     label: "Approval 2",
-    color: "bg-blue-100 text-blue-700 border-blue-300",
-    icon: Send,
-    description: "Awaiting second approval",
+    className: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
   },
   APPROVAL_3: {
     label: "Approval 3",
-    color: "bg-blue-100 text-blue-700 border-blue-300",
-    icon: Send,
-    description: "Awaiting third approval",
+    className: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
   },
   APPROVAL_4: {
     label: "Approval 4",
-    color: "bg-blue-100 text-blue-700 border-blue-300",
-    icon: Send,
-    description: "Awaiting fourth approval",
+    className: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
   },
   APPROVAL_4_1: {
     label: "Final Approval",
-    color: "bg-blue-100 text-blue-700 border-blue-300",
-    icon: Send,
-    description: "Awaiting final approval",
+    className: "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]",
   },
   REVISE: {
-    label: "Needs Revision",
-    color: "bg-orange-100 text-orange-700 border-orange-300",
-    icon: RotateCcw,
-    description: "Returned for revision",
+    label: "Perlu Revisi",
+    className: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
   },
   APPROVED: {
-    label: "Approved",
-    color: "bg-green-100 text-green-700 border-green-300",
-    icon: CheckCircle,
-    description: "Fully approved",
+    label: "Disetujui",
+    className: "bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]",
   },
   REJECTED: {
-    label: "Rejected",
-    color: "bg-red-100 text-red-700 border-red-300",
-    icon: XCircle,
-    description: "TOR was rejected",
+    label: "Ditolak",
+    className: "bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]",
   },
 };
 
@@ -70,26 +49,18 @@ export default function TorStatusBadge({
   status,
   isFinalApproved = false,
   className = "",
-  showIcon = true,
 }: TorStatusBadgeProps) {
   const effectiveStatus = isFinalApproved ? "APPROVED" : status;
-  
-  const config = statusConfig[effectiveStatus as keyof typeof statusConfig] || {
-    label: status,
-    color: "bg-gray-100 text-gray-700 border-gray-300",
-    icon: FileText,
-    description: "Unknown status",
+  const config = statusConfig[effectiveStatus] || {
+    label: status.replace(/_/g, " "),
+    className: "bg-[#f3f4f6] text-[#4b5563] border-[#e5e7eb]",
   };
 
-  const Icon = config.icon;
-
   return (
-    <div
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all ${config.color} ${className}`}
-      title={config.description}
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border whitespace-nowrap ${config.className} ${className}`}
     >
-      {showIcon && <Icon size={14} />}
-      <span>{config.label}</span>
-    </div>
+      {config.label}
+    </span>
   );
 }

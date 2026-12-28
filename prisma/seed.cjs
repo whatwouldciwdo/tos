@@ -484,7 +484,9 @@ async function main() {
         stepNumber: 4,
       },
     },
-    update: {},
+    update: {
+      isLastStep: true,
+    },
     create: {
       workflowId: outageWorkflow.id,
       stepNumber: 4,
@@ -493,26 +495,15 @@ async function main() {
       statusStage: "APPROVAL_4",
       canRevise: true,
       revisionTargetStep: 0,
+      isLastStep: true,
     },
   });
 
-  await prisma.workflowStep.upsert({
+  // Asman Pengadaan (PBJ) is a non-signing reviewer, removed from formal approval steps.
+  await prisma.workflowStep.deleteMany({
     where: {
-      workflowId_stepNumber: {
-        workflowId: outageWorkflow.id,
-        stepNumber: 5,
-      },
-    },
-    update: {},
-    create: {
       workflowId: outageWorkflow.id,
-      stepNumber: 5,
-      label: "Approval 4.1 (Pengadaan)",
       positionId: pengadaan.id,
-      statusStage: "APPROVAL_4_1",
-      canRevise: true,
-      revisionTargetStep: 0,
-      isLastStep: true,
     },
   });
 
@@ -577,7 +568,9 @@ async function main() {
           stepNumber: 3,
         },
       },
-      update: {},
+      update: {
+        isLastStep: true,
+      },
       create: {
         workflowId: wf.id,
         stepNumber: 3,
@@ -586,26 +579,15 @@ async function main() {
         statusStage: "APPROVAL_3",
         canRevise: true,
         revisionTargetStep: 0,
+        isLastStep: true,
       },
     });
 
-    await prisma.workflowStep.upsert({
+    // Asman Pengadaan (PBJ) acts as reviewer, not formal approver.
+    await prisma.workflowStep.deleteMany({
       where: {
-        workflowId_stepNumber: {
-          workflowId: wf.id,
-          stepNumber: 4,
-        },
-      },
-      update: {},
-      create: {
         workflowId: wf.id,
-        stepNumber: 4,
-        label: "Approval 4 (Pengadaan)",
         positionId: pengadaan.id,
-        statusStage: "APPROVAL_4",
-        canRevise: true,
-        revisionTargetStep: 0,
-        isLastStep: true,
       },
     });
 
@@ -701,7 +683,9 @@ async function main() {
         stepNumber: 3,
       },
     },
-    update: {},
+    update: {
+      isLastStep: true,
+    },
     create: {
       workflowId: umumWorkflow.id,
       stepNumber: 3,
@@ -710,26 +694,15 @@ async function main() {
       statusStage: "APPROVAL_3",
       canRevise: true,
       revisionTargetStep: 0,
+      isLastStep: true,
     },
   });
 
-  await prisma.workflowStep.upsert({
+  // Asman Pengadaan (PBJ) acts as reviewer, not formal approver.
+  await prisma.workflowStep.deleteMany({
     where: {
-      workflowId_stepNumber: {
-        workflowId: umumWorkflow.id,
-        stepNumber: 4,
-      },
-    },
-    update: {},
-    create: {
       workflowId: umumWorkflow.id,
-      stepNumber: 4,
-      label: "Approval 4 (Pengadaan)",
       positionId: pengadaan.id,
-      statusStage: "APPROVAL_4",
-      canRevise: true,
-      revisionTargetStep: 0,
-      isLastStep: true,
     },
   });
 

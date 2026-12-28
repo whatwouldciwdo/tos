@@ -35,20 +35,16 @@ export default function BidangForm({ mode, initialData }: BidangFormProps) {
         return;
       }
 
-      const payload = { name, code, isActive };
-
-      let url = "/api/admin/bidang";
-      let method: "POST" | "PUT" = "POST";
-
-      if (isEdit && initialData?.id) {
-        url = `/api/admin/bidang/${initialData.id}`;
-        method = "PUT";
-      }
+      const url =
+        isEdit && initialData?.id
+          ? `/api/admin/bidang/${initialData.id}`
+          : "/api/admin/bidang";
+      const method = isEdit && initialData?.id ? "PUT" : "POST";
 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ name, code, isActive }),
       });
 
       if (!res.ok) {
@@ -67,14 +63,13 @@ export default function BidangForm({ mode, initialData }: BidangFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Nama Bidang</label>
+          <label className="block text-xs font-medium text-[#374151]">Nama Bidang</label>
           <input
             type="text"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
-            style={{ color: "#ffffff" }}
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -83,11 +78,10 @@ export default function BidangForm({ mode, initialData }: BidangFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Kode</label>
+          <label className="block text-xs font-medium text-[#374151]">Kode</label>
           <input
             type="text"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
-            style={{ color: "#ffffff" }}
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="Contoh: OUTAGE"
@@ -95,36 +89,34 @@ export default function BidangForm({ mode, initialData }: BidangFormProps) {
         </div>
       </div>
 
-      <div className="flex gap-6 text-xs text-gray-200">
-        <label className="inline-flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded accent-[#42ff6b]"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-          />
-          <span>Active</span>
-        </label>
-      </div>
+      <label className="inline-flex items-center gap-2 text-sm text-[#374151] cursor-pointer">
+        <input
+          type="checkbox"
+          className="h-4 w-4 rounded accent-[#111827]"
+          checked={isActive}
+          onChange={(e) => setIsActive(e.target.checked)}
+        />
+        <span>Aktif</span>
+      </label>
 
       {error && (
-        <div className="neu-inset-sm px-3.5 py-2.5 border border-red-500/30">
-          <p className="text-xs text-red-400">{error}</p>
+        <div className="px-3 py-2 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-xs text-[#b91c1c]">
+          {error}
         </div>
       )}
 
-      <div className="flex gap-3 pt-4">
+      <div className="flex gap-2 pt-3 border-t border-[#e5e7eb]">
         <button
           type="submit"
           disabled={loading}
-          className="neu-btn-accent rounded-xl px-6 py-2.5 text-xs font-semibold transition disabled:opacity-60"
+          className="h-9 px-4 bg-[#111827] text-white rounded-lg text-sm font-medium hover:bg-[#1f2937] disabled:opacity-50 cursor-pointer"
         >
           {loading ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Bidang"}
         </button>
         <button
           type="button"
           onClick={() => router.push("/admin/bidang")}
-          className="neu-btn rounded-xl px-6 py-2.5 text-xs text-gray-200 transition"
+          className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#f3f4f6] cursor-pointer"
         >
           Batal
         </button>

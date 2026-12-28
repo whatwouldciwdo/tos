@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
-  Shield,
   Search,
   Calendar,
   CheckCircle2,
@@ -13,15 +12,15 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Filter,
   Monitor,
   Laptop,
   Smartphone,
   Globe,
   Clock,
-  UserCheck,
   AlertTriangle,
 } from "lucide-react";
+import { formatDateTime } from "@/lib/format";
+import { Skeleton } from "@/components/Skeleton";
 
 type LoginLog = {
   id: number;
@@ -39,9 +38,7 @@ type LoginLog = {
     email: string;
     position?: {
       name: string;
-      bidang?: {
-        name: string;
-      };
+      bidang?: { name: string };
     };
   } | null;
 };
@@ -83,23 +80,6 @@ function parseUserAgent(ua: string | null) {
   else if (ua.includes("PostmanRuntime")) browser = "Postman";
 
   return { browser, os, icon };
-}
-
-function formatDateTime(isoString: string) {
-  try {
-    const date = new Date(isoString);
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    }).format(date);
-  } catch {
-    return isoString;
-  }
 }
 
 function toDateInputValue(date: Date) {
@@ -147,16 +127,12 @@ export default function AdminAuditLogsPage() {
       params.set("limit", String(limit));
 
       const res = await fetch(`/api/admin/audit-logs?${params.toString()}`);
-      if (!res.ok) {
-        throw new Error("Gagal mengambil data audit log");
-      }
+      if (!res.ok) throw new Error("Gagal mengambil data audit log");
 
       const data = await res.json();
       setLogs(data.logs || []);
       setTotalPages(data.pagination?.totalPages || 1);
-      if (data.stats) {
-        setStats(data.stats);
-      }
+      if (data.stats) setStats(data.stats);
     } catch (err) {
       console.error("Fetch audit logs error:", err);
     } finally {
@@ -171,7 +147,6 @@ export default function AdminAuditLogsPage() {
   const applyPreset = (preset: "today" | "yesterday" | "last7" | "last30" | "thisMonth" | "all") => {
     const now = new Date();
     setPage(1);
-
     switch (preset) {
       case "today": {
         const d = toDateInputValue(now);
@@ -258,7 +233,7 @@ export default function AdminAuditLogsPage() {
         "Status",
         "IP Address",
         "User Agent",
-        "Keterangan / Alasan Gagal",
+        "Keterangan",
       ];
 
       const rows = exportLogs.map((l) => [
@@ -279,9 +254,8 @@ export default function AdminAuditLogsPage() {
         "data:text/csv;charset=utf-8," +
         [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
 
-      const encodedUri = encodeURI(csvContent);
       const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
+      link.setAttribute("href", encodeURI(csvContent));
       link.setAttribute(
         "download",
         `audit_log_login_${startDate || "awal"}_sampai_${endDate || "kini"}.csv`
@@ -298,136 +272,108 @@ export default function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <header className="neu-card p-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-[#42ff6b] transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Kembali ke Panel Admin
-              </Link>
-            </div>
-            <h1 className="text-3xl font-semibold flex items-center gap-3">
-              <Shield className="w-8 h-8 text-[#42ff6b]" />
-              Audit Log Login
-            </h1>
-            <p className="text-sm text-gray-300">
-              Riwayat dan aktivitas login pengguna dengan filter tanggal dan status.
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+      <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
+        <div className="flex items-center gap-2 text-sm">
+          <Link href="/admin" className="text-[#6b7280] hover:text-[#111827]">
+            Admin
+          </Link>
+          <span className="text-[#d1d5db]">/</span>
+          <h1 className="font-semibold text-[#111827]">Log Login</h1>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportCSV}
+          disabled={exporting || loading || logs.length === 0}
+          className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+        >
+          <Download className="w-4 h-4" aria-hidden="true" />
+          <span>{exporting ? "Mengekspor..." : "Ekspor CSV"}</span>
+        </button>
+      </header>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/admin/bidang"
-              className="neu-btn px-3.5 py-2 text-xs text-gray-200 hover:text-[#42ff6b]"
-            >
-              Master Bidang
-            </Link>
-            <Link
-              href="/admin/positions"
-              className="neu-btn px-3.5 py-2 text-xs text-gray-200 hover:text-[#42ff6b]"
-            >
-              Master Jabatan
-            </Link>
-            <button
-              onClick={handleExportCSV}
-              disabled={exporting || loading || logs.length === 0}
-              className="neu-btn-accent inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              {exporting ? "Mengekspor..." : "Ekspor CSV"}
-            </button>
-          </div>
-        </header>
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-sm text-[#4b5563] hover:text-[#111827]"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Kembali ke Admin</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={exporting || loading || logs.length === 0}
+            className="lg:hidden h-9 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{exporting ? "Mengekspor..." : "CSV"}</span>
+          </button>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="neu-card-sm p-5 flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider">Total Percobaan</p>
-              <p className="text-2xl font-bold mt-1 text-white">{stats.totalFiltered}</p>
+              <p className="text-xs font-medium text-[#6b7280]">Total Percobaan</p>
+              <p className="text-2xl font-semibold text-[#111827] mt-1 tabular-nums">
+                {stats.totalFiltered}
+              </p>
             </div>
-            <div className="w-11 h-11 neu-inset-sm flex items-center justify-center text-gray-300">
-              <Clock className="w-5 h-5" />
-            </div>
+            <Clock className="w-5 h-5 text-[#6b7280]" aria-hidden="true" />
           </div>
 
-          <div className="neu-card-sm p-5 flex items-center justify-between">
+          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-[#42ff6b] uppercase tracking-wider">Login Berhasil</p>
-              <p className="text-2xl font-bold mt-1 text-[#42ff6b]">{stats.totalSuccess}</p>
+              <p className="text-xs font-medium text-[#6b7280]">Berhasil</p>
+              <p className="text-2xl font-semibold text-[#16a34a] mt-1 tabular-nums">
+                {stats.totalSuccess}
+              </p>
             </div>
-            <div className="w-11 h-11 neu-inset-sm flex items-center justify-center text-[#42ff6b]">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
+            <CheckCircle2 className="w-5 h-5 text-[#16a34a]" aria-hidden="true" />
           </div>
 
-          <div className="neu-card-sm p-5 flex items-center justify-between">
+          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-red-400 uppercase tracking-wider">Login Gagal</p>
-              <p className="text-2xl font-bold mt-1 text-red-400">{stats.totalFailed}</p>
+              <p className="text-xs font-medium text-[#6b7280]">Gagal</p>
+              <p className="text-2xl font-semibold text-[#dc2626] mt-1 tabular-nums">
+                {stats.totalFailed}
+              </p>
             </div>
-            <div className="w-11 h-11 neu-inset-sm flex items-center justify-center text-red-400">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
+            <AlertTriangle className="w-5 h-5 text-[#dc2626]" aria-hidden="true" />
           </div>
         </div>
 
-        <section className="neu-card p-6 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-sm font-semibold flex items-center gap-2 text-[#42ff6b]">
-              <Filter className="w-4 h-4" />
-              Filter & Pencarian Audit Log
-            </h2>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-gray-400 mr-1 text-[11px]">Preset Tanggal:</span>
-              <button
-                onClick={() => applyPreset("today")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-gray-300 hover:text-[#42ff6b]"
-              >
-                Hari Ini
-              </button>
-              <button
-                onClick={() => applyPreset("yesterday")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-gray-300 hover:text-[#42ff6b]"
-              >
-                Kemarin
-              </button>
-              <button
-                onClick={() => applyPreset("last7")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-[#42ff6b] border border-[#42ff6b]/30"
-              >
-                7 Hari
-              </button>
-              <button
-                onClick={() => applyPreset("last30")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-gray-300 hover:text-[#42ff6b]"
-              >
-                30 Hari
-              </button>
-              <button
-                onClick={() => applyPreset("thisMonth")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-gray-300 hover:text-[#42ff6b]"
-              >
-                Bulan Ini
-              </button>
-              <button
-                onClick={() => applyPreset("all")}
-                className="neu-btn px-2.5 py-1 text-[11px] text-gray-300 hover:text-[#42ff6b]"
-              >
-                Semua
-              </button>
+        <section className="bg-white border border-[#e5e7eb] rounded-xl p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#111827]">Filter</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["today", "Hari Ini"],
+                  ["yesterday", "Kemarin"],
+                  ["last7", "7 Hari"],
+                  ["last30", "30 Hari"],
+                  ["thisMonth", "Bulan Ini"],
+                  ["all", "Semua"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyPreset(id)}
+                  className="h-7 px-2.5 bg-white border border-[#e5e7eb] rounded-md text-xs text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2">
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs text-gray-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#42ff6b]" />
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-3 space-y-1">
+              <label className="text-xs font-medium text-[#374151] flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-[#6b7280]" aria-hidden="true" />
                 Dari Tanggal
               </label>
               <input
@@ -437,14 +383,13 @@ export default function AdminAuditLogsPage() {
                   setStartDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-full neu-inset-sm px-3 py-2 text-xs text-white outline-none [color-scheme:dark]"
-                style={{ color: "#ffffff" }}
+                className="w-full h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
               />
             </div>
 
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs text-gray-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#42ff6b]" />
+            <div className="md:col-span-3 space-y-1">
+              <label className="text-xs font-medium text-[#374151] flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-[#6b7280]" aria-hidden="true" />
                 Sampai Tanggal
               </label>
               <input
@@ -454,78 +399,74 @@ export default function AdminAuditLogsPage() {
                   setEndDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-full neu-inset-sm px-3 py-2 text-xs text-white outline-none [color-scheme:dark]"
-                style={{ color: "#ffffff" }}
+                className="w-full h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
               />
             </div>
 
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs text-gray-300">Status</label>
+            <div className="md:col-span-2 space-y-1">
+              <label className="text-xs font-medium text-[#374151]">Status</label>
               <select
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                className="w-full neu-inset-sm px-3 py-2 text-xs text-white outline-none bg-[#24272c]"
-                style={{ color: "#ffffff" }}
+                className="w-full h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
               >
-                <option value="ALL">Semua Status</option>
-                <option value="SUCCESS">Berhasil (SUCCESS)</option>
-                <option value="FAILED">Gagal (FAILED)</option>
+                <option value="ALL">Semua</option>
+                <option value="SUCCESS">Berhasil</option>
+                <option value="FAILED">Gagal</option>
               </select>
             </div>
 
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs text-gray-300">Pencarian</label>
+            <div className="md:col-span-3 space-y-1">
+              <label className="text-xs font-medium text-[#374151]">Pencarian</label>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9ca3af] pointer-events-none" aria-hidden="true" />
                 <input
-                  type="text"
-                  placeholder="Cari username, nama, IP..."
+                  type="search"
+                  placeholder="Username, nama, atau IP..."
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full neu-inset-sm pl-9 pr-3 py-2 text-xs text-white placeholder-gray-400 outline-none"
-                  style={{ color: "#ffffff" }}
+                  className="w-full h-9 pl-8 pr-3 bg-white border border-[#e5e7eb] rounded-lg text-xs text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="md:col-span-1 flex items-end">
               <button
+                type="button"
                 onClick={handleResetFilters}
-                title="Reset Semua Filter"
-                className="w-full neu-btn flex items-center justify-center gap-1 py-2 text-xs text-gray-300 hover:text-white"
+                title="Reset filter"
+                className="w-full h-9 bg-white border border-[#e5e7eb] rounded-lg text-xs font-medium text-[#374151] hover:bg-[#f3f4f6] inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Reset</span>
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
         </section>
 
-        <section className="neu-card p-5 md:p-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <h2 className="text-lg font-semibold">Catatan Aktivitas Login</h2>
-              <span className="neu-inset-sm px-3 py-1 text-xs text-gray-400">
-                Menampilkan {logs.length} dari {stats.totalFiltered} aktivitas
+        <section className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-[#111827]">Aktivitas Login</h2>
+              <span className="text-xs text-[#6b7280] tabular-nums">
+                ({logs.length} dari {stats.totalFiltered})
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-gray-400">
-              <span>Tampilkan:</span>
+            <div className="flex items-center gap-2 text-xs text-[#6b7280]">
+              <span>Baris:</span>
               <select
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
                   setPage(1);
                 }}
-                className="neu-inset-sm bg-[#24272c] px-2.5 py-1 text-xs text-white outline-none"
-                style={{ color: "#ffffff" }}
+                className="h-8 px-2 bg-white border border-[#e5e7eb] rounded-md text-xs text-[#111827]"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -538,36 +479,29 @@ export default function AdminAuditLogsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-xs uppercase text-gray-400">
-                  <th className="py-3 pr-4 text-left">Waktu</th>
-                  <th className="py-3 pr-4 text-left">Akun (Username)</th>
-                  <th className="py-3 pr-4 text-left">Nama User / Jabatan</th>
-                  <th className="py-3 pr-4 text-left">Status</th>
-                  <th className="py-3 pr-4 text-left">IP Address</th>
-                  <th className="py-3 pr-4 text-left">Perangkat / Browser</th>
-                  <th className="py-3 pr-0 text-left">Keterangan</th>
+                <tr className="border-b border-[#e5e7eb] bg-[#f9fafb] text-xs font-medium text-[#6b7280]">
+                  <th className="py-2.5 px-4 text-left">Waktu</th>
+                  <th className="py-2.5 px-4 text-left">Username</th>
+                  <th className="py-2.5 px-4 text-left">Pengguna</th>
+                  <th className="py-2.5 px-4 text-left">Status</th>
+                  <th className="py-2.5 px-4 text-left">IP Address</th>
+                  <th className="py-2.5 px-4 text-left">Perangkat</th>
+                  <th className="py-2.5 px-4 text-left">Keterangan</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#e5e7eb]">
                 {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-gray-400">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <div className="w-6 h-6 border-2 border-[#42ff6b] border-t-transparent rounded-full animate-spin" />
-                        <span className="text-xs">Memuat audit log login...</span>
-                      </div>
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={`skel-${i}`}>
+                      <td colSpan={7} className="py-3 px-4">
+                        <Skeleton className="h-5 w-full" />
+                      </td>
+                    </tr>
+                  ))
                 ) : logs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-gray-400">
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <Clock className="w-8 h-8 text-gray-600" />
-                        <span className="text-sm font-medium">Tidak ada catatan audit log yang cocok.</span>
-                        <span className="text-xs text-gray-500">
-                          Coba sesuaikan filter tanggal atau kata kunci pencarian Anda.
-                        </span>
-                      </div>
+                    <td colSpan={7} className="py-12 text-center text-sm text-[#6b7280]">
+                      Tidak ada catatan log yang cocok dengan filter.
                     </td>
                   </tr>
                 ) : (
@@ -577,70 +511,52 @@ export default function AdminAuditLogsPage() {
                     const isSuccess = log.status === "SUCCESS";
 
                     return (
-                      <tr
-                        key={log.id}
-                        className="border-b border-white/5 last:border-0 hover:bg-white/[0.03] transition"
-                      >
-                        <td className="py-3 pr-4 align-top text-xs text-gray-300 whitespace-nowrap">
+                      <tr key={log.id} className="hover:bg-[#f9fafb] transition-colors">
+                        <td className="py-3 px-4 align-top text-xs text-[#374151] whitespace-nowrap tabular-nums">
                           {formatDateTime(log.createdAt)}
                         </td>
-
-                        <td className="py-3 pr-4 align-top">
-                          <span className="inline-flex items-center px-2.5 py-0.5 neu-inset-sm font-mono text-xs font-semibold text-[#42ff6b]">
-                            @{log.username}
-                          </span>
+                        <td className="py-3 px-4 align-top text-xs font-mono text-[#111827]">
+                          @{log.username}
                         </td>
-
-                        <td className="py-3 pr-4 align-top">
-                          <div className="font-medium text-xs text-white">
-                            {log.name || log.user?.name || (
-                              <span className="text-gray-500 italic">User Tidak Terdaftar</span>
-                            )}
+                        <td className="py-3 px-4 align-top">
+                          <div className="text-xs font-medium text-[#111827]">
+                            {log.name || log.user?.name || "Tidak terdaftar"}
                           </div>
                           {log.user?.position && (
-                            <div className="text-[11px] text-gray-400">
-                              {log.user.position.name}{" "}
-                              {log.user.position.bidang?.name && (
-                                <span className="text-gray-500">
-                                  ({log.user.position.bidang.name})
-                                </span>
-                              )}
+                            <div className="text-xs text-[#6b7280]">
+                              {log.user.position.name}
                             </div>
                           )}
                         </td>
-
-                        <td className="py-3 pr-4 align-top">
+                        <td className="py-3 px-4 align-top">
                           {isSuccess ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 neu-inset-sm text-[11px] font-semibold text-[#42ff6b]">
-                              <CheckCircle2 className="w-3 h-3" />
-                              SUCCESS
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#f0fdf4] border border-[#bbf7d0] text-xs font-medium text-[#15803d]">
+                              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                              Berhasil
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 neu-inset-sm text-[11px] font-semibold text-red-400">
-                              <XCircle className="w-3 h-3" />
-                              FAILED
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#fef2f2] border border-[#fecaca] text-xs font-medium text-[#b91c1c]">
+                              <XCircle className="w-3 h-3" aria-hidden="true" />
+                              Gagal
                             </span>
                           )}
                         </td>
-
-                        <td className="py-3 pr-4 align-top font-mono text-xs text-gray-300 whitespace-nowrap">
+                        <td className="py-3 px-4 align-top font-mono text-xs text-[#4b5563] whitespace-nowrap">
                           {log.ipAddress || "-"}
                         </td>
-
-                        <td className="py-3 pr-4 align-top text-xs">
-                          <div className="flex items-center gap-1.5 text-gray-300" title={log.userAgent || ""}>
-                            <DeviceIcon className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <td className="py-3 px-4 align-top text-xs text-[#4b5563]">
+                          <div className="flex items-center gap-1.5" title={log.userAgent || ""}>
+                            <DeviceIcon className="w-3.5 h-3.5 text-[#6b7280] shrink-0" aria-hidden="true" />
                             <span>
-                              {ua.browser} on {ua.os}
+                              {ua.browser} / {ua.os}
                             </span>
                           </div>
                         </td>
-
-                        <td className="py-3 pr-0 align-top text-xs">
+                        <td className="py-3 px-4 align-top text-xs">
                           {isSuccess ? (
-                            <span className="text-gray-400">Login berhasil</span>
+                            <span className="text-[#6b7280]">Login berhasil</span>
                           ) : (
-                            <span className="text-red-400 font-medium">
+                            <span className="text-[#b91c1c]">
                               {log.failReason || "Autentikasi gagal"}
                             </span>
                           )}
@@ -654,55 +570,30 @@ export default function AdminAuditLogsPage() {
           </div>
 
           {!loading && logs.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10 text-xs text-gray-400">
-              <div>
-                Halaman <span className="text-white font-semibold">{page}</span> dari{" "}
-                <span className="text-white font-semibold">{totalPages}</span> (Total{" "}
-                <span className="text-white font-semibold">{stats.totalFiltered}</span> data)
+            <div className="px-5 py-3 border-t border-[#e5e7eb] bg-[#f9fafb] flex flex-wrap items-center justify-between gap-3 text-xs text-[#6b7280]">
+              <div className="tabular-nums">
+                Halaman <strong className="text-[#111827]">{page}</strong> dari{" "}
+                <strong className="text-[#111827]">{totalPages}</strong> ({stats.totalFiltered} data)
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="neu-btn inline-flex items-center gap-1 px-3 py-1.5 text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-8 px-2.5 bg-white border border-[#e5e7eb] rounded-md text-[#374151] hover:bg-[#f3f4f6] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                  Sebelumnya
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sebelumnya</span>
                 </button>
-
-                <div className="flex items-center gap-1.5">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum = i + 1;
-                    if (totalPages > 5 && page > 3) {
-                      pageNum = page - 3 + i;
-                      if (pageNum > totalPages) pageNum = totalPages - (4 - i);
-                    }
-                    if (pageNum <= 0) pageNum = 1;
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => setPage(pageNum)}
-                        className={`w-8 h-8 rounded-lg text-xs font-semibold transition ${
-                          page === pageNum
-                            ? "neu-btn-accent"
-                            : "neu-btn text-gray-300"
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
                 <button
+                  type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
-                  className="neu-btn inline-flex items-center gap-1 px-3 py-1.5 text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-8 px-2.5 bg-white border border-[#e5e7eb] rounded-md text-[#374151] hover:bg-[#f3f4f6] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
-                  Selanjutnya
-                  <ChevronRight className="w-4 h-4" />
+                  <span>Berikutnya</span>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>

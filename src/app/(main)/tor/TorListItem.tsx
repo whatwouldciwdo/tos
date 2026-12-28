@@ -5,30 +5,36 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Send,
-  User,
-  Calendar,
-  TrendingUp,
-  DollarSign,
   Trash2,
   ChevronDown,
   ChevronUp,
   ArrowUpRight,
+  Copy,
+  ClipboardCheck,
+  Loader2,
 } from "lucide-react";
 import ApprovalProgressBar from "./components/ApprovalProgressBar";
 import TorStatusBadge from "./components/TorStatusBadge";
-import { AlertModal, ConfirmModal } from "@/components/Modal";
+import { AlertModal, ConfirmModal, Modal } from "@/components/Modal";
 import { useAlertModal, useConfirmModal } from "@/hooks/useModal";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 type TorListItemProps = {
   tor: any;
   isCreator: boolean;
+  canClone?: boolean;
+  isPbjReviewer?: boolean;
   view: "mine" | "approve" | "drafts";
   workflowSteps?: any[];
 };
 
+const WORK_TYPE_OPTIONS = ["Jasa dan Material", "Jasa", "Material"];
+
 export default function TorListItem({
   tor,
   isCreator,
+  canClone = false,
+  isPbjReviewer = false,
   view,
   workflowSteps = [],
 }: TorListItemProps) {
@@ -36,19 +42,75 @@ export default function TorListItem({
   const [submitting, setSubmitting] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
+  // Clone modal state
+  const [cloneModalOpen, setCloneModalOpen] = useState(false);
+  const [cloning, setCloning] = useState(false);
+  const [cloneTitle, setCloneTitle] = useState("");
+  const [cloneWorkType, setCloneWorkType] = useState("Jasa dan Material");
+  const [cloneYear, setCloneYear] = useState<number>(new Date().getFullYear());
+
   const alertModal = useAlertModal();
   const confirmModal = useConfirmModal();
 
   const hasFlow = tor.statusStage !== "DRAFT" && workflowSteps.length > 0;
   const canDraftActions =
-    (view === "mine" || view === "drafts") && isCreator && tor.statusStage === "DRAFT";
+    (view === "mine" || view === "drafts") &&
+    isCreator &&
+    tor.statusStage === "DRAFT";
+
+  const handleOpenClone = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const baseYear = Number(tor.executionYear) || new Date().getFullYear();
+    setCloneTitle(tor.title ? `${tor.title} (Salinan)` : "TOR Baru (Salinan)");
+    setCloneWorkType(tor.workType || "Jasa dan Material");
+    setCloneYear(baseYear);
+    setCloneModalOpen(true);
+  };
+
+  const handleConfirmClone = async () => {
+    if (!cloneTitle.trim()) {
+      alertModal.showAlert("Judul TOR salinan wajib diisi.", "warning");
+      return;
+    }
+
+    try {
+      setCloning(true);
+      const res = await fetch(`/api/tor/${tor.id}/clone`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: cloneTitle.trim(),
+          workType: cloneWorkType,
+          executionYear: cloneYear,
+          rkaYear: cloneYear,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Gagal menduplikasi TOR");
+      }
+
+      setCloneModalOpen(false);
+      if (data.tor?.id) {
+        router.push(`/tor/create?id=${data.tor.id}`);
+      } else {
+        router.refresh();
+      }
+    } catch (error: any) {
+      alertModal.showAlert(error.message || "Gagal menduplikasi TOR", "error");
+    } finally {
+      setCloning(false);
+    }
+  };
 
   const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     confirmModal.showConfirm(
-      "Submit this ToR for approval?",
+      "Ajukan TOR ini untuk proses persetujuan?",
       async () => {
         try {
           setSubmitting(true);
@@ -58,10 +120,10 @@ export default function TorListItem({
 
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            throw new Error(data.message || "Failed to submit ToR");
+            throw new Error(data.message || "Gagal mengajukan TOR");
           }
 
-          alertModal.showAlert("ToR submitted successfully!", "success");
+          alertModal.showAlert("TOR berhasil diajukan.", "success");
           router.refresh();
         } catch (error: any) {
           alertModal.showAlert(error.message, "error");
@@ -78,7 +140,7 @@ export default function TorListItem({
     e.stopPropagation();
 
     confirmModal.showConfirm(
-      "Are you sure you want to delete this ToR? This action cannot be undone.",
+      "Hapus draft TOR ini? Tindakan ini tidak dapat dibatalkan.",
       async () => {
         try {
           setSubmitting(true);
@@ -88,10 +150,10 @@ export default function TorListItem({
 
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            throw new Error(data.message || "Failed to delete ToR");
+            throw new Error(data.message || "Gagal menghapus TOR");
           }
 
-          alertModal.showAlert("ToR deleted successfully!", "success");
+          alertModal.showAlert("TOR berhasil dihapus.", "success");
           router.refresh();
         } catch (error: any) {
           alertModal.showAlert(error.message, "error");
@@ -104,135 +166,230 @@ export default function TorListItem({
   };
 
   return (
-    <div
-      onClick={() => setExpanded((prev) => !prev)}
-      className="neu-card-interactive overflow-hidden group cursor-pointer transition-all"
-    >
-      <div className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
+    <>
+      <div className="bg-white border-b border-[#e5e7eb] last:border-b-0 transition-colors hover:bg-[#f9fafb]">
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          className="w-full px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer"
+        >
           <div className="min-w-0 flex-1">
-            <Link
-              href={`/tor/${tor.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-base sm:text-lg font-semibold text-white hover:text-[#42ff6b] transition-colors line-clamp-1 inline-block max-w-full"
-            >
-              {tor.title || "Tanpa Judul"}
-            </Link>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-300 mt-2">
-              <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
-                <TrendingUp size={12} className="text-[#42ff6b]" />
-                <span>{tor.bidang?.name || "-"}</span>
-              </div>
-
-              {view === "approve" && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
-                  <User size={12} className="text-[#42ff6b]" />
-                  <span>{tor.creator?.name || "-"}</span>
-                </div>
-              )}
-
-              <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm">
-                <Calendar size={12} className="text-[#42ff6b]" />
-                <span>
-                  {new Date(tor.creationDate || tor.createdAt).toLocaleDateString("id-ID")}
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              {tor.number && (
+                <span className="px-2 py-0.5 rounded bg-[#f3f4f6] border border-[#e5e7eb] font-mono text-[11px] font-medium text-[#374151] shrink-0">
+                  {tor.number}
                 </span>
-              </div>
-
-              {tor.budgetAmount && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm font-semibold text-[#42ff6b]">
-                  <DollarSign size={12} />
-                  <span>
-                    {new Intl.NumberFormat("id-ID", {
-                      style: "currency",
-                      currency: tor.budgetCurrency || "IDR",
-                      minimumFractionDigits: 0,
-                    }).format(tor.budgetAmount)}
-                  </span>
-                </div>
+              )}
+              <span className="text-sm font-medium text-[#111827] truncate">
+                {tor.title || "Tanpa Judul"}
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6b7280] tabular-nums">
+              <span>{tor.bidang?.name || "-"}</span>
+              {tor.workType && (
+                <span className="text-[#374151]">{tor.workType}</span>
+              )}
+              {tor.executionYear && <span>TA {tor.executionYear}</span>}
+              {view === "approve" && <span>{tor.creator?.name || "-"}</span>}
+              <span>{formatDate(tor.creationDate || tor.createdAt)}</span>
+              {tor.budgetAmount ? (
+                <span className="text-[#374151] font-medium">
+                  {formatCurrency(tor.budgetAmount, tor.budgetCurrency || "IDR")}
+                </span>
+              ) : null}
+              {tor.workflowMode === "CUSTOM" && (
+                <span className="text-[#1d4ed8]">Custom Flow</span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <TorStatusBadge
               status={tor.statusStage}
               isFinalApproved={tor.isFinalApproved}
             />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setExpanded((prev) => !prev);
-              }}
-              aria-expanded={expanded}
-              aria-label={expanded ? "Tutup detail flow" : "Lihat detail flow"}
-              className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-[#42ff6b] transition-colors cursor-pointer"
-              title={expanded ? "Minimize" : "Lihat Flow Approval"}
-            >
-              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
+            <span className="w-7 h-7 rounded-md flex items-center justify-center text-[#6b7280]">
+              {expanded ? (
+                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+              )}
+            </span>
           </div>
-        </div>
+        </button>
 
         {expanded && (
-          <div className="mt-4 pt-4 border-t border-white/5 space-y-4">
+          <div className="px-4 pb-4 pt-1 space-y-3 bg-[#f9fafb]/60">
             {tor.description && (
-              <p className="text-sm text-gray-400 line-clamp-2">{tor.description}</p>
+              <p className="text-xs text-[#4b5563] leading-relaxed">
+                {tor.description}
+              </p>
             )}
 
             {hasFlow && (
-              <div
-                className="p-4 neu-inset"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="p-3.5 rounded-lg bg-white border border-[#e5e7eb]">
                 <ApprovalProgressBar
                   workflowSteps={workflowSteps}
                   currentStepNumber={tor.currentStepNumber || 0}
                   isFinalApproved={tor.isFinalApproved || false}
+                  workflowMode={tor.workflowMode || "TEMPLATE"}
                   variant="compact"
                 />
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
                 {canDraftActions && (
                   <>
                     <button
                       type="button"
                       onClick={handleSubmit}
                       disabled={submitting}
-                      className="px-4 py-2 neu-btn-accent text-xs font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                      className="h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Send size={14} />
-                      {submitting ? "Submitting..." : "Submit for Approval"}
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      {submitting ? "Mengajukan..." : "Ajukan Persetujuan"}
                     </button>
                     <button
                       type="button"
                       onClick={handleDelete}
                       disabled={submitting}
-                      className="px-3 py-2 neu-btn text-red-400 hover:text-red-300 text-xs font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
-                      title="Delete ToR"
+                      aria-label="Hapus draft TOR"
+                      className="h-8 px-2.5 bg-white border border-[#e5e7eb] text-[#dc2626] hover:bg-[#fef2f2] text-xs font-medium rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
                     </button>
                   </>
                 )}
+
+                {canClone && (
+                  <button
+                    type="button"
+                    onClick={handleOpenClone}
+                    disabled={submitting || cloning}
+                    className="h-8 px-2.5 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] text-xs font-medium rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Clone TOR</span>
+                  </button>
+                )}
               </div>
 
-              <Link
-                href={`/tor/${tor.id}`}
-                onClick={(e) => e.stopPropagation()}
-                className="neu-btn px-4 py-2 text-xs font-semibold text-[#42ff6b] hover:text-white flex items-center gap-1.5"
-              >
-                <span>Buka Detail TOR</span>
-                <ArrowUpRight size={14} />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                {isPbjReviewer && tor.statusStage !== "DRAFT" && (
+                  <Link
+                    href={`/tor/${tor.id}/pbj-review`}
+                    className="h-8 px-3 bg-[#f0f9ff] border border-[#bae6fd] text-[#0369a1] hover:bg-[#e0f2fe] text-xs font-medium rounded-lg inline-flex items-center gap-1.5"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Review PBJ</span>
+                  </Link>
+                )}
+                <Link
+                  href={`/tor/${tor.id}`}
+                  className="h-8 px-3 bg-white border border-[#e5e7eb] text-[#111827] hover:bg-[#f3f4f6] text-xs font-medium rounded-lg inline-flex items-center gap-1.5"
+                >
+                  <span>Buka Detail TOR</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         )}
       </div>
+
+      {/* Clone TOR Modal */}
+      <Modal
+        isOpen={cloneModalOpen}
+        onClose={() => {
+          if (!cloning) setCloneModalOpen(false);
+        }}
+        title="Clone / Duplikat TOR"
+        size="md"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-[#4b5563] leading-relaxed">
+            Seluruh isi Tab 1 hingga Tab 6, item RAB, dan pengaturan alur akan disalin menjadi <strong>Draft baru</strong> dengan <strong>ID Dokumen baru</strong>.
+          </p>
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-[#374151] mb-1">
+                Judul TOR Baru
+              </label>
+              <input
+                type="text"
+                value={cloneTitle}
+                onChange={(e) => setCloneTitle(e.target.value)}
+                className="w-full h-9 px-3 bg-white border border-[#d1d5db] rounded-lg text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
+                placeholder="Masukkan judul TOR salinan"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[#374151] mb-1">
+                  Jenis Pekerjaan
+                </label>
+                <select
+                  value={cloneWorkType}
+                  onChange={(e) => setCloneWorkType(e.target.value)}
+                  className="w-full h-9 px-3 bg-white border border-[#d1d5db] rounded-lg text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
+                >
+                  {WORK_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#374151] mb-1">
+                  Tahun Pelaksanaan
+                </label>
+                <input
+                  type="number"
+                  min={2020}
+                  max={2100}
+                  value={cloneYear}
+                  onChange={(e) =>
+                    setCloneYear(parseInt(e.target.value, 10) || new Date().getFullYear())
+                  }
+                  className="w-full h-9 px-3 bg-white border border-[#d1d5db] rounded-lg text-sm text-[#111827] tabular-nums focus:border-[#111827] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#e5e7eb]">
+            <button
+              type="button"
+              onClick={() => setCloneModalOpen(false)}
+              disabled={cloning}
+              className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#f3f4f6] cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmClone}
+              disabled={cloning || !cloneTitle.trim()}
+              className="h-9 px-4 bg-[#111827] text-white rounded-lg text-sm font-medium hover:bg-[#1f2937] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {cloning ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+              <span>{cloning ? "Menyalin..." : "Buat Salinan TOR"}</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <AlertModal
         isOpen={alertModal.isOpen}
@@ -247,6 +404,6 @@ export default function TorListItem({
         message={confirmModal.confirmMessage}
         type={confirmModal.confirmType}
       />
-    </div>
+    </>
   );
 }

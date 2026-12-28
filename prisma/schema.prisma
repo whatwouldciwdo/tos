@@ -25,6 +25,7 @@ enum TorActionType {
   REVISE
   REJECT
   EXPORT
+  REVIEW
 }
 
 // ---------- MODELS ----------
@@ -180,6 +181,12 @@ model Tor {
   isFinalApproved   Boolean          @default(false)
   isExported        Boolean          @default(false)
   exportedAt        DateTime?
+  workflowMode      String           @default("TEMPLATE")
+  customWorkflowSteps Json?
+  pbjReviewedAt     DateTime?
+  pbjReviewedByUserId Int?
+  pbjReviewedByName String?
+  pbjReviewNote     String?          @db.Text
   directorProposals     Json?   // Array of {id, name}
   fieldDirectorProposals Json?  // Array of {id, name}
 

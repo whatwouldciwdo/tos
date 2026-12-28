@@ -9,6 +9,10 @@ import TorStatusBadge from "../components/TorStatusBadge";
 import ApprovalHistoryTimeline from "../components/ApprovalHistoryTimeline";
 import TorFormLayout from "../create/TorFormLayout";
 import TorDetailClient from "./TorDetailClient";
+import Sidebar from "../../components/Sidebar";
+import { formatCurrency, formatDate } from "@/lib/format";
+import { isPbjPosition } from "@/lib/pbj";
+import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -59,37 +63,41 @@ export default async function TorDetailPage({ params }: PageProps) {
     }),
     prisma.user.findUnique({
       where: { id: sessionUser.id },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         name: true,
-        positionId: true, 
+        username: true,
+        email: true,
+        positionId: true,
         isSuperAdmin: true,
         position: {
           include: {
+            bidang: true,
             positionRoles: {
               include: {
-                role: true
-              }
-            }
-          }
-        }
+                role: true,
+              },
+            },
+          },
+        },
       },
     }),
   ]);
 
   if (!torRaw) {
     return (
-      <div className="min-h-screen bg-[#262626] text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4">📄</div>
-          <h2 className="text-2xl font-bold mb-2">TOR Not Found</h2>
-          <p className="text-gray-400 mb-6">The TOR you're looking for doesn't exist.</p>
+      <div className="min-h-screen bg-[#f6f7f9] text-[#111827] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-8 text-center max-w-md w-full space-y-4">
+          <h2 className="text-lg font-semibold">TOR tidak ditemukan</h2>
+          <p className="text-sm text-[#6b7280]">
+            Dokumen TOR yang Anda cari tidak tersedia atau telah dihapus.
+          </p>
           <Link
             href="/tor"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#42ff6b] text-black rounded-lg hover:bg-[#38e05c] font-medium"
+            className="h-9 px-4 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-2"
           >
-            <Home size={20} />
-            Back to Dashboard
+            <Home className="w-4 h-4" />
+            <span>Kembali ke Dashboard</span>
           </Link>
         </div>
       </div>
@@ -100,16 +108,10 @@ export default async function TorDetailPage({ params }: PageProps) {
   const tor = cleanPrisma(torRaw);
 
   const workflow = tor.bidang?.workflows?.[0];
-  const workflowSteps = workflow?.steps?.map((step: any) => ({
-    stepNumber: step.stepNumber,
-    label: step.label,
-    statusStage: step.statusStage,
-    positionId: step.positionId,
-    positionName: step.position?.name,
-  })) || [];
+  const workflowSteps = resolveEffectiveWorkflowSteps(tor, workflow?.steps || []);
 
   const currentStep = workflowSteps.find(
-    (step: any) => step.stepNumber === tor.currentStepNumber
+    (step) => step.stepNumber === tor.currentStepNumber
   );
 
   const isCreator = tor.creatorUserId === sessionUser.id;
@@ -132,6 +134,23 @@ export default async function TorDetailPage({ params }: PageProps) {
           (dbUser.position?.name &&
             currentStep.positionName &&
             dbUser.position.name === currentStep.positionName))));
+
+  const canReviewPbj =
+    tor.statusStage !== "DRAFT" &&
+    !!dbUser &&
+    (isPbjPosition(dbUser.position?.name) || isSuperAdmin);
+
+  const canReviseAsPbj =
+    canReviewPbj &&
+    tor.statusStage !== "DRAFT" &&
+    tor.statusStage !== "REVISE";
+
+  const approvalDates: Record<number, string> = {};
+  (tor.history || []).forEach((h: any) => {
+    if (h.action === "APPROVE" && h.stepNumber > 0) {
+      approvalDates[h.stepNumber] = h.createdAt;
+    }
+  });
 
   const canExport =
     isSuperAdmin ||
@@ -168,153 +187,161 @@ export default async function TorDetailPage({ params }: PageProps) {
   const showApprovalHistory = Boolean(tor.history && tor.history.length > 0);
 
   return (
-    <div className="min-h-screen neu-bg text-white">
-      <div className="max-w-7xl mx-auto px-6 pt-7">
-        <div className="neu-card p-6 md:p-7 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#42ff6b] via-emerald-400 to-teal-500" />
+    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+      <Sidebar
+        userName={dbUser?.name || sessionUser.name}
+        userEmail={dbUser?.email || ""}
+        userUsername={dbUser?.username || ""}
+        userPosition={dbUser?.position?.name || "-"}
+        userBidang={dbUser?.position?.bidang?.name || "-"}
+        isSuperAdmin={isSuperAdmin}
+        canCreate={true}
+      />
 
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 pb-6 border-b border-white/5">
-            <div className="flex items-start gap-4 min-w-0">
-              <Link
-                href="/tor"
-                className="mt-0.5 w-11 h-11 neu-btn text-[#42ff6b] flex items-center justify-center shrink-0 group"
-                title="Kembali ke Dashboard"
-              >
-                <Home size={20} className="transition-transform group-hover:scale-105" />
-              </Link>
+      <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
+        <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <Link href="/tor" className="text-[#6b7280] hover:text-[#111827]">
+              TOR System
+            </Link>
+            <span className="text-[#d1d5db]">/</span>
+            <span className="font-semibold text-[#111827] truncate">
+              {tor.number || `TOR #${id}`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <TorStatusBadge
+              status={tor.statusStage}
+              isFinalApproved={tor.isFinalApproved}
+            />
+          </div>
+        </header>
 
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  {tor.bidang?.name && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 neu-inset-sm text-xs font-medium text-[#42ff6b]">
-                      <Building2 size={12} />
-                      {tor.bidang.name}
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <div className="bg-white border border-[#e5e7eb] rounded-xl p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 pb-5 border-b border-[#e5e7eb]">
+              <div className="flex items-start gap-3 min-w-0">
+                <Link
+                  href="/tor"
+                  aria-label="Kembali ke Dashboard"
+                  title="Kembali ke Dashboard"
+                  className="mt-0.5 w-9 h-9 rounded-lg border border-[#e5e7eb] bg-white text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827] flex items-center justify-center shrink-0"
+                >
+                  <Home className="w-4 h-4" />
+                </Link>
+
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#6b7280]">
+                    {tor.bidang?.name && (
+                      <span className="inline-flex items-center gap-1">
+                        <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        {tor.bidang.name}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <Hash className="w-3 h-3" aria-hidden="true" />
+                      {tor.number || "DRAFT"}
+                    </span>
+                  </div>
+
+                  <h1 className="text-xl font-semibold text-[#111827] break-words">
+                    {tor.title || "Tanpa Judul"}
+                  </h1>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {canEdit && (
+                  <Link
+                    href={`/tor/edit/${id}`}
+                    className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                  >
+                    <Edit className="w-4 h-4" aria-hidden="true" />
+                    <span>Edit TOR</span>
+                  </Link>
+                )}
+
+                <TorDetailClient
+                  torId={id}
+                  status={tor.statusStage}
+                  isFinalApproved={Boolean(tor.isFinalApproved)}
+                  canSubmit={canSubmit}
+                  canApprove={canApprove}
+                  canReviewPbj={canReviewPbj}
+                  canReviseAsPbj={canReviseAsPbj}
+                  pbjReviewedAt={tor.pbjReviewedAt || null}
+                  showPbjLink={true}
+                  canExport={canExport}
+                  initialFieldComments={tor.fieldComments || []}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#6b7280]">
+                  <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Status Dokumen</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <TorStatusBadge
+                    status={tor.statusStage}
+                    isFinalApproved={tor.isFinalApproved}
+                  />
+                  {showApprovalProgress && (
+                    <span className="text-xs text-[#6b7280] tabular-nums">
+                      {tor.isFinalApproved
+                        ? "Selesai"
+                        : `Tahap ${tor.currentStepNumber || 0}/${workflowSteps.length}`}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 px-3 py-1 neu-inset-sm text-xs font-mono text-gray-300">
-                    <Hash size={11} className="text-gray-400" />
-                    {tor.number || "DRAFT"}
-                  </span>
-                </div>
-
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white break-words">
-                  {tor.title || "Untitled TOR"}
-                </h1>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {canEdit && (
-                <Link
-                  href={`/tor/edit/${id}`}
-                  className="neu-btn-accent inline-flex items-center gap-2 px-4 py-2.5 font-semibold text-sm"
-                >
-                  <Edit size={17} />
-                  Edit TOR
-                </Link>
-              )}
-
-              <TorDetailClient
-                torId={id}
-                status={tor.statusStage}
-                canSubmit={canSubmit}
-                canApprove={canApprove}
-                canExport={canExport}
-                initialFieldComments={tor.fieldComments || []}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6">
-            <div className="neu-card-sm p-4 flex flex-col justify-between gap-3">
-              <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
-                <span>Status Dokumen</span>
-                <div className="w-8 h-8 neu-inset-sm flex items-center justify-center text-blue-400">
-                  <Activity size={14} />
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <TorStatusBadge
-                  status={tor.statusStage}
-                  isFinalApproved={tor.isFinalApproved}
-                />
-                {showApprovalProgress && (
-                  <span className="text-xs font-medium text-gray-400">
-                    {tor.isFinalApproved
-                      ? "Selesai"
-                      : `Step ${tor.currentStepNumber || 0}/${workflowSteps.length}`}
-                  </span>
-                )}
-              </div>
-            </div>
 
-            <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
-                <span>Creator</span>
-                <div className="w-8 h-8 neu-inset-sm flex items-center justify-center text-purple-400">
-                  <User size={14} />
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-[#6b7280]">
+                  <User className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Pembuat</span>
                 </div>
-              </div>
-              <div>
-                <div className="text-sm font-semibold text-white truncate">
+                <div className="text-sm font-medium text-[#111827] truncate">
                   {tor.creator?.name || "-"}
                 </div>
                 <div
-                  className="text-xs text-gray-400 truncate mt-0.5"
+                  className="text-xs text-[#6b7280] truncate"
                   title={tor.creator?.position?.name || ""}
                 >
                   {tor.creator?.position?.name || "-"}
                 </div>
               </div>
-            </div>
 
-            <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
-                <span>Created</span>
-                <div className="w-8 h-8 neu-inset-sm flex items-center justify-center text-amber-400">
-                  <Calendar size={14} />
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-[#6b7280]">
+                  <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tanggal Dibuat</span>
                 </div>
-              </div>
-              <div>
-                <div className="text-sm font-semibold text-white">
-                  {new Date(tor.creationDate || tor.createdAt).toLocaleDateString("id-ID", {
-                    dateStyle: "long",
-                  })}
+                <div className="text-sm font-medium text-[#111827] tabular-nums">
+                  {formatDate(tor.creationDate || tor.createdAt)}
                 </div>
-                <div className="text-xs text-gray-400 truncate mt-0.5">
+                <div className="text-xs text-[#6b7280] truncate">
                   {tor.bidang?.name || "-"}
                 </div>
               </div>
-            </div>
 
-            <div className="neu-card-sm p-4 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between text-xs font-medium text-gray-400 uppercase tracking-wider">
-                <span>Budget</span>
-                <div className="w-8 h-8 neu-inset-sm flex items-center justify-center text-[#42ff6b]">
-                  <Wallet size={14} />
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-[#6b7280]">
+                  <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Nilai Anggaran</span>
                 </div>
-              </div>
-              <div>
-                <div className="text-base font-bold text-[#42ff6b] tracking-tight">
-                  {tor.budgetAmount
-                    ? new Intl.NumberFormat("id-ID", {
-                        style: "currency",
-                        currency: tor.budgetCurrency || "IDR",
-                        minimumFractionDigits: 0,
-                      }).format(tor.budgetAmount)
-                    : "-"}
+                <div className="text-sm font-semibold text-[#111827] tabular-nums">
+                  {formatCurrency(tor.budgetAmount, tor.budgetCurrency || "IDR")}
                 </div>
-                <div className="text-xs text-gray-400 mt-0.5">
-                  Mata Uang: {tor.budgetCurrency || "IDR"}
+                <div className="text-xs text-[#6b7280]">
+                  Mata uang: {tor.budgetCurrency || "IDR"}
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="space-y-8">
           <TorFormLayout
             torId={parseInt(id)}
             initialData={torFormData}
@@ -324,7 +351,7 @@ export default async function TorDetailPage({ params }: PageProps) {
             creatorPosition={tor.creator?.position?.name}
             isViewOnly={true}
             currentUserName={dbUser?.name || sessionUser.name}
-            canComment={!!canApprove}
+            canComment={Boolean(canApprove || canReviewPbj)}
             currentUserId={sessionUser.id}
             isCreator={isCreator}
             isSuperAdmin={isSuperAdmin}
@@ -333,24 +360,29 @@ export default async function TorDetailPage({ params }: PageProps) {
           {(showApprovalProgress || showApprovalHistory) && (
             <div
               className={`grid grid-cols-1 ${
-                showApprovalProgress && showApprovalHistory
-                  ? "lg:grid-cols-2"
-                  : ""
+                showApprovalProgress && showApprovalHistory ? "lg:grid-cols-2" : ""
               } gap-6 items-start`}
             >
               {showApprovalProgress && (
-                <div className="neu-card p-6">
+                <div className="bg-white border border-[#e5e7eb] rounded-xl p-5">
                   <ApprovalProgressBar
                     workflowSteps={workflowSteps}
                     currentStepNumber={tor.currentStepNumber || 0}
                     isFinalApproved={tor.isFinalApproved || false}
                     variant="detailed"
+                    approvalDates={approvalDates}
+                    workflowMode={tor.workflowMode || "TEMPLATE"}
+                    pbjReview={{
+                      reviewedAt: tor.pbjReviewedAt || null,
+                      reviewedByName: tor.pbjReviewedByName || null,
+                      note: tor.pbjReviewNote || null,
+                    }}
                   />
                 </div>
               )}
 
               {showApprovalHistory && (
-                <div className="neu-card p-6">
+                <div className="bg-white border border-[#e5e7eb] rounded-xl p-5">
                   <ApprovalHistoryTimeline history={tor.history} />
                 </div>
               )}

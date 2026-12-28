@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withRetry } from "@/lib/prisma";
 import { handlePrismaError, errorResponse, successResponse } from "@/lib/api-response";
+import { generateStructuredTorNumber } from "@/lib/tor-number";
+import { normalizeCustomWorkflowSteps } from "@/lib/workflow";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -31,23 +33,6 @@ async function getCurrentUser(req: NextRequest) {
   }
 
   return user;
-}
-
-function generateTorNumber(title: string, createdAt: Date): string {
-  const titleSlug = (title || "draft")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .substring(0, 30);
-
-  const day = String(createdAt.getDate()).padStart(2, "0");
-  const month = String(createdAt.getMonth() + 1).padStart(2, "0");
-  const year = createdAt.getFullYear();
-  const dateStr = `${day}${month}${year}`;
-  
-  const ms = String(createdAt.getTime()).slice(-6);
-
-  return `${titleSlug}-${dateStr}-${ms}`;
 }
 
 export async function POST(req: NextRequest) {
@@ -112,7 +97,16 @@ export async function POST(req: NextRequest) {
       performanceGuarantees,
       attachments,
       budgetItems,
+      approvalSignatures,
+      workflowMode,
+      customWorkflowSteps,
     } = body;
+
+    const normalizedCustomSteps = normalizeCustomWorkflowSteps(customWorkflowSteps);
+    const effectiveWorkflowMode =
+      workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0
+        ? "CUSTOM"
+        : "TEMPLATE";
 
     const rawBidangId = bidangId ?? user.position?.bidangId;
     const finalBidangId = rawBidangId !== undefined && rawBidangId !== null && rawBidangId !== ""
@@ -132,7 +126,11 @@ export async function POST(req: NextRequest) {
     
     // Retry on unique constraint conflicts from concurrent ToR number generation.
     const tor = await withRetry(async () => {
-      const torNumber = generateTorNumber(title, new Date());
+      const torNumber = await generateStructuredTorNumber({
+        bidangId: finalBidangId,
+        workType,
+        year: executionYear || creationYear || now.getFullYear(),
+      });
       
       return await prisma.tor.create({
         data: {
@@ -141,6 +139,10 @@ export async function POST(req: NextRequest) {
           description,
           bidangId: finalBidangId,
           creatorUserId: user.id,
+          workflowMode: effectiveWorkflowMode,
+          customWorkflowSteps:
+            effectiveWorkflowMode === "CUSTOM" ? (normalizedCustomSteps as any) : null,
+          approvalSignatures: approvalSignatures || null,
           coverImage,
           creationDate: creationDate ? new Date(creationDate) : now,
           creationYear: creationYear || now.getFullYear(),
@@ -206,7 +208,7 @@ export async function POST(req: NextRequest) {
                 })),
               }
             : undefined,
-        },
+        } as any,
         include: {
           bidang: true,
           creator: {

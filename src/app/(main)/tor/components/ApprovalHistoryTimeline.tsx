@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle, XCircle, RotateCcw, Send, FileEdit, Download } from "lucide-react";
+import { CheckCircle2, XCircle, RotateCcw, Send, FileEdit, Download, ClipboardCheck } from "lucide-react";
+import { formatDateTime } from "@/lib/format";
 
 interface ApprovalHistoryEntry {
   id: number;
@@ -19,36 +20,39 @@ interface ApprovalHistoryTimelineProps {
   className?: string;
 }
 
-const actionConfig = {
+const actionConfig: Record<
+  string,
+  { label: string; icon: typeof Send; iconClass: string }
+> = {
   SUBMIT: {
-    label: "Submitted",
+    label: "Diajukan",
     icon: Send,
-    color: "border-blue-500/30 text-blue-300",
-    iconBg: "text-blue-400 border border-blue-500/30",
+    iconClass: "bg-[#eff6ff] text-[#2563eb] border-[#bfdbfe]",
   },
   APPROVE: {
-    label: "Approved",
-    icon: CheckCircle,
-    color: "border-[#42ff6b]/30 text-emerald-300",
-    iconBg: "text-[#42ff6b] border border-[#42ff6b]/30",
+    label: "Disetujui",
+    icon: CheckCircle2,
+    iconClass: "bg-[#f0fdf4] text-[#16a34a] border-[#bbf7d0]",
   },
   REVISE: {
-    label: "Revision Requested",
+    label: "Permintaan Revisi",
     icon: RotateCcw,
-    color: "border-amber-500/30 text-amber-300",
-    iconBg: "text-amber-400 border border-amber-500/30",
+    iconClass: "bg-[#fffbeb] text-[#d97706] border-[#fde68a]",
   },
   REJECT: {
-    label: "Rejected",
+    label: "Ditolak",
     icon: XCircle,
-    color: "border-red-500/30 text-red-300",
-    iconBg: "text-red-400 border border-red-500/30",
+    iconClass: "bg-[#fef2f2] text-[#dc2626] border-[#fecaca]",
   },
   EXPORT: {
-    label: "Exported",
+    label: "Diekspor",
     icon: Download,
-    color: "border-purple-500/30 text-purple-300",
-    iconBg: "text-purple-400 border border-purple-500/30",
+    iconClass: "bg-[#f3f4f6] text-[#374151] border-[#e5e7eb]",
+  },
+  REVIEW: {
+    label: "Review PBJ",
+    icon: ClipboardCheck,
+    iconClass: "bg-[#f0f9ff] text-[#0369a1] border-[#bae6fd]",
   },
 };
 
@@ -58,9 +62,9 @@ export default function ApprovalHistoryTimeline({
 }: ApprovalHistoryTimelineProps) {
   if (!history || history.length === 0) {
     return (
-      <div className={`neu-inset p-8 text-center ${className}`}>
-        <FileEdit className="mx-auto text-gray-500 mb-2" size={48} />
-        <p className="text-gray-400 text-sm">No approval history yet</p>
+      <div className={`py-8 text-center ${className}`}>
+        <FileEdit className="w-8 h-8 mx-auto text-[#9ca3af] mb-2" aria-hidden="true" />
+        <p className="text-sm text-[#6b7280]">Belum ada riwayat persetujuan.</p>
       </div>
     );
   }
@@ -71,59 +75,45 @@ export default function ApprovalHistoryTimeline({
 
   return (
     <div className={`space-y-4 ${className}`}>
-      <h3 className="text-lg font-semibold text-white mb-4">Approval History</h3>
-      
-      <div className="space-y-4">
+      <h3 className="text-sm font-semibold text-[#111827]">Riwayat Aktivitas</h3>
+
+      <div className="space-y-0">
         {sortedHistory.map((entry, index) => {
-          const config =
-            actionConfig[entry.action as keyof typeof actionConfig] || actionConfig.SUBMIT;
+          const config = actionConfig[entry.action] || actionConfig.SUBMIT;
           const Icon = config.icon;
           const isLast = index === sortedHistory.length - 1;
 
           return (
-            <div key={entry.id} className="flex gap-4">
+            <div key={entry.id} className="flex gap-3">
               <div className="flex flex-col items-center">
                 <div
-                  className={`w-10 h-10 rounded-full neu-inset-sm flex items-center justify-center ${config.iconBg} flex-shrink-0`}
+                  className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 ${config.iconClass}`}
                 >
-                  <Icon size={18} />
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </div>
-
-                {!isLast && <div className="w-0.5 h-full min-h-[40px] bg-white/10 mt-2" />}
+                {!isLast && <div className="w-px flex-1 min-h-[24px] bg-[#e5e7eb] my-1" />}
               </div>
 
-              <div className="flex-1 pb-5">
-                <div className={`neu-card-sm border p-4 ${config.color}`}>
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <h4 className="font-semibold text-sm text-white">{config.label}</h4>
-                      <p className="text-xs text-gray-400 mt-0.5">
-                        {entry.fromStatusStage || "DRAFT"} → {entry.toStatusStage}
-                      </p>
-                    </div>
-                    <span className="neu-inset-sm px-2.5 py-0.5 text-xs text-gray-300 whitespace-nowrap">
-                      Step {entry.stepNumber}
-                    </span>
+              <div className={`flex-1 min-w-0 ${isLast ? "" : "pb-4"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#111827]">
+                      {config.label} oleh {entry.actedByNameSnapshot}
+                    </p>
+                    <p className="text-xs text-[#6b7280] mt-0.5">
+                      {entry.actedByPositionSnapshot}
+                    </p>
                   </div>
-
-                  <div className="text-sm mb-2">
-                    <p className="font-medium text-gray-100">{entry.actedByNameSnapshot}</p>
-                    <p className="text-xs text-gray-400">{entry.actedByPositionSnapshot}</p>
-                  </div>
-
-                  {entry.note && (
-                    <div className="mt-2 p-2.5 neu-inset-sm text-gray-200 text-xs italic">
-                      &ldquo;{entry.note}&rdquo;
-                    </div>
-                  )}
-
-                  <div className="mt-3 text-xs text-gray-400">
-                    {new Date(entry.createdAt).toLocaleString("id-ID", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </div>
+                  <span className="text-xs text-[#6b7280] whitespace-nowrap tabular-nums">
+                    {formatDateTime(entry.createdAt)}
+                  </span>
                 </div>
+
+                {entry.note && (
+                  <p className="mt-2 px-3 py-2 rounded-lg bg-[#f9fafb] border border-[#e5e7eb] text-xs text-[#374151]">
+                    {entry.note}
+                  </p>
+                )}
               </div>
             </div>
           );

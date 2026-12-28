@@ -2,19 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  FileText,
-  CheckCircle2,
-  Clock,
-  FileEdit,
-  Timer,
-  Search,
-  ExternalLink,
-  Building2,
-  Calendar,
-  Zap,
-  Filter,
-} from "lucide-react";
+import { Search, ArrowUpRight } from "lucide-react";
 
 export interface AdminTorItem {
   id: number;
@@ -66,241 +54,168 @@ export default function AdminTorCompletionSection({
 
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
-      const matchTitle = tor.title.toLowerCase().includes(q);
-      const matchNumber = (tor.number || "").toLowerCase().includes(q);
-      const matchCreator = tor.creatorName.toLowerCase().includes(q);
-      const matchBidang = tor.bidangName.toLowerCase().includes(q);
-      return matchTitle || matchNumber || matchCreator || matchBidang;
+      return (
+        tor.title.toLowerCase().includes(q) ||
+        (tor.number || "").toLowerCase().includes(q) ||
+        tor.creatorName.toLowerCase().includes(q) ||
+        tor.bidangName.toLowerCase().includes(q)
+      );
     });
   }, [tors, activeTab, searchQuery]);
 
   return (
-    <div className="space-y-8">
-      <section className="neu-card p-5 md:p-7">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Zap className="w-5 h-5 text-[#42ff6b]" />
-                Waktu TOR Selesai Sesuai Judul
-              </h2>
-              <span className="neu-inset-sm px-2.5 py-0.5 text-xs text-[#42ff6b] font-medium">
-                {filteredTors.length} Dokumen
-              </span>
-            </div>
-            <p className="text-xs text-gray-400 mt-1">
-              Daftar durasi waktu mulai pengerjaan/submit sampai persetujuan akhir (Final Approved) untuk setiap judul TOR.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex items-center gap-1 neu-inset-sm p-1 rounded-lg">
-              <button
-                type="button"
-                onClick={() => setActiveTab("completed")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-                  activeTab === "completed"
-                    ? "bg-[#42ff6b] text-black shadow-sm"
-                    : "text-gray-300 hover:text-white"
-                }`}
-              >
-                TOR Selesai ({completedCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("inProgress")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-                  activeTab === "inProgress"
-                    ? "bg-amber-400 text-black shadow-sm"
-                    : "text-gray-300 hover:text-white"
-                }`}
-              >
-                Dalam Proses ({inProgressCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("all")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-                  activeTab === "all"
-                    ? "bg-white/20 text-white shadow-sm"
-                    : "text-gray-300 hover:text-white"
-                }`}
-              >
-                Semua ({totalCount})
-              </button>
-            </div>
-
-            <div className="relative min-w-[240px]">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari judul TOR..."
-                className="w-full neu-inset-sm pl-9 pr-3 py-2 text-xs text-white placeholder:text-gray-500 rounded-lg outline-none focus:ring-1 focus:ring-[#42ff6b]/50"
-              />
-            </div>
-          </div>
+    <section className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-[#e5e7eb] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[#111827]">
+            Durasi Penyelesaian TOR
+          </h2>
+          <p className="text-xs text-[#6b7280] mt-0.5 tabular-nums">
+            {filteredTors.length} dokumen ditampilkan
+          </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-gray-400">
-                <th className="py-3 pr-3 text-left w-12">ID</th>
-                <th className="py-3 pr-4 text-left">Judul TOR & Bidang</th>
-                <th className="py-3 pr-4 text-left">Pembuat (Creator)</th>
-                <th className="py-3 pr-4 text-left">Waktu Dibuat / Submit</th>
-                <th className="py-3 pr-4 text-left">Waktu Selesai (Approved)</th>
-                <th className="py-3 pr-4 text-left">Durasi Penyelesaian</th>
-                <th className="py-3 pr-3 text-left">Status</th>
-                <th className="py-3 pr-0 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTors.map((tor) => {
-                const isFinished = tor.isCompleted;
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="inline-flex items-center bg-[#f3f4f6] p-0.5 rounded-lg">
+            {[
+              { id: "completed" as const, label: `Selesai (${completedCount})` },
+              { id: "inProgress" as const, label: `Proses (${inProgressCount})` },
+              { id: "all" as const, label: `Semua (${totalCount})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? "bg-white text-[#111827] shadow-sm"
+                    : "text-[#6b7280] hover:text-[#111827]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-                return (
-                  <tr
-                    key={tor.id}
-                    className="border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition"
-                  >
-                    <td className="py-3.5 pr-3 align-top text-xs font-mono text-gray-400">
-                      #{tor.id}
-                    </td>
+          <div className="relative min-w-[220px]">
+            <Search
+              className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9ca3af] pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul, nomor, atau bidang..."
+              className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-[#e5e7eb] rounded-lg text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
 
-                    <td className="py-3.5 pr-4 align-top max-w-[340px]">
-                      <Link
-                        href={`/tor/${tor.id}`}
-                        className="font-semibold text-white hover:text-[#42ff6b] transition block leading-snug break-words"
-                        title={tor.title}
-                      >
-                        {tor.title}
-                      </Link>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 neu-inset-sm text-[10px] font-mono text-gray-300">
-                          {tor.number || "DRAFT"}
-                        </span>
-                        {tor.bidangName && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 neu-inset-sm text-[10px] text-[#42ff6b]/90 font-medium">
-                            <Building2 size={10} />
-                            {tor.bidangName}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 pr-4 align-top">
-                      <div className="text-xs font-medium text-gray-100">
-                        {tor.creatorName}
-                      </div>
-                      <div
-                        className="text-[11px] text-gray-400 mt-0.5 truncate max-w-[200px]"
-                        title={tor.creatorPosition}
-                      >
-                        {tor.creatorPosition || "-"}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 pr-4 align-top text-xs text-gray-300">
-                      <div className="flex items-center gap-1.5 text-gray-200 font-medium">
-                        <Calendar size={12} className="text-blue-400 shrink-0" />
-                        {tor.startTime}
-                      </div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">WIB</div>
-                    </td>
-
-                    <td className="py-3.5 pr-4 align-top text-xs">
-                      {isFinished && tor.completedTime ? (
-                        <div>
-                          <div className="flex items-center gap-1.5 text-[#42ff6b] font-medium">
-                            <CheckCircle2 size={12} className="shrink-0" />
-                            {tor.completedTime}
-                          </div>
-                          <div className="text-[10px] text-emerald-500/70 mt-0.5">
-                            Final Approved (WIB)
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-xs text-gray-400 italic flex items-center gap-1.5">
-                          <Clock size={12} className="text-amber-400 shrink-0" />
-                          <span>Belum selesai</span>
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 pr-4 align-top">
-                      {isFinished ? (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 neu-card-sm border border-[#42ff6b]/30 bg-[#42ff6b]/10 text-[#42ff6b] rounded-lg">
-                          <Zap size={13} className="shrink-0 text-[#42ff6b]" />
-                          <span className="font-bold text-xs">
-                            {tor.durationFormatted}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-1 px-2.5 py-1 neu-inset-sm text-gray-400 text-xs">
-                          <Clock size={11} className="text-amber-400" />
-                          <span>Berjalan: {tor.durationFormatted}</span>
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 pr-3 align-top">
-                      {isFinished ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#42ff6b]/20 border border-[#42ff6b]/40 text-[#42ff6b] text-[11px] font-bold">
-                          SELESAI
-                        </span>
-                      ) : tor.statusStage === "DRAFT" ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-300 text-[10px] font-medium">
-                          DRAFT
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-medium">
-                          {tor.statusStage.replace(/_/g, " ")}
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 pr-0 align-top text-right">
-                      <Link
-                        href={`/tor/${tor.id}`}
-                        className="neu-btn px-3 py-1.5 text-xs text-[#42ff6b] hover:text-white font-medium inline-flex items-center gap-1"
-                        title="Buka Dokumen TOR"
-                      >
-                        <span>Lihat</span>
-                        <ExternalLink size={12} />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredTors.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Filter className="w-8 h-8 text-gray-500" />
-                      <p className="text-sm font-medium">
-                        Tidak ada dokumen TOR yang cocok dengan filter.
-                      </p>
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery("")}
-                          className="neu-btn px-3 py-1 text-xs text-[#42ff6b] mt-1"
-                        >
-                          Reset Pencarian
-                        </button>
-                      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="border-b border-[#e5e7eb] bg-[#f9fafb] text-xs font-medium text-[#6b7280]">
+              <th className="py-2.5 px-4 text-left">Judul TOR</th>
+              <th className="py-2.5 px-4 text-left">Pembuat</th>
+              <th className="py-2.5 px-4 text-left">Mulai</th>
+              <th className="py-2.5 px-4 text-left">Selesai</th>
+              <th className="py-2.5 px-4 text-left">Durasi</th>
+              <th className="py-2.5 px-4 text-left">Status</th>
+              <th className="py-2.5 px-4 text-right">Detail</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e5e7eb]">
+            {filteredTors.map((tor) => {
+              const isFinished = tor.isCompleted;
+              return (
+                <tr key={tor.id} className="hover:bg-[#f9fafb] transition-colors">
+                  <td className="py-3 px-4 align-top max-w-[320px]">
+                    <Link
+                      href={`/tor/${tor.id}`}
+                      className="font-medium text-[#111827] hover:underline block leading-snug break-words"
+                    >
+                      {tor.title}
+                    </Link>
+                    <div className="text-xs text-[#6b7280] mt-0.5 flex flex-wrap items-center gap-2">
+                      <span className="font-mono">{tor.number || "DRAFT"}</span>
+                      <span>{tor.bidangName}</span>
                     </div>
                   </td>
+
+                  <td className="py-3 px-4 align-top">
+                    <div className="text-xs font-medium text-[#111827]">
+                      {tor.creatorName}
+                    </div>
+                    <div
+                      className="text-xs text-[#6b7280] truncate max-w-[180px]"
+                      title={tor.creatorPosition}
+                    >
+                      {tor.creatorPosition || "-"}
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4 align-top text-xs text-[#374151] tabular-nums whitespace-nowrap">
+                    {tor.startTime}
+                  </td>
+
+                  <td className="py-3 px-4 align-top text-xs text-[#374151] tabular-nums whitespace-nowrap">
+                    {isFinished && tor.completedTime ? tor.completedTime : "-"}
+                  </td>
+
+                  <td className="py-3 px-4 align-top text-xs font-medium text-[#111827] tabular-nums whitespace-nowrap">
+                    {isFinished ? tor.durationFormatted : `${tor.durationFormatted} (berjalan)`}
+                  </td>
+
+                  <td className="py-3 px-4 align-top">
+                    {isFinished ? (
+                      <span className="px-2 py-0.5 rounded-md bg-[#f0fdf4] border border-[#bbf7d0] text-[#15803d] text-xs font-medium whitespace-nowrap">
+                        Disetujui
+                      </span>
+                    ) : tor.statusStage === "DRAFT" ? (
+                      <span className="px-2 py-0.5 rounded-md bg-[#f3f4f6] text-[#4b5563] text-xs font-medium whitespace-nowrap">
+                        Draft
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-md bg-[#fffbeb] border border-[#fde68a] text-[#b45309] text-xs font-medium whitespace-nowrap">
+                        {tor.statusStage.replace(/_/g, " ")}
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="py-3 px-4 align-top text-right">
+                    <Link
+                      href={`/tor/${tor.id}`}
+                      className="h-8 px-2.5 bg-white border border-[#e5e7eb] rounded-lg text-xs font-medium text-[#374151] hover:bg-[#f3f4f6] inline-flex items-center gap-1"
+                    >
+                      <span>Buka</span>
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                    </Link>
+                  </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+              );
+            })}
+
+            {filteredTors.length === 0 && (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-sm text-[#6b7280]">
+                  <p>Tidak ada dokumen TOR yang cocok dengan filter.</p>
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="mt-2 h-8 px-3 bg-white border border-[#e5e7eb] rounded-lg text-xs font-medium text-[#111827] hover:bg-[#f3f4f6] cursor-pointer"
+                    >
+                      Reset pencarian
+                    </button>
+                  )}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

@@ -44,12 +44,41 @@ export interface PerformanceGuarantee {
   [key: string]: string;
 }
 
+export type WorkflowMode = "TEMPLATE" | "CUSTOM";
+
+export interface CustomWorkflowStepItem {
+  stepNumber: number;
+  positionId: number;
+  positionName: string;
+  label: string;
+  userName?: string | null;
+  statusStage?: string;
+  isLastStep?: boolean;
+}
+
+export interface PositionOption {
+  id: number;
+  name: string;
+  userName?: string | null;
+  bidangId: number | null;
+  bidangName: string | null;
+  isGlobal: boolean;
+}
+
+export interface BidangWorkflowTemplate {
+  bidangId: number;
+  workflowName: string;
+  steps: CustomWorkflowStepItem[];
+}
+
 export interface TorFormData {
   id?: number;
   number?: string;
   title: string;
   description?: string;
   bidangId?: number;
+  workflowMode?: WorkflowMode;
+  customWorkflowSteps?: CustomWorkflowStepItem[];
   
   // Tab 1: Informasi Umum
   creationDate?: string;
@@ -240,4 +269,5 @@ export interface TabProps {
   canSelectBidang?: boolean;
   creatorName?: string;
   creatorPosition?: string;
+  effectiveWorkflowSteps?: CustomWorkflowStepItem[];
 }

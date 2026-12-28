@@ -37,31 +37,36 @@ export function Modal({ isOpen, onClose, title, children, size = "md" }: ModalPr
   };
 
   return (
-    <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center p-4 text-white">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 text-[#111827]"
+    >
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       <div
-        className={`relative neu-card ${sizeClasses[size]} w-full max-h-[90vh] overflow-hidden`}
+        className={`relative bg-white border border-[#e5e7eb] rounded-xl shadow-lg ${sizeClasses[size]} w-full max-h-[90vh] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between p-6 border-b border-white/10">
-            <h2 className="text-xl font-semibold text-white">{title}</h2>
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e7eb] shrink-0">
+            <h2 className="text-base font-semibold text-[#111827]">{title}</h2>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-white"
+              aria-label="Tutup"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
             >
-              <X size={20} />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-160px)]">
-          {children}
-        </div>
+        <div className="p-5 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );
@@ -83,33 +88,40 @@ export function AlertModal({
   type = "info",
 }: AlertModalProps) {
   const icons = {
-    success: <CheckCircle size={48} className="text-[#42ff6b]" />,
-    error: <AlertCircle size={48} className="text-red-500" />,
-    warning: <AlertTriangle size={48} className="text-yellow-500" />,
-    info: <Info size={48} className="text-blue-500" />,
+    success: <CheckCircle className="w-8 h-8 text-[#16a34a]" />,
+    error: <AlertCircle className="w-8 h-8 text-[#dc2626]" />,
+    warning: <AlertTriangle className="w-8 h-8 text-[#d97706]" />,
+    info: <Info className="w-8 h-8 text-[#2563eb]" />,
   };
 
   const defaultTitles = {
     success: "Berhasil",
-    error: "Error",
+    error: "Terjadi Kesalahan",
     warning: "Peringatan",
     info: "Informasi",
   };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="sm">
-      <div className="text-center space-y-4">
-        <div className="flex justify-center">{icons[type]}</div>
-        <h3 className="text-xl font-semibold text-white">
-          {title || defaultTitles[type]}
-        </h3>
-        <p className="text-gray-300 whitespace-pre-line">{message}</p>
-        <button
-          onClick={onClose}
-          className="w-full px-6 py-3 neu-btn-accent rounded-xl font-semibold"
-        >
-          OK
-        </button>
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 mt-0.5">{icons[type]}</div>
+          <div className="space-y-1 min-w-0">
+            <h3 className="text-base font-semibold text-[#111827]">
+              {title || defaultTitles[type]}
+            </h3>
+            <p className="text-sm text-[#4b5563] whitespace-pre-line">{message}</p>
+          </div>
+        </div>
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-4 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] cursor-pointer"
+          >
+            OK
+          </button>
+        </div>
       </div>
     </Modal>
   );
@@ -132,20 +144,20 @@ export function ConfirmModal({
   onConfirm,
   title,
   message,
-  confirmText = "Ya",
+  confirmText = "Ya, Lanjutkan",
   cancelText = "Batal",
   type = "info",
 }: ConfirmModalProps) {
   const icons = {
-    danger: <AlertCircle size={48} className="text-red-500" />,
-    warning: <AlertTriangle size={48} className="text-yellow-500" />,
-    info: <Info size={48} className="text-blue-500" />,
+    danger: <AlertCircle className="w-8 h-8 text-[#dc2626]" />,
+    warning: <AlertTriangle className="w-8 h-8 text-[#d97706]" />,
+    info: <Info className="w-8 h-8 text-[#2563eb]" />,
   };
 
   const confirmButtonClasses = {
-    danger: "neu-btn text-red-400 border border-red-500/40",
-    warning: "neu-btn text-yellow-400 border border-yellow-500/40",
-    info: "neu-btn-accent",
+    danger: "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
+    warning: "bg-[#111827] text-white hover:bg-[#1f2937]",
+    info: "bg-[#111827] text-white hover:bg-[#1f2937]",
   };
 
   const handleConfirm = () => {
@@ -155,20 +167,28 @@ export function ConfirmModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="sm">
-      <div className="text-center space-y-4">
-        <div className="flex justify-center">{icons[type]}</div>
-        {title && <h3 className="text-xl font-semibold text-white">{title}</h3>}
-        <p className="text-gray-300 whitespace-pre-line">{message}</p>
-        <div className="flex gap-3 pt-2">
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 mt-0.5">{icons[type]}</div>
+          <div className="space-y-1 min-w-0">
+            <h3 className="text-base font-semibold text-[#111827]">
+              {title || "Konfirmasi"}
+            </h3>
+            <p className="text-sm text-[#4b5563] whitespace-pre-line">{message}</p>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
           <button
+            type="button"
             onClick={onClose}
-            className="flex-1 px-6 py-3 neu-btn text-gray-200 rounded-xl font-medium"
+            className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] text-sm font-medium rounded-lg hover:bg-[#f3f4f6] cursor-pointer"
           >
             {cancelText}
           </button>
           <button
+            type="button"
             onClick={handleConfirm}
-            className={`flex-1 px-6 py-3 rounded-xl font-semibold transition-colors ${confirmButtonClasses[type]}`}
+            className={`h-9 px-4 text-sm font-medium rounded-lg cursor-pointer ${confirmButtonClasses[type]}`}
           >
             {confirmText}
           </button>
@@ -190,6 +210,8 @@ export interface PromptModalProps {
   cancelText?: string;
 }
 
+import React from "react";
+
 export function PromptModal({
   isOpen,
   onClose,
@@ -198,7 +220,7 @@ export function PromptModal({
   message,
   defaultValue = "",
   placeholder = "",
-  confirmText = "OK",
+  confirmText = "Simpan",
   cancelText = "Batal",
 }: PromptModalProps) {
   const [value, setValue] = React.useState(defaultValue);
@@ -214,37 +236,33 @@ export function PromptModal({
     onClose();
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleConfirm();
-    }
-  };
-
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={title || "Input"} size="sm">
       <div className="space-y-4">
-        {title && <h3 className="text-xl font-semibold text-white">{title}</h3>}
-        <p className="text-gray-300 whitespace-pre-line">{message}</p>
+        <p className="text-sm text-[#4b5563] whitespace-pre-line">{message}</p>
         <input
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onKeyPress={handleKeyPress}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") handleConfirm();
+          }}
           placeholder={placeholder}
-          className="w-full px-4 py-3 neu-inset text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#42ff6b]/50"
-          style={{ color: "#ffffff" }}
+          className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
           autoFocus
         />
-        <div className="flex gap-3 pt-2">
+        <div className="flex justify-end gap-2 pt-1">
           <button
+            type="button"
             onClick={onClose}
-            className="flex-1 px-6 py-3 neu-btn text-gray-200 rounded-xl font-medium"
+            className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] text-sm font-medium rounded-lg hover:bg-[#f3f4f6] cursor-pointer"
           >
             {cancelText}
           </button>
           <button
+            type="button"
             onClick={handleConfirm}
-            className="flex-1 px-6 py-3 neu-btn-accent rounded-xl font-semibold"
+            className="h-9 px-4 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] cursor-pointer"
           >
             {confirmText}
           </button>
@@ -253,5 +271,3 @@ export function PromptModal({
     </Modal>
   );
 }
-
-import React from "react";

@@ -2,7 +2,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import TorFormLayout from "./TorFormLayout";
-import { TorFormData } from "./types";
+import {
+  BidangWorkflowTemplate,
+  PositionOption,
+  TorFormData,
+} from "./types";
 import Sidebar from "../../components/Sidebar";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +21,7 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
 
-  const [dbUser, bidangOptions] = await Promise.all([
+  const [dbUser, bidangOptions, positionsRaw, workflowsRaw] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
       include: {
@@ -38,26 +42,85 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
       orderBy: { name: "asc" },
       select: { id: true, name: true, code: true },
     }),
+    prisma.position.findMany({
+      where: { isActive: true },
+      orderBy: [{ levelOrder: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        bidangId: true,
+        isGlobal: true,
+        bidang: { select: { name: true } },
+        users: {
+          where: { isActive: true },
+          select: { name: true },
+          take: 1,
+        },
+      },
+    }),
+    prisma.workflow.findMany({
+      where: { isActive: true },
+      include: {
+        steps: {
+          orderBy: { stepNumber: "asc" },
+          include: {
+            position: {
+              select: {
+                name: true,
+                users: {
+                  where: { isActive: true },
+                  select: { name: true },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
   ]);
 
   if (!dbUser || !dbUser.position) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#262626] text-white">
+      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
         <p>User position not found. Please contact administrator.</p>
       </div>
     );
   }
 
+  const positionOptions: PositionOption[] = positionsRaw.map((p) => ({
+    id: p.id,
+    name: p.name,
+    userName: p.users?.[0]?.name || null,
+    bidangId: p.bidangId,
+    bidangName: p.bidang?.name || null,
+    isGlobal: p.isGlobal,
+  }));
+
+  const workflowTemplates: BidangWorkflowTemplate[] = workflowsRaw.map((wf) => ({
+    bidangId: wf.bidangId,
+    workflowName: wf.name,
+    steps: wf.steps.map((s, idx) => ({
+      stepNumber: s.stepNumber,
+      positionId: s.positionId,
+      positionName: s.position?.name || s.label,
+      userName: s.position?.users?.[0]?.name || null,
+      label: s.label,
+      statusStage: s.statusStage,
+      isLastStep: s.isLastStep ?? idx === wf.steps.length - 1,
+    })),
+  }));
+
   const bidangId = dbUser.position.bidangId ?? undefined;
   const bidangName = dbUser.position.bidang?.name || "Unknown";
   const creatorName = dbUser.name;
 
-  const userRoles = dbUser.position.positionRoles.map(pr => pr.role.name);
+  const userRoles = dbUser.position.positionRoles.map((pr) => pr.role.name);
   const isSuperAdmin = Boolean(dbUser.isSuperAdmin || userRoles.includes("SUPER_ADMIN"));
   const hasExportRole = isSuperAdmin || userRoles.includes("EXPORT");
 
   if (params?.id) {
-    const torId = parseInt(params.id);
+    const torId = parseInt(params.id, 10);
     const tor = await prisma.tor.findUnique({
       where: { id: torId },
       include: {
@@ -86,16 +149,19 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
       redirect(`/tor/${torId}`);
     }
 
-    // Serialize Prisma Decimal and Date fields for the client component
     const initialData = {
       ...tor,
       number: tor.number ?? undefined,
       description: tor.description ?? undefined,
+      workflowMode: (tor as any).workflowMode || "TEMPLATE",
+      customWorkflowSteps: Array.isArray((tor as any).customWorkflowSteps)
+        ? (tor as any).customWorkflowSteps
+        : [],
       creationDate: tor.creationDate?.toISOString().split("T")[0],
       projectStartDate: tor.projectStartDate?.toISOString().split("T")[0],
       projectEndDate: tor.projectEndDate?.toISOString().split("T")[0],
       scope: tor.scope ?? undefined,
-      warranty: (tor as any).warranty ?? undefined, // Cast to any to avoid stale type error
+      warranty: (tor as any).warranty ?? undefined,
       acceptanceCriteria: (tor as any).acceptanceCriteria ?? undefined,
       workStages: (tor as any).workStagesData ?? undefined,
       workStagesExplanation: (tor as any).workStagesExplanation ?? undefined,
@@ -122,19 +188,25 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
     } as any as TorFormData;
 
     return (
-      <div className="min-h-screen flex neu-bg">
+      <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
         <Sidebar
           userName={dbUser.name}
+          userEmail={dbUser.email}
+          userUsername={dbUser.username || ""}
+          userPosition={dbUser.position.name}
+          userBidang={bidangName}
           isSuperAdmin={isSuperAdmin}
           canCreate={true}
         />
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 pt-14 lg:pt-0">
           <TorFormLayout
             torId={torId}
             initialData={initialData}
             bidangId={tor.bidangId ?? bidangId}
             bidangName={tor.bidang?.name || bidangName}
             bidangOptions={bidangOptions}
+            positionOptions={positionOptions}
+            workflowTemplates={workflowTemplates}
             creatorName={tor.creator?.name || creatorName}
             creatorPosition={tor.creator?.position?.name || dbUser.position.name}
             hasExportRole={hasExportRole}
@@ -150,17 +222,23 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen flex neu-bg">
+    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
       <Sidebar
         userName={dbUser.name}
+        userEmail={dbUser.email}
+        userUsername={dbUser.username || ""}
+        userPosition={dbUser.position.name}
+        userBidang={bidangName}
         isSuperAdmin={isSuperAdmin}
         canCreate={true}
       />
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 pt-14 lg:pt-0">
         <TorFormLayout
           bidangId={bidangId}
           bidangName={bidangName}
           bidangOptions={bidangOptions}
+          positionOptions={positionOptions}
+          workflowTemplates={workflowTemplates}
           creatorName={creatorName}
           creatorPosition={dbUser.position.name}
           hasExportRole={hasExportRole}

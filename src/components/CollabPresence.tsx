@@ -25,7 +25,7 @@ export default function CollabPresence({
       <div className="flex items-center gap-1.5">
         <span
           className={`inline-block w-2 h-2 rounded-full ${
-            connected ? "bg-green-500 animate-pulse" : "bg-yellow-400"
+            connected ? "bg-[#16a34a]" : "bg-[#d97706]"
           }`}
         />
         <span className="text-xs text-gray-500">

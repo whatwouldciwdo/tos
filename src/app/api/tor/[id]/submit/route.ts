@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+import { generateStructuredTorNumber, isStructuredTorNumber } from "@/lib/tor-number";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
@@ -32,24 +34,6 @@ async function getCurrentUser(req: NextRequest) {
   return user;
 }
 
-// Generate TOR number: {title-slug}-{ddmmyyyy}-{ms}
-function generateTorNumber(title: string, createdAt: Date): string {
-  const titleSlug = (title || "draft")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .substring(0, 30);
-
-  const day = String(createdAt.getDate()).padStart(2, "0");
-  const month = String(createdAt.getMonth() + 1).padStart(2, "0");
-  const year = createdAt.getFullYear();
-  const dateStr = `${day}${month}${year}`;
-  
-  const ms = String(createdAt.getTime()).slice(-6);
-
-  return `${titleSlug}-${dateStr}-${ms}`;
-}
-
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
@@ -58,13 +42,14 @@ export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser(req);
     const { id } = await context.params;
+    const torId = parseInt(id, 10);
 
-    const tor = await prisma.tor.findUnique({
-      where: { id: parseInt(id) },
+    const tor = (await prisma.tor.findUnique({
+      where: { id: torId },
       include: {
         bidang: true,
       },
-    }) as any;
+    })) as any;
 
     if (!tor) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
@@ -88,33 +73,45 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    const workflow = await prisma.workflow.findUnique({
+    const templateWorkflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: {
         steps: {
           orderBy: { stepNumber: "asc" },
+          include: { position: true },
         },
       },
     });
 
-    if (!workflow || workflow.steps.length === 0) {
+    const effectiveSteps = resolveEffectiveWorkflowSteps(
+      tor,
+      templateWorkflow?.steps || []
+    );
+
+    if (effectiveSteps.length === 0) {
       return NextResponse.json(
-        { message: "No workflow configured for this bidang" },
+        { message: "Belum ada alur approval yang diatur untuk TOR ini" },
         { status: 400 }
       );
     }
 
-    const firstStep = workflow.steps[0];
+    const firstStep = effectiveSteps[0];
 
-    const now = new Date();
-    const finalTorNumber = generateTorNumber(tor.title || "untitled", tor.createdAt || now);
+    const finalTorNumber = isStructuredTorNumber(tor.number)
+      ? tor.number
+      : await generateStructuredTorNumber({
+          bidangId: tor.bidangId,
+          workType: tor.workType,
+          year: tor.executionYear || tor.creationYear || new Date().getFullYear(),
+        });
 
     const updatedTor = await prisma.tor.update({
-      where: { id: parseInt(id) },
+      where: { id: torId },
       data: {
         number: finalTorNumber,
         statusStage: firstStep.statusStage,
         currentStepNumber: firstStep.stepNumber,
+        isFinalApproved: false,
       },
       include: {
         bidang: true,
@@ -136,32 +133,36 @@ export async function POST(req: NextRequest, context: RouteContext) {
         actedByUserId: user.id,
         actedByNameSnapshot: user.name,
         actedByPositionSnapshot: user.position?.name || "Unknown",
-        note: tor.statusStage === "REVISE" ? "ToR re-submitted after revision" : "ToR submitted for approval",
+        note:
+          tor.statusStage === "REVISE"
+            ? "TOR diajukan ulang setelah revisi."
+            : tor.workflowMode === "CUSTOM"
+            ? `TOR diajukan dengan alur approval custom (${effectiveSteps.length} tahap).`
+            : "TOR diajukan untuk proses persetujuan.",
       },
     });
 
     try {
       const { sendSubmitNotification } = await import("@/lib/email");
-      
+
       const firstApprover = await prisma.user.findFirst({
-        where: { 
-          positionId: firstStep.positionId, 
-          isActive: true 
+        where: {
+          positionId: firstStep.positionId,
+          isActive: true,
         },
       });
 
       if (firstApprover?.email) {
         await sendSubmitNotification({
           to: firstApprover.email,
-          torNumber: updatedTor.number || 'N/A',
+          torNumber: updatedTor.number || "N/A",
           torTitle: updatedTor.title,
           creatorName: user.name,
-          approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/tor/${updatedTor.id}`,
+          approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tor/${updatedTor.id}`,
         });
       }
     } catch (emailError) {
       console.error("Failed to send submit notification email:", emailError);
-      // Don't fail the submission if email fails
     }
 
     return NextResponse.json({

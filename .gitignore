@@ -47,6 +47,7 @@ next-env.d.ts
 /public/uploads/
 *.log
 /backups/
+/temp/
 *.lnk
 *.docx
 

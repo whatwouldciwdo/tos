@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, LogOut, Shield } from "lucide-react";
+import { formatDate } from "@/lib/format";
 
 type DashboardClientProps = {
   name: string;
@@ -13,16 +14,11 @@ type DashboardClientProps = {
 };
 
 function formatRoleLabel(role: string) {
-  // "APPROVAL_1" -> "approval 1", "SUPER_ADMIN" -> "super admin"
   return role
     .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\b(\d+)/g, " $1")
     .trim();
-}
-
-function hasRole(roles: string[], needed: string) {
-  return roles.includes(needed);
 }
 
 export default function DashboardClient({
@@ -34,34 +30,12 @@ export default function DashboardClient({
 }: DashboardClientProps) {
   const router = useRouter();
 
-  const { dayName, dayNumber, monthName, year } = useMemo(() => {
-    const now = new Date();
-    const dayName = now.toLocaleDateString("id-ID", { weekday: "long" });
-    const dayNumber = now.getDate();
-    const monthName = now
-      .toLocaleDateString("en-US", { month: "short" })
-      .toUpperCase();
-    const year = now.getFullYear();
-
-    return { dayName, dayNumber, monthName, year };
-  }, []);
-
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/logout", {
-        method: "POST",
-      });
-    } catch (e) {
-      console.error(e);
-    } finally {
-      router.push("/login");
-    }
-  };
-
+  const todayFormatted = useMemo(() => formatDate(new Date()), []);
   const initials = useMemo(
     () =>
       name
         .split(" ")
+        .filter(Boolean)
         .map((n) => n[0])
         .join("")
         .slice(0, 2)
@@ -69,94 +43,84 @@ export default function DashboardClient({
     [name]
   );
 
-  const canCreate = hasRole(roles, "CREATOR");
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout", { method: "POST" });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      router.push("/login");
+    }
+  };
+
+  const canCreate = roles.includes("CREATOR");
 
   return (
-    <div className="min-h-screen flex bg-[#262626] text-white">
-      <aside className="w-24 bg-[#1f1f1f] border-r border-[#42ff6b] flex flex-col items-center justify-between py-8">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-[#42ff6b] flex items-center justify-center text-black font-semibold">
-            {initials}
-          </div>
+    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+      <aside className="w-16 bg-[#f3f4f6] border-r border-[#e5e7eb] flex flex-col items-center justify-between py-4">
+        <div className="w-9 h-9 rounded-full bg-[#111827] flex items-center justify-center text-white text-xs font-semibold">
+          {initials}
         </div>
-
-        <div className="flex flex-col items-center gap-10">
+        <div className="flex flex-col items-center gap-2">
           {canCreate && (
-            <button className="flex flex-col items-center gap-2 text-xs">
-              <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
-                <Plus className="w-5 h-5" />
-              </div>
-              <span>create</span>
+            <button
+              type="button"
+              onClick={() => router.push("/tor/create")}
+              aria-label="Buat TOR"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#4b5563] hover:bg-[#e5e7eb] cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
             </button>
           )}
-
-          <button className="flex flex-col items-center gap-2 text-xs">
-            <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
-              <Search className="w-5 h-5" />
-            </div>
-            <span>search</span>
+          <button
+            type="button"
+            onClick={() => router.push("/tor")}
+            aria-label="Cari TOR"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#4b5563] hover:bg-[#e5e7eb] cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
           </button>
-
           {isSuperAdmin && (
             <button
+              type="button"
               onClick={() => router.push("/admin")}
-              className="flex flex-col items-center gap-2 text-xs"
+              aria-label="Admin"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#4b5563] hover:bg-[#e5e7eb] cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
-                <Shield className="w-5 h-5" />
-              </div>
-              <span>admin</span>
+              <Shield className="w-4 h-4" />
             </button>
           )}
-
           <button
+            type="button"
             onClick={handleLogout}
-            className="flex flex-col items-center gap-2 text-xs"
+            aria-label="Keluar"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#4b5563] hover:bg-[#fee2e2] hover:text-[#dc2626] cursor-pointer"
           >
-            <div className="w-10 h-10 rounded-full border-2 border-[#42ff6b] flex items-center justify-center">
-              <LogOut className="w-5 h-5" />
-            </div>
-            <span>logout</span>
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
-
-        <div className="h-10" />
+        <div className="h-4" />
       </aside>
 
-      <main className="flex-1 flex flex-col px-10 md:px-24 py-10 relative">
-        <div className="flex justify-between items-start">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-1.5 bg-[#42ff6b] rounded-full" />
-              <span className="text-lg">Selamat Datang,</span>
-            </div>
-
-            <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-semibold leading-snug">
-                {name}
-                <br />
-                {positionName}
-              </h1>
-              <p className="text-sm text-gray-300">{bidangName}</p>
-            </div>
+      <main className="flex-1 p-6 max-w-[1440px] mx-auto space-y-6">
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-6 flex flex-wrap justify-between items-start gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl font-semibold text-[#111827]">{name}</h1>
+            <p className="text-sm text-[#4b5563]">{positionName}</p>
+            <p className="text-xs text-[#6b7280]">{bidangName}</p>
           </div>
-
-          <div className="text-right leading-tight text-xl md:text-2xl font-semibold">
-            <div>
-              {dayName}, {dayNumber}
-            </div>
-            <div>{monthName}</div>
-            <div>{year}</div>
+          <div className="text-sm font-medium text-[#374151] tabular-nums">
+            {todayFormatted}
           </div>
         </div>
 
-        <div className="mt-auto pt-10">
-          <p className="text-lg mb-4">Account Role :</p>
-          <div className="flex flex-wrap gap-4">
+        <div className="bg-white border border-[#e5e7eb] rounded-xl p-6 space-y-3">
+          <p className="text-sm font-semibold text-[#111827]">Role Akun</p>
+          <div className="flex flex-wrap gap-2">
             {roles.map((role) => (
               <span
                 key={role}
-                className="px-6 py-2 rounded-full border border-[#42ff6b] text-sm"
+                className="px-2.5 py-1 rounded-md bg-[#f3f4f6] border border-[#e5e7eb] text-xs text-[#374151]"
               >
                 {formatRoleLabel(role)}
               </span>

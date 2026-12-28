@@ -1,8 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, XCircle, AlertCircle, Send, Download, MessageSquarePlus } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Send,
+  Download,
+  MessageSquarePlus,
+  ClipboardCheck,
+  Link2,
+  Check,
+  ExternalLink,
+} from "lucide-react";
 import { ConfirmModal } from "@/components/Modal";
 import { useConfirmModal } from "@/hooks/useModal";
 import { saveAs } from "file-saver";
@@ -11,8 +23,14 @@ import { TorFieldComment } from "../create/types";
 type Props = {
   torId: string;
   status: string;
+  isFinalApproved?: boolean;
   canSubmit: boolean;
   canApprove: boolean;
+  canReviewPbj?: boolean;
+  canReviseAsPbj?: boolean;
+  pbjReviewedAt?: string | null;
+  showPbjLink?: boolean;
+  isPbjDedicatedPage?: boolean;
   canExport?: boolean;
   initialFieldComments?: TorFieldComment[];
 };
@@ -20,16 +38,27 @@ type Props = {
 export default function TorDetailClient({
   torId,
   status,
+  isFinalApproved = false,
   canSubmit,
   canApprove,
+  canReviewPbj = false,
+  canReviseAsPbj = false,
+  pbjReviewedAt = null,
+  showPbjLink = false,
+  isPbjDedicatedPage = false,
   canExport = false,
   initialFieldComments = [],
 }: Props) {
   const router = useRouter();
-  const [loading, setLoading] = useState<null | "submit" | "approve" | "revise" | "reject" | "export">(null);
+  const [loading, setLoading] = useState<
+    null | "submit" | "approve" | "revise" | "reject" | "export" | "review"
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState("");
-  const [showNoteModal, setShowNoteModal] = useState<"revise" | "reject" | null>(null);
+  const [copiedPbjLink, setCopiedPbjLink] = useState(false);
+  const [showNoteModal, setShowNoteModal] = useState<
+    "revise" | "reject" | "review" | null
+  >(null);
   const [fieldComments, setFieldComments] = useState<TorFieldComment[]>(
     Array.isArray(initialFieldComments) ? initialFieldComments : []
   );
@@ -54,7 +83,8 @@ export default function TorDetailClient({
   const unresolvedComments = fieldComments.filter((c) => !c.resolved);
 
   const buildFieldCommentsSummary = () => {
-    const targetComments = unresolvedComments.length > 0 ? unresolvedComments : fieldComments;
+    const targetComments =
+      unresolvedComments.length > 0 ? unresolvedComments : fieldComments;
     if (targetComments.length === 0) return "";
     const lines = targetComments.map(
       (c, idx) => `${idx + 1}. [${c.fieldLabel}]: ${c.comment}`
@@ -69,7 +99,18 @@ export default function TorDetailClient({
     }
     setShowNoteModal("revise");
   };
-  
+
+  const handleCopyPbjLink = async () => {
+    try {
+      const url = `${window.location.origin}/tor/${torId}/pbj-review`;
+      await navigator.clipboard.writeText(url);
+      setCopiedPbjLink(true);
+      window.setTimeout(() => setCopiedPbjLink(false), 2500);
+    } catch {
+      setError("Gagal menyalin link review PBJ");
+    }
+  };
+
   const confirmModal = useConfirmModal();
 
   async function handleSubmit() {
@@ -130,7 +171,7 @@ export default function TorDetailClient({
 
   async function handleActionWithNote() {
     if (!showNoteModal) return;
-    if (!actionNote.trim()) {
+    if (showNoteModal !== "review" && !actionNote.trim()) {
       setError("Catatan wajib diisi");
       return;
     }
@@ -167,163 +208,271 @@ export default function TorDetailClient({
       setError(null);
 
       const response = await fetch(`/api/tor/${torId}/export`);
-      
+
       if (!response.ok) {
-        throw new Error('Failed to export TOR');
+        throw new Error("Failed to export TOR");
       }
-      
+
       const blob = await response.blob();
-      
+
       let filename = `TOR-${torId}.docx`;
-      const disposition = response.headers.get('Content-Disposition');
+      const disposition = response.headers.get("Content-Disposition");
       if (disposition) {
         const match = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
         if (match && match[1]) {
           filename = match[1];
         }
       }
-      
+
       saveAs(blob, filename);
     } catch (err: any) {
-      setError(err.message || 'Gagal export TOR');
+      setError(err.message || "Gagal export TOR");
     } finally {
       setLoading(null);
     }
   }
 
+  const showStandalonePbjRevise = canReviseAsPbj && !canApprove;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
         {canSubmit && (
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={loading !== null}
-            className="neu-btn flex items-center gap-2 px-4 py-2.5 text-sm text-blue-400 hover:text-blue-300 border border-blue-500/30 disabled:opacity-60 disabled:cursor-not-allowed font-semibold"
+            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Send size={17} />
+            <Send className="w-4 h-4" aria-hidden="true" />
             {loading === "submit" ? "Mengajukan..." : "Ajukan TOR"}
           </button>
         )}
 
-        {canApprove && (
+        {canApprove && !isPbjDedicatedPage && (
           <>
             <button
+              type="button"
               onClick={handleApprove}
               disabled={loading !== null}
-              className="neu-btn-accent flex items-center gap-2 px-4 py-2.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed font-semibold"
+              className="h-9 px-3.5 bg-[#16a34a] text-white text-sm font-medium rounded-lg hover:bg-[#15803d] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <CheckCircle size={17} />
+              <CheckCircle className="w-4 h-4" aria-hidden="true" />
               {loading === "approve" ? "Menyetujui..." : "Setujui"}
             </button>
 
             <button
+              type="button"
               onClick={handleOpenReviseModal}
               disabled={loading !== null}
-              className="neu-btn flex items-center gap-2 px-4 py-2.5 text-sm text-amber-400 hover:text-amber-300 border border-amber-500/30 disabled:opacity-60 disabled:cursor-not-allowed font-semibold"
+              className="h-9 px-3.5 bg-white border border-[#fde68a] text-[#b45309] text-sm font-medium rounded-lg hover:bg-[#fffbeb] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <AlertCircle size={17} />
-              Revisi
+              <AlertCircle className="w-4 h-4" aria-hidden="true" />
+              <span>Revisi</span>
               {unresolvedComments.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 text-[11px] font-bold bg-amber-400 text-black rounded-full">
+                <span className="px-1.5 py-0.5 text-xs font-medium bg-[#fef3c7] text-[#92400e] rounded tabular-nums">
                   {unresolvedComments.length}
                 </span>
               )}
             </button>
 
             <button
+              type="button"
               onClick={() => setShowNoteModal("reject")}
               disabled={loading !== null}
-              className="neu-btn flex items-center gap-2 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 border border-red-500/30 disabled:opacity-60 disabled:cursor-not-allowed font-semibold"
+              className="h-9 px-3.5 bg-white border border-[#fecaca] text-[#dc2626] text-sm font-medium rounded-lg hover:bg-[#fef2f2] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <XCircle size={17} />
+              <XCircle className="w-4 h-4" aria-hidden="true" />
               Tolak
             </button>
           </>
         )}
 
+        {canReviewPbj && (
+          <button
+            type="button"
+            onClick={() => {
+              const summary = buildFieldCommentsSummary();
+              if (summary && !actionNote.trim()) {
+                setActionNote(summary);
+              }
+              setShowNoteModal("review");
+            }}
+            disabled={loading !== null}
+            className="h-9 px-3.5 bg-[#0369a1] text-white text-sm font-medium rounded-lg hover:bg-[#075985] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+            {pbjReviewedAt ? "Perbarui Validasi PBJ" : "Validasi / Direview PBJ"}
+          </button>
+        )}
+
+        {(showStandalonePbjRevise || (isPbjDedicatedPage && canReviseAsPbj)) && (
+          <button
+            type="button"
+            onClick={handleOpenReviseModal}
+            disabled={loading !== null}
+            className="h-9 px-3.5 bg-white border border-[#fde68a] text-[#b45309] text-sm font-medium rounded-lg hover:bg-[#fffbeb] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
+            <span>Minta Revisi (PBJ)</span>
+            {unresolvedComments.length > 0 && (
+              <span className="px-1.5 py-0.5 text-xs font-medium bg-[#fef3c7] text-[#92400e] rounded tabular-nums">
+                {unresolvedComments.length}
+              </span>
+            )}
+          </button>
+        )}
+
+        {canReviewPbj && !isPbjDedicatedPage && status !== "DRAFT" && (
+          <Link
+            href={`/tor/${torId}/pbj-review`}
+            className="h-9 px-3.5 bg-white border border-[#bae6fd] text-[#0369a1] text-sm font-medium rounded-lg hover:bg-[#f0f9ff] inline-flex items-center gap-1.5"
+          >
+            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            <span>Halaman Review PBJ</span>
+          </Link>
+        )}
+
+        {showPbjLink && status !== "DRAFT" && (
+          <button
+            type="button"
+            onClick={handleCopyPbjLink}
+            className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#374151] text-sm font-medium rounded-lg hover:bg-[#f3f4f6] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {copiedPbjLink ? (
+              <>
+                <Check className="w-4 h-4 text-[#16a34a]" aria-hidden="true" />
+                <span className="text-[#15803d]">Link PBJ Disalin</span>
+              </>
+            ) : (
+              <>
+                <Link2 className="w-4 h-4" aria-hidden="true" />
+                <span>Salin Link Review PBJ</span>
+              </>
+            )}
+          </button>
+        )}
+
         {canExport && (
           <button
+            type="button"
             onClick={handleExport}
             disabled={loading !== null}
-            className="neu-btn flex items-center gap-2 px-4 py-2.5 text-sm text-purple-400 hover:text-purple-300 border border-purple-500/30 disabled:opacity-60 disabled:cursor-not-allowed font-semibold"
+            className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#374151] text-sm font-medium rounded-lg hover:bg-[#f3f4f6] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Download size={17} />
-            {loading === "export" ? "Exporting..." : "Export to Word"}
+            <Download className="w-4 h-4" aria-hidden="true" />
+            {loading === "export" ? "Mengekspor..." : "Export Word"}
           </button>
         )}
       </div>
 
       {error && (
-        <div className="p-3 neu-inset border border-red-500/40 text-red-300 text-sm">
+        <div className="px-3 py-2 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-[#b91c1c] text-sm">
           {error}
         </div>
       )}
 
       {showNoteModal && (
-        <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 text-white">
-          <div className="neu-card w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">
-                {showNoteModal === "revise" ? "Permintaan Revisi" : "Tolak TOR"}
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <div className="bg-white border border-[#e5e7eb] rounded-xl shadow-lg w-full max-w-lg p-5 space-y-4 text-[#111827]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold">
+                {showNoteModal === "revise"
+                  ? isFinalApproved
+                    ? "Permintaan Revisi PBJ (Pasca Final Approval)"
+                    : "Permintaan Revisi"
+                  : showNoteModal === "review"
+                  ? "Validasi & Review Pengadaan (PBJ)"
+                  : "Tolak TOR"}
               </h3>
-              {showNoteModal === "revise" && fieldComments.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActionNote(buildFieldCommentsSummary())}
-                  className="neu-btn inline-flex items-center gap-1.5 text-xs text-amber-300 px-3 py-1.5"
-                  title="Salin rangkuman komentar per field ke catatan revisi"
-                >
-                  <MessageSquarePlus size={13} />
-                  Muat dari Komentar Field ({unresolvedComments.length || fieldComments.length})
-                </button>
-              )}
+              {(showNoteModal === "revise" || showNoteModal === "review") &&
+                fieldComments.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActionNote(buildFieldCommentsSummary())}
+                    className="h-8 px-2.5 bg-white border border-[#e5e7eb] rounded-lg inline-flex items-center gap-1.5 text-xs text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
+                  >
+                    <MessageSquarePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    Muat komentar ({unresolvedComments.length || fieldComments.length})
+                  </button>
+                )}
             </div>
-            
+
             <div>
-              <label className="block text-sm text-gray-300 mb-2">
-                Catatan / Alasan {showNoteModal === "revise" ? "Revisi" : "Penolakan"} <span className="text-red-400">*</span>
+              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                {showNoteModal === "review"
+                  ? "Catatan Validasi / Review PBJ (opsional)"
+                  : `Catatan ${showNoteModal === "revise" ? "Revisi" : "Penolakan"}`}
               </label>
               <textarea
                 value={actionNote}
                 onChange={(e) => setActionNote(e.target.value)}
-                className="w-full px-3.5 py-2.5 neu-inset text-white focus:outline-none min-h-[140px] text-sm"
-                style={{ color: "#ffffff" }}
-                placeholder="Tuliskan catatan anda disini..."
+                className="w-full px-3 py-2 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none min-h-[140px]"
+                placeholder={
+                  showNoteModal === "review"
+                    ? "Tuliskan catatan hasil validasi/review PBJ bila ada..."
+                    : "Tuliskan catatan revisi yang perlu diperbaiki creator..."
+                }
               />
+              {showNoteModal === "review" && (
+                <p className="text-xs text-[#6b7280] mt-2">
+                  Menandai dokumen telah direview/divalidasi PBJ tanpa mengubah status approval final.
+                </p>
+              )}
+              {showNoteModal === "revise" && isFinalApproved && (
+                <p className="text-xs text-[#b45309] mt-2">
+                  Dokumen ini sudah Final Approved. Mengirim revisi PBJ akan mengembalikan status ke REVISE agar pembuat dapat memperbaiki dan mengajukan ulang.
+                </p>
+              )}
               {showNoteModal === "revise" && unresolvedComments.length > 0 && (
-                <p className="text-xs text-amber-300/80 mt-2">
-                  💡 Terdapat {unresolvedComments.length} komentar revisi per field yang otomatis dirangkum di atas dan tetap tersimpan di masing-masing field untuk pembuat TOR.
+                <p className="text-xs text-[#6b7280] mt-2">
+                  {unresolvedComments.length} komentar per field telah dirangkum di atas.
                 </p>
               )}
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e7eb]">
               <button
+                type="button"
                 onClick={() => {
                   setShowNoteModal(null);
                   setActionNote("");
                   setError(null);
                 }}
-                className="neu-btn px-4 py-2 text-gray-300 text-sm font-medium"
+                className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#f3f4f6] cursor-pointer"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={handleActionWithNote}
-                disabled={loading !== null || !actionNote.trim()}
-                className={`neu-btn px-4 py-2 text-sm font-semibold ${
-                  showNoteModal === "revise" 
-                    ? "text-amber-400 border border-amber-500/40" 
-                    : "text-red-400 border border-red-500/40"
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                disabled={
+                  loading !== null ||
+                  (showNoteModal !== "review" && !actionNote.trim())
+                }
+                className={`h-9 px-4 text-white rounded-lg text-sm font-medium disabled:opacity-50 cursor-pointer ${
+                  showNoteModal === "revise"
+                    ? "bg-[#d97706] hover:bg-[#b45309]"
+                    : showNoteModal === "review"
+                    ? "bg-[#111827] hover:bg-[#1f2937]"
+                    : "bg-[#dc2626] hover:bg-[#b91c1c]"
+                }`}
               >
-                {loading === showNoteModal ? "Memproses..." : "Kirim"}
+                {loading === showNoteModal
+                  ? "Memproses..."
+                  : showNoteModal === "review"
+                  ? "Simpan Review"
+                  : "Kirim Revisi"}
               </button>
             </div>
           </div>
         </div>
       )}
-      
+
       <ConfirmModal
         isOpen={confirmModal.isOpen}
         onClose={confirmModal.close}

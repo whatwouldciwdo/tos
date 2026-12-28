@@ -3,7 +3,16 @@
 import { saveAs } from "file-saver";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { TorFormData, TabId, TorFieldComment, BidangOption } from "./types";
+import {
+  TorFormData,
+  TabId,
+  TorFieldComment,
+  BidangOption,
+  PositionOption,
+  BidangWorkflowTemplate,
+  WorkflowMode,
+  CustomWorkflowStepItem,
+} from "./types";
 import Tab1InformasiUmum from "./Tab1InformasiUmum";
 import Tab2Pendahuluan from "./Tab2Pendahuluan";
 import Tab3TahapanPekerjaan from "./Tab3TahapanPekerjaan";
@@ -11,13 +20,14 @@ import Tab4Usulan from "./Tab4Usulan";
 import Tab5LembarPengesahan from "./Tab5LembarPengesahan";
 import Tab6Lampiran from "./Tab6Lampiran";
 import { FieldCommentProvider } from "./components/FieldCommentWrapper";
-import { Edit, X, MessageSquare, ChevronDown, ChevronUp, Sparkles, Send, Loader2 } from "lucide-react";
+import { Edit, X, MessageSquare, ChevronDown, ChevronUp, FileSearch, Send, Loader2, Download, GitBranch } from "lucide-react";
 import { AlertModal, ConfirmModal, Modal } from "@/components/Modal";
 import { useAlertModal, useConfirmModal } from "@/hooks/useModal";
 import { useCollaboration } from "@/hooks/useCollaboration";
 import { useFieldSync } from "@/hooks/useFieldSync";
 import CollabPresence from "@/components/CollabPresence";
 import AiAnalysisModal from "./components/AiAnalysisModal";
+import WorkflowSelectorModal from "./components/WorkflowSelectorModal";
 import type { TorAnalysisResult } from "@/lib/ai/tor-analyzer";
 
 // Map tab IDs to field keys for comment counting and navigation.
@@ -84,6 +94,8 @@ interface TorFormLayoutProps {
   bidangId?: number;
   bidangName?: string;
   bidangOptions?: BidangOption[];
+  positionOptions?: PositionOption[];
+  workflowTemplates?: BidangWorkflowTemplate[];
   creatorName?: string;
   creatorPosition?: string;
   isViewOnly?: boolean;
@@ -101,6 +113,8 @@ export default function TorFormLayout({
   bidangId,
   bidangName,
   bidangOptions = [],
+  positionOptions = [],
+  workflowTemplates = [],
   creatorName,
   creatorPosition,
   isViewOnly = false,
@@ -114,6 +128,9 @@ export default function TorFormLayout({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("informasi-umum");
   const [showCommentsSummary, setShowCommentsSummary] = useState(true);
+  const [workflowModalOpen, setWorkflowModalOpen] = useState(
+    !torId && !isViewOnly && positionOptions.length > 0
+  );
 
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveDataRef = useRef<string>('');
@@ -136,6 +153,10 @@ export default function TorFormLayout({
     description: initialData?.description || "",
     number: initialData?.number,
     bidangId: bidangId || initialData?.bidangId,
+    workflowMode: initialData?.workflowMode || "TEMPLATE",
+    customWorkflowSteps: Array.isArray(initialData?.customWorkflowSteps)
+      ? initialData.customWorkflowSteps
+      : [],
     creationDate: initialData?.creationDate || "",
     creationYear: initialData?.creationYear || new Date().getFullYear(),
     budgetType: initialData?.budgetType || "",
@@ -279,6 +300,10 @@ export default function TorFormLayout({
         description: freshData.description || "",
         number: freshData.number,
         bidangId: freshData.bidangId,
+        workflowMode: freshData.workflowMode || "TEMPLATE",
+        customWorkflowSteps: Array.isArray(freshData.customWorkflowSteps)
+          ? freshData.customWorkflowSteps
+          : [],
         creationDate: formatDateForInput(freshData.creationDate),
         creationYear: freshData.creationYear || new Date().getFullYear(),
         budgetType: freshData.budgetType || "",
@@ -389,6 +414,10 @@ export default function TorFormLayout({
         description: savedTor.description || "",
         number: savedTor.number,
         bidangId: savedTor.bidangId,
+        workflowMode: savedTor.workflowMode || formData.workflowMode || "TEMPLATE",
+        customWorkflowSteps: Array.isArray(savedTor.customWorkflowSteps)
+          ? savedTor.customWorkflowSteps
+          : formData.customWorkflowSteps || [],
         creationDate: formatDateForInput(savedTor.creationDate),
         creationYear: savedTor.creationYear || new Date().getFullYear(),
         budgetType: savedTor.budgetType || "",
@@ -830,12 +859,109 @@ export default function TorFormLayout({
     }
   };
 
+  const activeBidangTemplate = useMemo(() => {
+    const targetBidangId = formData.bidangId || bidangId;
+    if (!targetBidangId) return null;
+    return workflowTemplates.find((w) => w.bidangId === targetBidangId) || null;
+  }, [workflowTemplates, formData.bidangId, bidangId]);
+
+  const positionUserMap = useMemo(() => {
+    const map = new Map<number, string>();
+    positionOptions.forEach((p) => {
+      if (p.userName) map.set(p.id, p.userName);
+    });
+    return map;
+  }, [positionOptions]);
+
+  const activeWorkflowSteps = useMemo(() => {
+    const rawSteps =
+      formData.workflowMode === "CUSTOM" &&
+      Array.isArray(formData.customWorkflowSteps) &&
+      formData.customWorkflowSteps.length > 0
+        ? formData.customWorkflowSteps
+        : activeBidangTemplate?.steps || [];
+
+    return rawSteps.map((step, idx, arr) => ({
+      ...step,
+      stepNumber: idx + 1,
+      isLastStep: idx === arr.length - 1,
+      userName: step.userName || positionUserMap.get(step.positionId) || null,
+    }));
+  }, [formData.workflowMode, formData.customWorkflowSteps, activeBidangTemplate, positionUserMap]);
+
+  const activeFinalApproverName = useMemo(() => {
+    if (activeWorkflowSteps.length === 0) return "-";
+    const last = activeWorkflowSteps[activeWorkflowSteps.length - 1];
+    return last.positionName || last.label || "-";
+  }, [activeWorkflowSteps]);
+
+  const activeBidangDisplayName = useMemo(() => {
+    const targetBidangId = formData.bidangId || bidangId;
+    const match = bidangOptions.find((b) => b.id === targetBidangId);
+    return match?.name || bidangName || "-";
+  }, [bidangOptions, formData.bidangId, bidangId, bidangName]);
+
+  const buildSignaturesFromSteps = useCallback(
+    (steps: CustomWorkflowStepItem[], creationDate?: string) => {
+      const today = creationDate || new Date().toISOString().split("T")[0];
+      const base = [
+        {
+          id: `sig-creator-${Date.now()}`,
+          role: "Dibuat oleh",
+          name: creatorName || "",
+          position: creatorPosition || "",
+          date: today,
+        },
+      ];
+
+      steps.forEach((step, idx, arr) => {
+        const isLast = idx === arr.length - 1;
+        const posName = step.positionName || step.label || "";
+        if (posName.toUpperCase().includes("PENGADAAN")) return;
+        base.push({
+          id: `sig-step-${step.positionId}-${idx}-${Date.now()}`,
+          role: isLast ? "Disetujui oleh" : "Diperiksa oleh",
+          name: step.userName || positionUserMap.get(step.positionId) || "",
+          position: posName,
+          date: "",
+        });
+      });
+
+      return base;
+    },
+    [creatorName, creatorPosition, positionUserMap]
+  );
+
+  const handleApplyWorkflow = (mode: WorkflowMode, steps: CustomWorkflowStepItem[]) => {
+    const nextSteps =
+      mode === "CUSTOM"
+        ? steps.map((s, idx, arr) => ({
+            ...s,
+            stepNumber: idx + 1,
+            isLastStep: idx === arr.length - 1,
+            userName: s.userName || positionUserMap.get(s.positionId) || null,
+          }))
+        : activeBidangTemplate?.steps || [];
+
+    const syncedSignatures =
+      nextSteps.length > 0
+        ? buildSignaturesFromSteps(nextSteps, formData.creationDate)
+        : formData.approvalSignatures || [];
+
+    setFormData((prev) => ({
+      ...prev,
+      workflowMode: mode,
+      customWorkflowSteps: mode === "CUSTOM" ? nextSteps : [],
+      approvalSignatures: syncedSignatures,
+    }));
+  };
+
   return (
-    <div className={isViewOnly ? "text-white" : "min-h-screen neu-bg px-6 py-10 text-white"}>
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className={isViewOnly ? "text-[#111827]" : "min-h-screen bg-[#f6f7f9] px-4 sm:px-6 py-6 text-[#111827]"}>
+      <div className={`${isViewOnly ? "" : "max-w-[1440px] mx-auto"} space-y-5`}>
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl md:text-3xl font-bold text-white">
-            {isViewOnly ? "Detail Dokumen TOR" : torId ? "Edit TOR" : "Create New TOR"}
+          <h1 className="text-xl font-semibold text-[#111827]">
+            {isViewOnly ? "Isi Dokumen TOR" : torId ? "Edit TOR" : "Buat TOR Baru"}
           </h1>
           {torId && (
             <CollabPresence
@@ -848,87 +974,106 @@ export default function TorFormLayout({
         </div>
 
         {!isViewOnly && (
-          <div className="neu-card p-6">
+          <div className="bg-white border border-[#e5e7eb] rounded-xl p-5">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-              <div className="space-y-2">
-                <div className="text-xs uppercase tracking-wider text-gray-400">Nomor TOR</div>
-                <div className="text-2xl font-bold text-[#42ff6b]">
-                  {formData.number || "TOR-XXXX-XXX"}
+              <div className="space-y-1 min-w-0">
+                <div className="text-xs text-[#6b7280]">ID Dokumen TOR</div>
+                <div className="text-lg font-semibold text-[#111827] font-mono">
+                  {formData.number || "Otomatis saat disimpan"}
                 </div>
-                <div className="text-lg font-medium text-gray-100">{formData.program || formData.title || "Untitled"}</div>
-                <div className="text-sm text-gray-400">
-                  Bidang: {bidangName || "-"} | Creator: {creatorName || "-"}
+                <div className="text-sm font-medium text-[#374151]">
+                  {formData.program || formData.title || "Tanpa Judul"}
                 </div>
+                <div className="text-xs text-[#6b7280]">
+                  Bidang: {activeBidangDisplayName} · Pembuat: {creatorName || "-"}
+                </div>
+                {positionOptions.length > 0 && (
+                  <div className="pt-1.5 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
+                        formData.workflowMode === "CUSTOM"
+                          ? "bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]"
+                          : "bg-[#f9fafb] border-[#e5e7eb] text-[#374151]"
+                      }`}
+                    >
+                      <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {formData.workflowMode === "CUSTOM"
+                          ? `Alur Custom (${activeWorkflowSteps.length} tahap · Final: ${activeFinalApproverName})`
+                          : `Template Bidang (${activeWorkflowSteps.length} tahap · Final: ${activeFinalApproverName})`}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setWorkflowModalOpen(true)}
+                      className="h-7 px-2.5 rounded-md bg-white border border-[#d1d5db] text-xs font-medium text-[#111827] hover:bg-[#f3f4f6] transition-colors cursor-pointer"
+                    >
+                      Atur Alur Approval
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <div className="sm:text-right space-y-2">
-                <div className="inline-block px-3.5 py-1 neu-inset-sm text-[#42ff6b] text-xs font-semibold">
-                  STATUS: {formData.statusStage || "DRAFT"}
+              <div className="sm:text-right space-y-1.5 shrink-0">
+                <div className="inline-flex px-2.5 py-0.5 rounded-md bg-[#f3f4f6] border border-[#e5e7eb] text-[#374151] text-xs font-medium">
+                  {formData.statusStage || "DRAFT"}
                 </div>
-                <div className="text-sm text-gray-300">
-                  Tgl Pembuatan: {formatDate(formData.creationDate)}
+                <div className="text-xs text-[#6b7280] tabular-nums">
+                  Tanggal: {formatDate(formData.creationDate)}
                 </div>
-                <div className="text-sm text-gray-300">
-                  Nilai Anggaran: <span className="text-[#42ff6b] font-semibold">{formatCurrency(formData.budgetAmount || undefined, formData.budgetCurrency || undefined)}</span>
+                <div className="text-xs text-[#4b5563] tabular-nums">
+                  Anggaran:{" "}
+                  <span className="font-semibold text-[#111827]">
+                    {formatCurrency(
+                      formData.budgetAmount || undefined,
+                      formData.budgetCurrency || undefined
+                    )}
+                  </span>
                 </div>
                 {!isViewOnly && hasExportRole && (
                   <button
                     type="button"
                     onClick={handleExport}
                     disabled={!torId || isExporting}
-                    className="mt-2 px-4 py-2 neu-btn-accent text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 sm:ml-auto"
+                    className="mt-2 h-8 px-3 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] text-xs font-medium rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5 sm:ml-auto cursor-pointer"
                   >
                     {isExporting ? (
-                      <>
-                        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                        </svg>
-                        Exporting...
-                      </>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                        Export Word
-                      </>
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
+                    <span>{isExporting ? "Mengekspor..." : "Export Word"}</span>
                   </button>
                 )}
               </div>
             </div>
 
             {lastSaved && (
-              <div className="mt-4 text-xs text-gray-400 flex items-center gap-2">
-                <span className="inline-block w-2 h-2 bg-[#42ff6b] rounded-full animate-pulse"></span>
-                Last saved: {lastSaved.toLocaleTimeString()}
+              <div className="mt-3 pt-3 border-t border-[#f3f4f6] text-xs text-[#6b7280] tabular-nums">
+                Tersimpan otomatis pukul {lastSaved.toLocaleTimeString("id-ID")}
               </div>
             )}
           </div>
         )}
 
         {(fieldComments.length > 0 || canComment) && (
-          <div className="neu-card border border-amber-500/30 p-5">
+          <div className="bg-[#fffbeb] border border-[#fde68a] rounded-xl p-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 neu-inset-sm flex items-center justify-center text-amber-400 shrink-0">
-                  <MessageSquare size={18} />
-                </div>
+              <div className="flex items-start gap-3">
+                <MessageSquare className="w-4 h-4 text-[#b45309] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <h3 className="text-sm font-semibold text-amber-300">
-                    Komentar & Catatan Revisi per Field{" "}
+                  <h3 className="text-sm font-semibold text-[#92400e]">
+                    Catatan Revisi per Field
                     {fieldComments.length > 0 && (
-                      <span className="ml-1.5 inline-flex items-center px-2.5 py-0.5 neu-inset-sm text-xs font-medium text-amber-300">
-                        {unresolvedComments.length} perlu revisi / {fieldComments.length} total
+                      <span className="ml-2 text-xs font-medium text-[#b45309] tabular-nums">
+                        ({unresolvedComments.length} aktif / {fieldComments.length} total)
                       </span>
                     )}
                   </h3>
-                  <p className="text-xs text-gray-300 mt-0.5">
+                  <p className="text-xs text-[#78350f] mt-0.5">
                     {canComment
-                      ? "Klik tombol (+) di sebelah kanan setiap field untuk menambahkan komentar atau catatan revisi. Semua komentar akan terangkum otomatis saat Anda menekan tombol Revisi."
-                      : "Klik pada daftar komentar di bawah untuk langsung menuju ke field yang perlu direvisi."}
+                      ? "Klik tombol (+) di samping field untuk memberi catatan revisi."
+                      : "Klik item di bawah untuk menuju field yang perlu direvisi."}
                   </p>
                 </div>
               </div>
@@ -937,15 +1082,15 @@ export default function TorFormLayout({
                 <button
                   type="button"
                   onClick={() => setShowCommentsSummary((prev) => !prev)}
-                  className="neu-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-amber-300 shrink-0"
+                  className="h-8 px-2.5 bg-white border border-[#fde68a] rounded-lg inline-flex items-center gap-1 text-xs font-medium text-[#92400e] hover:bg-[#fef3c7] shrink-0 cursor-pointer"
                 >
                   {showCommentsSummary ? (
                     <>
-                      Sembunyikan <ChevronUp size={14} />
+                      Sembunyikan <ChevronUp className="w-3.5 h-3.5" />
                     </>
                   ) : (
                     <>
-                      Lihat Daftar ({fieldComments.length}) <ChevronDown size={14} />
+                      Lihat ({fieldComments.length}) <ChevronDown className="w-3.5 h-3.5" />
                     </>
                   )}
                 </button>
@@ -953,40 +1098,38 @@ export default function TorFormLayout({
             </div>
 
             {showCommentsSummary && fieldComments.length > 0 && (
-              <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-3 max-h-60 overflow-y-auto">
+              <div className="mt-3 pt-3 border-t border-[#fde68a] grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto">
                 {fieldComments.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => jumpToFieldComment(item)}
-                    className={`text-left p-3 neu-card-sm border transition flex flex-col gap-1 ${
+                    className={`text-left p-3 rounded-lg bg-white border transition flex flex-col gap-1 cursor-pointer ${
                       item.resolved
-                        ? "border-emerald-500/30 hover:border-emerald-400/50"
-                        : "border-amber-500/30 hover:border-amber-400/50"
+                        ? "border-[#bbf7d0] hover:border-[#86efac]"
+                        : "border-[#fde68a] hover:border-[#f59e0b]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white truncate">
+                      <span className="text-xs font-medium text-[#111827] truncate">
                         [{item.tabLabel}] {item.fieldLabel}
                       </span>
                       <span
-                        className={`px-2 py-0.5 neu-inset-sm text-[10px] font-medium shrink-0 ${
-                          item.resolved
-                            ? "text-[#42ff6b]"
-                            : "text-amber-300"
+                        className={`text-xs font-medium shrink-0 ${
+                          item.resolved ? "text-[#15803d]" : "text-[#b45309]"
                         }`}
                       >
-                        {item.resolved ? "✓ Selesai" : "Perlu Revisi"}
+                        {item.resolved ? "Selesai" : "Revisi"}
                       </span>
                     </div>
                     <p
                       className={`text-xs line-clamp-2 ${
-                        item.resolved ? "line-through text-gray-500" : "text-gray-200"
+                        item.resolved ? "line-through text-[#9ca3af]" : "text-[#4b5563]"
                       }`}
                     >
                       {item.comment}
                     </p>
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-xs text-[#6b7280]">
                       Oleh {item.authorName}
                     </span>
                   </button>
@@ -996,7 +1139,7 @@ export default function TorFormLayout({
           </div>
         )}
 
-        <div className="neu-inset p-2 flex gap-2 overflow-x-auto">
+        <div className="border-b border-[#e5e7eb] flex gap-1 overflow-x-auto bg-white rounded-t-xl px-2 pt-2 border-x border-t">
           {tabs.map((tab) => {
             const tabComments = fieldComments.filter(
               (c) =>
@@ -1004,45 +1147,40 @@ export default function TorFormLayout({
                 Boolean(TAB_FIELD_MAP[tab.id]?.includes(c.fieldKey))
             );
             const tabUnresolved = tabComments.filter((c) => !c.resolved).length;
+            const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={async () => {
                   if (isChangingTab) return;
                   setIsChangingTab(true);
-                  await new Promise(resolve => setTimeout(resolve, 200));
+                  await new Promise((resolve) => setTimeout(resolve, 100));
                   setActiveTab(tab.id);
                   setIsChangingTab(false);
                 }}
                 disabled={isChangingTab}
-                className={`px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 ${
-                  activeTab === tab.id
-                    ? "neu-btn-accent font-semibold"
-                    : "text-gray-300 hover:text-white hover:bg-white/5"
+                className={`px-3.5 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer ${
+                  active
+                    ? "border-[#111827] text-[#111827] font-medium"
+                    : "border-transparent text-[#6b7280] hover:text-[#111827]"
                 }`}
               >
-                {isChangingTab ? (
-                  <span className="inline-flex items-center gap-1">
-                    <span className="animate-spin">⟳</span>
-                    {tab.label}
-                  </span>
-                ) : (
-                  tab.label
-                )}
+                <span>{tab.label}</span>
                 {tabComments.length > 0 && (
                   <span
                     title={
                       tabUnresolved > 0
                         ? `${tabUnresolved} revisi pada ${tab.label}`
-                        : `Semua (${tabComments.length}) revisi pada ${tab.label} selesai`
+                        : `Semua revisi pada ${tab.label} selesai`
                     }
-                    className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-xs font-bold shrink-0 shadow-md ${
+                    className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded text-xs font-medium tabular-nums shrink-0 ${
                       tabUnresolved > 0
-                        ? "bg-red-600 text-white ring-2 ring-red-400/50 shadow-[0_2px_8px_rgba(220,38,38,0.55)]"
-                        : "bg-emerald-600 text-white ring-2 ring-emerald-400/40"
+                        ? "bg-[#fef2f2] text-[#b91c1c]"
+                        : "bg-[#f0fdf4] text-[#15803d]"
                     }`}
                   >
-                    {tabUnresolved > 0 ? tabUnresolved : "✓"}
+                    {tabUnresolved > 0 ? tabUnresolved : "OK"}
                   </span>
                 )}
               </button>
@@ -1050,18 +1188,19 @@ export default function TorFormLayout({
           })}
         </div>
 
-        <div className="neu-form-scope bg-[#eef2f7] text-gray-900 rounded-2xl border border-white/20 shadow-[9px_9px_20px_#16181b,-9px_-9px_20px_#32363d] min-h-[500px]">
+        <div className="neu-form-scope bg-white text-[#111827] rounded-b-xl border border-t-0 border-[#e5e7eb] min-h-[500px] -mt-5">
           {activeTab !== "informasi-umum" && !isViewOnly && (
             <div className="flex justify-end p-4 pb-0">
               <button
+                type="button"
                 onClick={async () => {
                   const isCurrentlyEditing = tabEditingState[activeTab];
                   if (isCurrentlyEditing) {
                     confirmModal.showConfirm(
-                      'Batalkan perubahan? Data yang belum disimpan akan hilang.',
+                      "Batalkan perubahan? Data yang belum disimpan akan hilang.",
                       async () => {
                         await reloadData();
-                        setTabEditingState(prev => ({ ...prev, [activeTab]: false }));
+                        setTabEditingState((prev) => ({ ...prev, [activeTab]: false }));
                       },
                       'warning'
                     );
@@ -1070,26 +1209,26 @@ export default function TorFormLayout({
                   }
                 }}
                 disabled={isReloading}
-                className={`px-4 py-2 rounded-xl flex items-center gap-2 transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`h-9 px-3.5 rounded-lg flex items-center gap-1.5 text-sm font-medium disabled:opacity-50 cursor-pointer ${
                   tabEditingState[activeTab]
-                    ? "bg-red-100 text-red-700 hover:bg-red-200 border border-red-300 shadow-sm"
-                    : "bg-blue-600 text-white hover:bg-blue-700 shadow-md"
+                    ? "bg-[#fef2f2] text-[#b91c1c] hover:bg-[#fee2e2] border border-[#fecaca]"
+                    : "bg-[#111827] text-white hover:bg-[#1f2937]"
                 }`}
               >
                 {isReloading ? (
                   <>
-                    <span className="animate-spin">⟳</span>
-                    Loading...
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Memuat...</span>
                   </>
                 ) : tabEditingState[activeTab] ? (
                   <>
-                    <X size={16} />
-                    Cancel Edit
+                    <X className="w-4 h-4" />
+                    <span>Batal Edit</span>
                   </>
                 ) : (
                   <>
-                    <Edit size={16} />
-                    Edit
+                    <Edit className="w-4 h-4" />
+                    <span>Edit</span>
                   </>
                 )}
               </button>
@@ -1123,6 +1262,7 @@ export default function TorFormLayout({
                   canSelectBidang={!torId && (!bidangId || isSuperAdmin)}
                   creatorName={creatorName}
                   creatorPosition={creatorPosition}
+                  effectiveWorkflowSteps={activeWorkflowSteps}
                   ydoc={ydoc}
                   awarenessProvider={provider}
                   collabUser={{ name: currentUserName, color: userColor }}
@@ -1133,39 +1273,42 @@ export default function TorFormLayout({
         </div>
 
         {!isViewOnly && (
-          <div className="flex justify-between items-center mt-6">
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
             <button
+              type="button"
               onClick={() => router.push("/tor")}
-              className="neu-btn px-6 py-2.5 text-gray-300 hover:text-white font-medium"
+              className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium cursor-pointer"
             >
-              Cancel
+              Kembali
             </button>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-2">
               {tabEditingState[activeTab] && activeTab !== "informasi-umum" && (
                 <button
+                  type="button"
                   onClick={() => handleSave(false)}
                   disabled={isSaving}
-                  className={`px-6 py-2.5 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 ${
+                  className={`h-9 px-4 rounded-lg text-sm font-medium disabled:opacity-50 cursor-pointer border ${
                     hasUnsavedChanges
-                      ? "neu-btn-accent"
-                      : "neu-btn text-gray-300"
+                      ? "bg-white border-[#111827] text-[#111827] hover:bg-[#f3f4f6]"
+                      : "bg-white border-[#e5e7eb] text-[#4b5563] hover:bg-[#f3f4f6]"
                   }`}
                 >
-                  {isSaving ? "Saving..." : "Save Draft"}
+                  {isSaving ? "Menyimpan..." : "Simpan Draft"}
                 </button>
               )}
               {activeTab === "informasi-umum" && (
                 <button
+                  type="button"
                   onClick={() => handleSave(false)}
                   disabled={isSaving}
-                  className={`px-6 py-2.5 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 ${
+                  className={`h-9 px-4 rounded-lg text-sm font-medium disabled:opacity-50 cursor-pointer border ${
                     hasUnsavedChanges
-                      ? "neu-btn-accent"
-                      : "neu-btn text-gray-300"
+                      ? "bg-white border-[#111827] text-[#111827] hover:bg-[#f3f4f6]"
+                      : "bg-white border-[#e5e7eb] text-[#4b5563] hover:bg-[#f3f4f6]"
                   }`}
                 >
-                  {isSaving ? "Saving..." : "Save Draft"}
+                  {isSaving ? "Menyimpan..." : "Simpan Draft"}
                 </button>
               )}
 
@@ -1175,23 +1318,23 @@ export default function TorFormLayout({
                     type="button"
                     onClick={handleManualAnalyze}
                     disabled={aiAnalyzing || submitting}
-                    className="neu-btn px-5 py-2.5 text-[#42ff6b] border border-[#42ff6b]/40 font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                    className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#111827] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     {aiAnalyzing ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <Sparkles className="w-4 h-4" />
+                      <FileSearch className="w-4 h-4" aria-hidden="true" />
                     )}
-                    {aiAnalyzing ? "Analyzing..." : "Analyze AI"}
+                    {aiAnalyzing ? "Menganalisa..." : "Analisa AI"}
                   </button>
 
                   <button
                     type="button"
                     onClick={handleSubmit}
                     disabled={submitting || aiAnalyzing}
-                    className="neu-btn px-6 py-2.5 text-blue-400 border border-blue-500/40 font-semibold disabled:opacity-50 cursor-pointer"
+                    className="h-9 px-4 bg-[#111827] text-white hover:bg-[#1f2937] rounded-lg text-sm font-medium disabled:opacity-50 cursor-pointer"
                   >
-                    {submitting ? "Submitting..." : "Submit for Approval"}
+                    {submitting ? "Mengajukan..." : "Ajukan Persetujuan"}
                   </button>
                 </>
               )}
@@ -1219,32 +1362,30 @@ export default function TorFormLayout({
         onClose={() => {
           if (!submitting) setSubmitChoiceModalOpen(false);
         }}
-        title="Konfirmasi Submit TOR"
+        title="Konfirmasi Pengajuan TOR"
         size="md"
       >
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl neu-inset-sm flex items-center justify-center text-[#42ff6b] shrink-0">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-[#f3f4f6] flex items-center justify-center text-[#111827] shrink-0">
+              <FileSearch className="w-4 h-4" aria-hidden="true" />
             </div>
-            <div className="space-y-1.5">
-              <p className="text-sm text-gray-200 leading-relaxed">
-                Apakah Anda ingin menjalankan <strong>Analisa AI</strong> terlebih dahulu sebelum
-                mengirim TOR ini ke tahap approval?
+            <div className="space-y-1">
+              <p className="text-sm text-[#111827] leading-relaxed">
+                Ingin menjalankan analisa dokumen terlebih dahulu sebelum mengajukan TOR ini?
               </p>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                AI akan membantu mengecek inkonsistensi angka &amp; RAB, kelengkapan tahapan/pengesahan,
-                serta typo di Tab 1–6. Setelah disubmit, dokumen tidak dapat diedit lagi.
+              <p className="text-xs text-[#6b7280] leading-relaxed">
+                Pemeriksaan mencakup konsistensi angka RAB, kelengkapan tahapan/pengesahan, dan salah ketik pada Tab 1 hingga Tab 6.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#e5e7eb]">
             <button
               type="button"
               onClick={() => setSubmitChoiceModalOpen(false)}
               disabled={submitting}
-              className="neu-btn px-4 py-2 text-xs text-gray-300 hover:text-white disabled:opacity-40 cursor-pointer"
+              className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium disabled:opacity-40 cursor-pointer"
             >
               Batal
             </button>
@@ -1253,10 +1394,10 @@ export default function TorFormLayout({
               type="button"
               onClick={() => runPreSubmitAiAnalysis(true)}
               disabled={submitting}
-              className="neu-btn px-4 py-2 text-xs font-semibold text-[#42ff6b] border border-[#42ff6b]/40 hover:bg-[#42ff6b]/10 flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+              className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#111827] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              Analisa AI Dulu
+              <FileSearch className="w-4 h-4" aria-hidden="true" />
+              Analisa Dulu
             </button>
 
             <button
@@ -1266,14 +1407,14 @@ export default function TorFormLayout({
                 await executeActualSubmit();
               }}
               disabled={submitting}
-              className="neu-btn-accent px-4 py-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+              className="h-9 px-3.5 bg-[#111827] text-white hover:bg-[#1f2937] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
               {submitting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-4 h-4" aria-hidden="true" />
               )}
-              {submitting ? "Mengirim..." : "Langsung Submit"}
+              {submitting ? "Mengirim..." : "Langsung Ajukan"}
             </button>
           </div>
         </div>
@@ -1296,6 +1437,19 @@ export default function TorFormLayout({
         onRevise={handleReviseFromAi}
         onProceedSubmit={executeActualSubmit}
       />
+
+      {!isViewOnly && positionOptions.length > 0 && (
+        <WorkflowSelectorModal
+          isOpen={workflowModalOpen}
+          onClose={() => setWorkflowModalOpen(false)}
+          workflowMode={formData.workflowMode || "TEMPLATE"}
+          customSteps={formData.customWorkflowSteps || []}
+          templateWorkflow={activeBidangTemplate}
+          positions={positionOptions}
+          bidangName={activeBidangDisplayName}
+          onApply={handleApplyWorkflow}
+        />
+      )}
     </div>
   );
 }

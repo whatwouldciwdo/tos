@@ -2,66 +2,49 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Home, ArrowLeft, FileQuestion } from "lucide-react";
+import { Home, ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#181f21] text-white px-6">
-      <div className="max-w-2xl w-full text-center space-y-8">
-        <div className="flex justify-center mb-8">
+    <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827] px-6">
+      <div className="max-w-md w-full bg-white border border-[#e5e7eb] rounded-xl p-8 text-center space-y-5">
+        <div className="flex justify-center">
           <Image
             src="/pln-tos-logo.jpg"
-            alt="TOR Logo"
-            width={120}
-            height={120}
-            className="object-contain opacity-80"
+            alt="TOR Online System"
+            width={64}
+            height={64}
+            className="object-contain rounded-lg border border-[#e5e7eb]"
           />
         </div>
 
-        <div className="flex justify-center">
-          <div className="relative">
-            <FileQuestion className="w-32 h-32 text-[#42ff6b] opacity-20" strokeWidth={1} />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-8xl md:text-9xl font-bold text-[#42ff6b] opacity-30">404</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <h1 className="text-4xl md:text-5xl font-bold text-white">
-            Page Not Found
+        <div className="space-y-1.5">
+          <p className="text-sm font-mono font-medium text-[#6b7280]">404</p>
+          <h1 className="text-xl font-semibold text-[#111827]">
+            Halaman tidak ditemukan
           </h1>
-          <p className="text-xl text-gray-400">
-            Oops! Halaman yang Anda cari tidak ditemukan
-          </p>
-          <p className="text-sm text-gray-500 max-w-md mx-auto">
-            Halaman mungkin telah dipindahkan, dihapus, atau URL yang Anda masukkan salah.
+          <p className="text-sm text-[#6b7280]">
+            Halaman mungkin telah dipindahkan, dihapus, atau alamat URL tidak sesuai.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8">
+        <div className="flex flex-wrap gap-2 justify-center pt-2">
           <Link
             href="/tor"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#42ff6b] text-black rounded-lg hover:bg-[#38e05c] transition-all font-medium shadow-lg shadow-[#42ff6b]/20 hover:shadow-[#42ff6b]/40 hover:scale-105 duration-300"
+            className="h-9 px-4 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
           >
-            <Home size={20} />
-            Kembali ke Dashboard
+            <Home className="w-4 h-4" aria-hidden="true" />
+            <span>Dashboard</span>
           </Link>
-          
-          <button
-            onClick={() => window.history.back()}
-            className="inline-flex items-center gap-2 px-6 py-3 border-2 border-[#42ff6b] text-[#42ff6b] rounded-lg hover:bg-[#42ff6b]/10 transition-all font-medium hover:scale-105 duration-300"
-          >
-            <ArrowLeft size={20} />
-            Halaman Sebelumnya
-          </button>
-        </div>
 
-        <div className="pt-12 space-y-2">
-          <div className="w-32 h-1 bg-[#42ff6b] mx-auto rounded-full opacity-30"></div>
-          <p className="text-xs text-gray-600">
-            TOR Online System © 2025
-          </p>
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] text-sm font-medium rounded-lg hover:bg-[#f3f4f6] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Kembali</span>
+          </button>
         </div>
       </div>
     </div>

@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tor Online System",
-  description: "Created by Dzulfikar-Adam",
+  title: "TOR Online System",
+  description: "Sistem Pengelolaan Term of Reference",
 };
 
 export const dynamic = "force-dynamic";

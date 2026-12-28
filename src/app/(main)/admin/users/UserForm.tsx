@@ -65,19 +65,15 @@ export default function UserForm({ mode, positions, initialData }: UserFormProps
         payload.password = password;
       }
 
-      let url = "/api/admin/users";
-      let method: "POST" | "PUT" = "POST";
-
-      if (isEdit && initialData?.id) {
-        url = `/api/admin/users/${initialData.id}`;
-        method = "PUT";
-      }
+      const url =
+        isEdit && initialData?.id
+          ? `/api/admin/users/${initialData.id}`
+          : "/api/admin/users";
+      const method = isEdit && initialData?.id ? "PUT" : "POST";
 
       const res = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
@@ -97,71 +93,62 @@ export default function UserForm({ mode, positions, initialData }: UserFormProps
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Nama</label>
+        <div className="space-y-1.5 md:col-span-2">
+          <label className="block text-xs font-medium text-[#374151]">Nama</label>
           <input
             type="text"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama lengkap"
-            style={{ color: "#ffffff" }}
           />
         </div>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Username (untuk login)</label>
+          <label className="block text-xs font-medium text-[#374151]">Username</label>
           <input
             type="text"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="username"
-            style={{ color: "#ffffff" }}
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Email (untuk notifikasi)</label>
+          <label className="block text-xs font-medium text-[#374151]">Email</label>
           <input
             type="email"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="email@plnindonesiapower.com"
-            style={{ color: "#ffffff" }}
           />
         </div>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">
-            Password {isEdit && <span className="text-gray-400">(kosongkan jika tidak diubah)</span>}
+          <label className="block text-xs font-medium text-[#374151]">
+            Password {isEdit && <span className="text-[#6b7280]">(kosongkan jika tidak diubah)</span>}
           </label>
           <input
             type="password"
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 placeholder:text-gray-400"
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={isEdit ? "•••••••" : "Minimal 6 karakter"}
-            style={{ color: "#ffffff" }}
+            placeholder={isEdit ? "Kosongkan jika tetap" : "Minimal 6 karakter"}
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-gray-300">Jabatan</label>
+          <label className="block text-xs font-medium text-[#374151]">Jabatan</label>
           <select
-            className="w-full neu-inset px-3.5 py-2.5 text-sm text-white outline-none focus:ring-1 focus:ring-[#42ff6b]/50 bg-[#1f2227]"
+            className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
             value={positionId}
             onChange={(e) =>
               setPositionId(e.target.value ? Number(e.target.value) : "")
             }
-            style={{ color: "#ffffff" }}
           >
             <option value="" disabled>
               Pilih jabatan
@@ -175,21 +162,21 @@ export default function UserForm({ mode, positions, initialData }: UserFormProps
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-6 text-xs text-gray-200">
+      <div className="flex flex-wrap gap-6 text-sm text-[#374151]">
         <label className="inline-flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded accent-[#42ff6b]"
+            className="h-4 w-4 rounded accent-[#111827]"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
           />
-          <span>Active</span>
+          <span>Aktif</span>
         </label>
 
         <label className="inline-flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded accent-[#42ff6b]"
+            className="h-4 w-4 rounded accent-[#111827]"
             checked={isSuperAdmin}
             onChange={(e) => setIsSuperAdmin(e.target.checked)}
           />
@@ -198,23 +185,23 @@ export default function UserForm({ mode, positions, initialData }: UserFormProps
       </div>
 
       {error && (
-        <div className="neu-inset-sm px-3.5 py-2.5 border border-red-500/30">
-          <p className="text-xs text-red-400">{error}</p>
+        <div className="px-3 py-2 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-xs text-[#b91c1c]">
+          {error}
         </div>
       )}
 
-      <div className="flex gap-3 pt-4">
+      <div className="flex gap-2 pt-3 border-t border-[#e5e7eb]">
         <button
           type="submit"
           disabled={loading}
-          className="neu-btn-accent rounded-xl px-6 py-2.5 text-xs font-semibold transition disabled:opacity-60"
+          className="h-9 px-4 bg-[#111827] text-white rounded-lg text-sm font-medium hover:bg-[#1f2937] disabled:opacity-50 cursor-pointer"
         >
           {loading ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat User"}
         </button>
         <button
           type="button"
           onClick={() => router.push("/admin")}
-          className="neu-btn rounded-xl px-6 py-2.5 text-xs text-gray-200 transition"
+          className="h-9 px-4 bg-white border border-[#e5e7eb] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#f3f4f6] cursor-pointer"
         >
           Batal
         </button>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { isPbjPosition } from "@/lib/pbj";
 import { v4 as uuidv4 } from "uuid";
 
 type RouteContext = {
@@ -10,6 +11,9 @@ type RouteContext = {
 async function isActiveApprover(tor: any, user: any): Promise<boolean> {
   if (!user) return false;
   if (user.isSuperAdmin) return true;
+  if (tor.statusStage !== "DRAFT" && isPbjPosition(user.position?.name)) {
+    return true;
+  }
   if (tor.statusStage === "DRAFT" || tor.statusStage === "REVISE" || tor.isFinalApproved) {
     return false;
   }

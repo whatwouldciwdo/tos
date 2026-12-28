@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText, Clock, CheckCircle, FileEdit } from "lucide-react";
+import { FileText, Clock, CheckCircle2, FileEdit } from "lucide-react";
+import { formatNumber } from "@/lib/format";
 
 interface DashboardStatsProps {
   stats: {
@@ -13,63 +14,54 @@ interface DashboardStatsProps {
 }
 
 export default function DashboardStats({ stats, className = "" }: DashboardStatsProps) {
-  const statCards = [
+  const cards = [
     {
-      label: "Total TORs",
-      value: stats.total,
+      label: "Total TOR",
+      value: formatNumber(stats.total),
+      meta: "Semua dokumen Anda",
       icon: FileText,
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
-      border: "border-blue-500/30",
+      iconColor: "text-[#374151]",
     },
     {
-      label: "Pending Approval",
-      value: stats.pending,
+      label: "Sedang Review",
+      value: formatNumber(stats.pending),
+      meta: "Menunggu persetujuan",
       icon: Clock,
-      color: "text-orange-400",
-      bg: "bg-orange-500/10",
-      border: "border-orange-500/30",
+      iconColor: "text-[#2563eb]",
     },
     {
-      label: "Drafts",
-      value: stats.drafts,
+      label: "Draft",
+      value: formatNumber(stats.drafts),
+      meta: "Belum diajukan",
       icon: FileEdit,
-      color: "text-gray-400",
-      bg: "bg-gray-500/10",
-      border: "border-gray-500/30",
+      iconColor: "text-[#6b7280]",
     },
     {
-      label: "Completed",
-      value: stats.completed,
-      icon: CheckCircle,
-      color: "text-[#42ff6b]",
-      bg: "bg-[#42ff6b]/10",
-      border: "border-[#42ff6b]/30",
+      label: "Disetujui",
+      value: formatNumber(stats.completed),
+      meta: "Final approved",
+      icon: CheckCircle2,
+      iconColor: "text-[#16a34a]",
     },
   ];
 
   return (
-    <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 ${className}`}>
-      {statCards.map((card, index) => {
+    <div className={`grid grid-cols-2 lg:grid-cols-4 gap-3 ${className}`}>
+      {cards.map((card) => {
         const Icon = card.icon;
         return (
           <div
-            key={index}
-            className="p-5 neu-card-sm cursor-default"
+            key={card.label}
+            className="bg-white border border-[#e5e7eb] rounded-xl px-3.5 py-2.5"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  {card.label}
-                </p>
-                <p className={`text-3xl font-bold mt-2 ${card.color}`}>
-                  {card.value}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl neu-inset-sm flex items-center justify-center">
-                <Icon size={22} className={card.color} />
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#6b7280]">{card.label}</span>
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${card.iconColor}`} aria-hidden="true" />
             </div>
+            <div className="mt-1 text-xl font-semibold text-[#111827] tabular-nums">
+              {card.value}
+            </div>
+            <p className="text-[11px] text-[#6b7280]">{card.meta}</p>
           </div>
         );
       })}

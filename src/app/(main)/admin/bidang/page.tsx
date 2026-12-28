@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { ArrowLeft, Plus } from "lucide-react";
 
 export default async function BidangListPage() {
   const bidangList = await prisma.bidang.findMany({
@@ -7,79 +8,76 @@ export default async function BidangListPage() {
   });
 
   return (
-    <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="mb-2">
+    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+      <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
+        <div className="flex items-center gap-2 text-sm">
+          <Link href="/admin" className="text-[#6b7280] hover:text-[#111827]">
+            Admin
+          </Link>
+          <span className="text-[#d1d5db]">/</span>
+          <h1 className="font-semibold text-[#111827]">Bidang</h1>
+        </div>
+        <Link
+          href="/admin/bidang/new"
+          className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>Tambah Bidang</span>
+        </Link>
+      </header>
+
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
           <Link
             href="/admin"
-            className="neu-btn px-3.5 py-1.5 inline-flex items-center gap-2 text-xs text-gray-300 hover:text-[#42ff6b] transition"
+            className="inline-flex items-center gap-1.5 text-sm text-[#4b5563] hover:text-[#111827]"
           >
-            <span className="text-lg leading-none">←</span>
-            <span>Kembali ke Panel Admin</span>
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Kembali ke Admin</span>
+          </Link>
+          <Link
+            href="/admin/bidang/new"
+            className="lg:hidden h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Tambah</span>
           </Link>
         </div>
 
-        <header className="neu-card p-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold">Master Bidang</h1>
-            <p className="text-xs text-gray-300 mt-1">
-              Kelola daftar bidang yang digunakan di sistem TOR.
-            </p>
-          </div>
-
-          <Link
-            href="/admin/bidang/new"
-            className="neu-btn-accent px-4 py-2 text-xs font-semibold transition"
-          >
-            + Tambah Bidang
-          </Link>
-        </header>
-
-        <section className="neu-card p-5 md:p-7">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Daftar Bidang</h2>
-            <span className="neu-inset-sm px-3 py-1 text-xs text-gray-300">
-              Total: {bidangList.length} bidang
+        <section className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#111827]">Daftar Bidang</h2>
+            <span className="text-xs text-[#6b7280] tabular-nums">
+              {bidangList.length} bidang
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-xs uppercase text-gray-400">
-                  <th className="py-3 pr-4 text-left">ID</th>
-                  <th className="py-3 pr-4 text-left">Nama</th>
-                  <th className="py-3 pr-4 text-left">Kode</th>
-                  <th className="py-3 pr-4 text-left">Status</th>
-                  <th className="py-3 pr-0 text-left">Aksi</th>
+                <tr className="border-b border-[#e5e7eb] bg-[#f9fafb] text-xs font-medium text-[#6b7280]">
+                  <th className="py-2.5 px-4 text-left">Nama</th>
+                  <th className="py-2.5 px-4 text-left">Kode</th>
+                  <th className="py-2.5 px-4 text-left">Status</th>
+                  <th className="py-2.5 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#e5e7eb]">
                 {bidangList.map((b) => (
-                  <tr
-                    key={b.id}
-                    className="border-b border-white/5 last:border-0 hover:bg-white/[0.03] transition"
-                  >
-                    <td className="py-3 pr-4 text-xs text-gray-400">#{b.id}</td>
-                    <td className="py-3 pr-4 text-sm font-medium">{b.name}</td>
-                    <td className="py-3 pr-4 text-xs text-gray-300">
-                      {b.code}
-                    </td>
-                    <td className="py-3 pr-4 text-xs">
+                  <tr key={b.id} className="hover:bg-[#f9fafb] transition-colors">
+                    <td className="py-3 px-4 font-medium text-[#111827]">{b.name}</td>
+                    <td className="py-3 px-4 text-xs font-mono text-[#4b5563]">{b.code || "-"}</td>
+                    <td className="py-3 px-4">
                       {b.isActive ? (
-                        <span className="inline-flex neu-inset-sm px-2.5 py-0.5 text-[10px] font-semibold text-[#42ff6b]">
-                          ACTIVE
-                        </span>
+                        <span className="text-xs text-[#15803d] font-medium">Aktif</span>
                       ) : (
-                        <span className="inline-flex neu-inset-sm px-2.5 py-0.5 text-[10px] text-gray-400">
-                          INACTIVE
-                        </span>
+                        <span className="text-xs text-[#b91c1c] font-medium">Nonaktif</span>
                       )}
                     </td>
-                    <td className="py-3 pr-0 text-xs">
+                    <td className="py-3 px-4 text-right">
                       <Link
                         href={`/admin/bidang/${b.id}`}
-                        className="neu-btn px-3 py-1 text-xs text-[#42ff6b] inline-block"
+                        className="h-8 px-3 bg-white border border-[#e5e7eb] rounded-lg text-xs font-medium text-[#111827] hover:bg-[#f3f4f6] inline-flex items-center"
                       >
                         Edit
                       </Link>
@@ -89,10 +87,7 @@ export default async function BidangListPage() {
 
                 {bidangList.length === 0 && (
                   <tr>
-                    <td
-                      colSpan={5}
-                      className="py-6 text-center text-sm text-gray-400"
-                    >
+                    <td colSpan={4} className="py-10 text-center text-sm text-[#6b7280]">
                       Belum ada bidang terdaftar.
                     </td>
                   </tr>

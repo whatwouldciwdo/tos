@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -10,14 +11,14 @@ export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await getCurrentUser();
     const { id } = await context.params;
-    const torId = parseInt(id);
+    const torId = parseInt(id, 10);
 
-    const tor = await prisma.tor.findUnique({
+    const tor = (await prisma.tor.findUnique({
       where: { id: torId },
       include: {
         bidang: true,
       },
-    });
+    })) as any;
 
     if (!tor) {
       return NextResponse.json({ message: "ToR not found" }, { status: 404 });
@@ -37,23 +38,29 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    const workflow = await prisma.workflow.findUnique({
+    const templateWorkflow = await prisma.workflow.findUnique({
       where: { bidangId: tor.bidangId },
       include: {
         steps: {
           orderBy: { stepNumber: "asc" },
+          include: { position: true },
         },
       },
     });
 
-    if (!workflow) {
+    const effectiveSteps = resolveEffectiveWorkflowSteps(
+      tor,
+      templateWorkflow?.steps || []
+    );
+
+    if (effectiveSteps.length === 0) {
       return NextResponse.json(
         { message: "Workflow not found" },
         { status: 500 }
       );
     }
 
-    const currentStep = workflow.steps.find(
+    const currentStep = effectiveSteps.find(
       (s) => s.stepNumber === tor.currentStepNumber
     );
 
@@ -78,13 +85,11 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     if (currentStep.isLastStep) {
       isFinal = true;
-      // Keep the final statusStage (e.g. APPROVAL_4) when marking isFinalApproved.
     } else {
-      const nextStep = workflow.steps.find(
+      const nextStep = effectiveSteps.find(
         (s) => s.stepNumber === tor.currentStepNumber + 1
       );
       if (!nextStep) {
-        // Should not happen if isLastStep is configured correctly
         return NextResponse.json(
           { message: "Next step not found configuration error" },
           { status: 500 }
@@ -94,14 +99,47 @@ export async function POST(req: NextRequest, context: RouteContext) {
       nextStatusStage = nextStep.statusStage;
     }
 
+    const now = new Date();
+    const todayWib = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+
+    // Stamp the approval date onto the matching Lembar Pengesahan signature entry.
+    let updatedSignatures = tor.approvalSignatures;
+    if (Array.isArray(tor.approvalSignatures)) {
+      const approverPos = (user.position?.name || "").toUpperCase();
+      updatedSignatures = (tor.approvalSignatures as any[]).map((sig) => {
+        if (!sig || typeof sig !== "object" || sig.role === "Dibuat oleh") return sig;
+        const sigPos = String(sig.position || "").toUpperCase();
+        if (
+          approverPos &&
+          sigPos &&
+          (sigPos === approverPos ||
+            sigPos.includes(approverPos) ||
+            approverPos.includes(sigPos))
+        ) {
+          return { ...sig, date: todayWib, name: sig.name || user.name };
+        }
+        return sig;
+      });
+    }
+
     const updatedTor = await prisma.tor.update({
       where: { id: torId },
       data: {
         currentStepNumber: nextStepNumber,
         statusStage: nextStatusStage as any,
         isFinalApproved: isFinal,
+        ...(updatedSignatures !== tor.approvalSignatures
+          ? { approvalSignatures: updatedSignatures as any }
+          : {}),
       },
     });
+
+    const approverTitle = currentStep.positionName || user.position?.name || "Approver Final";
 
     await prisma.torApprovalHistory.create({
       data: {
@@ -113,13 +151,15 @@ export async function POST(req: NextRequest, context: RouteContext) {
         actedByUserId: user.id,
         actedByNameSnapshot: user.name,
         actedByPositionSnapshot: user.position?.name || "Unknown",
-        note: isFinal ? "Final Approval Granted" : "Approved, proceeding to next step",
+        note: isFinal
+          ? `Persetujuan final diberikan oleh ${approverTitle}.`
+          : "Disetujui, dilanjutkan ke tahap berikutnya.",
       },
     });
 
     try {
       const { sendApprovalNotification } = await import("@/lib/email");
-      
+
       const creator = await prisma.user.findUnique({
         where: { id: tor.creatorUserId },
       });
@@ -127,25 +167,25 @@ export async function POST(req: NextRequest, context: RouteContext) {
       if (creator?.email) {
         await sendApprovalNotification({
           to: creator.email,
-          torNumber: tor.number || 'N/A',
+          torNumber: tor.number || "N/A",
           torTitle: tor.title,
           approverName: user.name,
           stepLabel: currentStep.label,
           isLastStep: isFinal,
-          viewLink: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/tor/${tor.id}`,
+          viewLink: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tor/${tor.id}`,
         });
       }
 
       if (!isFinal) {
-        const nextStep = workflow.steps.find(
+        const nextStep = effectiveSteps.find(
           (s) => s.stepNumber === nextStepNumber
         );
-        
+
         if (nextStep) {
           const nextApprover = await prisma.user.findFirst({
-            where: { 
-              positionId: nextStep.positionId, 
-              isActive: true 
+            where: {
+              positionId: nextStep.positionId,
+              isActive: true,
             },
           });
 
@@ -153,17 +193,16 @@ export async function POST(req: NextRequest, context: RouteContext) {
             const { sendSubmitNotification } = await import("@/lib/email");
             await sendSubmitNotification({
               to: nextApprover.email,
-              torNumber: tor.number || 'N/A',
+              torNumber: tor.number || "N/A",
               torTitle: tor.title,
-              creatorName: creator?.name || 'Unknown',
-              approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/tor/${tor.id}`,
+              creatorName: creator?.name || "Unknown",
+              approvalLink: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tor/${tor.id}`,
             });
           }
         }
       }
     } catch (emailError) {
       console.error("Failed to send approval notification email:", emailError);
-      // Don't fail the approval if email fails
     }
 
     return NextResponse.json({

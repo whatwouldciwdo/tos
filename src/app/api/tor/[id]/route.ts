@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { normalizeCustomWorkflowSteps } from "@/lib/workflow";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
@@ -174,11 +175,29 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       performanceGuarantees,
       attachments,
       budgetItems,
+      workflowMode,
+      customWorkflowSteps,
     } = body;
+
+    const hasWorkflowUpdate = workflowMode !== undefined || customWorkflowSteps !== undefined;
+    const normalizedCustomSteps = normalizeCustomWorkflowSteps(customWorkflowSteps);
+    const effectiveWorkflowMode =
+      workflowMode === "CUSTOM" && normalizedCustomSteps.length > 0
+        ? "CUSTOM"
+        : "TEMPLATE";
 
     const updatedTor = await prisma.tor.update({
       where: { id: parseInt(id) },
       data: {
+        ...(hasWorkflowUpdate
+          ? {
+              workflowMode: effectiveWorkflowMode,
+              customWorkflowSteps:
+                effectiveWorkflowMode === "CUSTOM"
+                  ? (normalizedCustomSteps as any)
+                  : null,
+            }
+          : {}),
         title,
         description,
         coverImage,
@@ -248,7 +267,7 @@ export async function PUT(req: NextRequest, context: RouteContext) {
               })),
             }
           : undefined,
-      },
+      } as any,
       include: {
         bidang: true,
         creator: {

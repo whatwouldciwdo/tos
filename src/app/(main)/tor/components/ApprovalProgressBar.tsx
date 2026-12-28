@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Circle, Clock } from "lucide-react";
+import { CheckCircle2, Circle, Clock, ClipboardCheck } from "lucide-react";
+import { formatDateTime } from "@/lib/format";
 
 interface WorkflowStep {
   stepNumber: number;
@@ -9,12 +10,21 @@ interface WorkflowStep {
   positionName?: string;
 }
 
+interface PbjReviewInfo {
+  reviewedAt?: string | Date | null;
+  reviewedByName?: string | null;
+  note?: string | null;
+}
+
 interface ApprovalProgressBarProps {
   workflowSteps: WorkflowStep[];
   currentStepNumber: number;
   isFinalApproved: boolean;
   variant?: "compact" | "detailed";
   className?: string;
+  approvalDates?: Record<number, string | Date>;
+  pbjReview?: PbjReviewInfo;
+  workflowMode?: string;
 }
 
 export default function ApprovalProgressBar({
@@ -23,9 +33,17 @@ export default function ApprovalProgressBar({
   isFinalApproved,
   variant = "compact",
   className = "",
+  approvalDates = {},
+  pbjReview,
+  workflowMode,
 }: ApprovalProgressBarProps) {
   const sortedSteps = [...workflowSteps].sort((a, b) => a.stepNumber - b.stepNumber);
   const totalSteps = sortedSteps.length;
+  const finalApproverName =
+    sortedSteps.length > 0
+      ? sortedSteps[sortedSteps.length - 1].positionName ||
+        sortedSteps[sortedSteps.length - 1].label
+      : "MENG";
 
   const getStepStatus = (step: WorkflowStep) => {
     if (isFinalApproved) return "completed";
@@ -36,164 +54,162 @@ export default function ApprovalProgressBar({
 
   const getProgressPercentage = () => {
     if (isFinalApproved) return 100;
-    if (currentStepNumber === 0) return 0;
-    return ((currentStepNumber - 1) / totalSteps) * 100;
+    if (currentStepNumber === 0 || totalSteps === 0) return 0;
+    return Math.min(100, ((currentStepNumber - 1) / totalSteps) * 100);
   };
 
   if (variant === "compact") {
+    const currentStep = sortedSteps.find((s) => s.stepNumber === currentStepNumber);
+
     return (
-      <div className={`space-y-2 ${className}`}>
-        <div className="relative h-3 bg-gray-700/50 rounded-full overflow-hidden border border-gray-600">
+      <div className={`space-y-3 ${className}`}>
+        <div className="h-1.5 w-full bg-[#e5e7eb] rounded-full overflow-hidden">
           <div
-            className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-500 ease-out"
+            className={`h-full transition-all duration-300 ${
+              isFinalApproved ? "bg-[#16a34a]" : "bg-[#2563eb]"
+            }`}
             style={{ width: `${getProgressPercentage()}%` }}
-          >
-            <div className="absolute inset-0 bg-white/20 animate-pulse" />
-          </div>
+          />
         </div>
 
-        <div className="flex justify-between items-center">
-          {sortedSteps.map((step, index) => {
+        <div
+          className="grid gap-2"
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, totalSteps)}, minmax(0, 1fr))` }}
+        >
+          {sortedSteps.map((step) => {
             const status = getStepStatus(step);
+            const displayText = step.positionName || step.label;
             return (
               <div
                 key={step.stepNumber}
-                className="flex flex-col items-center flex-1"
-                title={step.label}
+                className="flex flex-col items-center text-center min-w-0"
+                title={displayText}
               >
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all duration-300 border-2 ${
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium border tabular-nums ${
                     status === "completed"
-                      ? "bg-green-500 text-white shadow-lg shadow-green-500/50 border-green-400"
+                      ? "bg-[#16a34a] text-white border-[#16a34a]"
                       : status === "current"
-                      ? "bg-blue-500 text-white shadow-lg shadow-blue-500/50 animate-pulse border-blue-400"
-                      : "bg-gray-600 text-gray-200 border-gray-500"
+                      ? "bg-[#2563eb] text-white border-[#2563eb]"
+                      : "bg-white text-[#6b7280] border-[#d1d5db]"
                   }`}
                 >
                   {status === "completed" ? (
-                    <CheckCircle2 size={16} />
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                   ) : (
-                    <span>{step.stepNumber}</span>
+                    step.stepNumber
                   )}
                 </div>
-
-                <div
-                  className={`mt-1 text-[10px] text-center max-w-[80px] hidden sm:block ${
+                <span
+                  className={`mt-1 text-xs truncate w-full hidden sm:block ${
                     status === "current"
-                      ? "text-blue-400 font-semibold"
+                      ? "text-[#1d4ed8] font-medium"
                       : status === "completed"
-                      ? "text-green-400"
-                      : "text-gray-400"
+                      ? "text-[#15803d]"
+                      : "text-[#6b7280]"
                   }`}
                 >
-                  {(() => {
-                    const displayText = step.positionName || step.label;
-                    return displayText.length > 20
-                      ? displayText.substring(0, 17) + "..."
-                      : displayText;
-                  })()}
-                </div>
+                  {displayText}
+                </span>
               </div>
             );
           })}
         </div>
 
-        <div className="text-xs text-center text-gray-300">
-          {isFinalApproved ? (
-            <span className="text-green-400 font-semibold flex items-center justify-center gap-1">
-              <CheckCircle2 size={14} />
-              Fully Approved
-            </span>
-          ) : currentStepNumber === 0 ? (
-            <span className="text-gray-400">Not Submitted</span>
-          ) : (
-            <span className="text-blue-400">
-              Step {currentStepNumber} of {totalSteps}:{" "}
-              {(() => {
-                const currentStep = sortedSteps.find((s) => s.stepNumber === currentStepNumber);
-                return currentStep?.positionName || currentStep?.label || "Unknown";
-              })()}
-            </span>
-          )}
-        </div>
+        <p className="text-xs text-[#6b7280]">
+          {isFinalApproved
+            ? `Persetujuan final selesai (${finalApproverName}).`
+            : currentStepNumber === 0
+            ? "Belum diajukan."
+            : `Tahap ${currentStepNumber} dari ${totalSteps}: ${currentStep?.positionName || currentStep?.label || "-"}`}
+        </p>
       </div>
     );
   }
 
   return (
     <div className={`space-y-4 ${className}`}>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-white">Approval Progress</h3>
-        <span className="neu-inset-sm px-3 py-1 text-xs font-semibold text-blue-400">
-          {isFinalApproved
-            ? "✓ Completed"
-            : `${currentStepNumber} / ${totalSteps} Steps`}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="text-sm font-semibold text-[#111827] truncate">
+            Alur Persetujuan (Final: {finalApproverName})
+          </h3>
+          {workflowMode === "CUSTOM" && (
+            <span className="px-2 py-0.5 rounded bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-[11px] font-medium shrink-0">
+              Custom
+            </span>
+          )}
+        </div>
+        <span className="text-xs text-[#6b7280] tabular-nums shrink-0">
+          {isFinalApproved ? "Selesai" : `${currentStepNumber} / ${totalSteps} tahap`}
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-0">
         {sortedSteps.map((step, index) => {
           const status = getStepStatus(step);
           const isLast = index === sortedSteps.length - 1;
+          const approvedDate = approvalDates[step.stepNumber];
 
           return (
             <div key={step.stepNumber} className="flex gap-3">
               <div className="flex flex-col items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                     status === "completed"
-                      ? "neu-inset-sm text-[#42ff6b] border border-[#42ff6b]/30"
+                      ? "bg-[#f0fdf4] text-[#16a34a] border border-[#bbf7d0]"
                       : status === "current"
-                      ? "neu-inset-sm text-blue-400 border border-blue-400/40 animate-pulse"
-                      : "neu-inset-sm text-gray-500"
+                      ? "bg-[#eff6ff] text-[#2563eb] border border-[#bfdbfe]"
+                      : "bg-[#f9fafb] text-[#9ca3af] border border-[#e5e7eb]"
                   }`}
                 >
                   {status === "completed" ? (
-                    <CheckCircle2 size={20} />
+                    <CheckCircle2 className="w-4 h-4" />
                   ) : status === "current" ? (
-                    <Clock size={20} />
+                    <Clock className="w-4 h-4" />
                   ) : (
-                    <Circle size={20} />
+                    <Circle className="w-3.5 h-3.5" />
                   )}
                 </div>
 
                 {!isLast && (
                   <div
-                    className={`w-0.5 h-12 mt-1 transition-all duration-300 ${
-                      status === "completed" ? "bg-[#42ff6b]/50" : "bg-white/10"
+                    className={`w-px flex-1 min-h-[24px] my-1 ${
+                      status === "completed" ? "bg-[#86efac]" : "bg-[#e5e7eb]"
                     }`}
                   />
                 )}
               </div>
 
-              <div className="flex-1 pb-6">
-                <div className="neu-card-sm p-3.5">
-                  <div
-                    className={`font-semibold text-sm ${
-                      status === "current"
-                        ? "text-blue-400"
-                        : status === "completed"
-                        ? "text-[#42ff6b]"
-                        : "text-gray-400"
-                    }`}
-                  >
-                    Step {step.stepNumber}: {step.positionName || step.label}
-                  </div>
-                  <div className="text-xs text-gray-400 mt-0.5">
-                    Status: {step.statusStage}
-                  </div>
-                  {status === "current" && (
-                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm text-blue-400 text-xs font-medium">
-                      <Clock size={12} />
-                      Awaiting Approval
+              <div className={`flex-1 min-w-0 ${isLast ? "" : "pb-4"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div
+                      className={`text-sm font-medium ${
+                        status === "current"
+                          ? "text-[#1d4ed8]"
+                          : status === "completed"
+                          ? "text-[#111827]"
+                          : "text-[#6b7280]"
+                      }`}
+                    >
+                      Tahap {step.stepNumber}: {step.positionName || step.label}
+                      {isLast && (
+                        <span className="ml-2 text-xs font-normal text-[#6b7280]">
+                          (Final)
+                        </span>
+                      )}
                     </div>
-                  )}
-                  {status === "completed" && (
-                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 neu-inset-sm text-[#42ff6b] text-xs font-medium">
-                      <CheckCircle2 size={12} />
-                      Approved
+                    <div className="text-xs text-[#6b7280] mt-0.5 tabular-nums">
+                      {status === "completed"
+                        ? approvedDate
+                          ? `Disetujui · ${formatDateTime(approvedDate)} WIB`
+                          : "Disetujui"
+                        : status === "current"
+                        ? "Menunggu persetujuan"
+                        : "Belum diproses"}
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -201,17 +217,43 @@ export default function ApprovalProgressBar({
         })}
       </div>
 
-      {isFinalApproved && (
-        <div className="mt-4 p-4 neu-inset border border-[#42ff6b]/30">
-          <div className="flex items-center gap-2 text-[#42ff6b]">
-            <CheckCircle2 size={20} />
-            <span className="font-semibold">Fully Approved</span>
+      {/* Non-approval review indicator for Asman PBJ */}
+      <div className="pt-4 border-t border-[#e5e7eb]">
+        <div className="flex items-start gap-3 p-3 rounded-lg bg-[#f9fafb] border border-[#e5e7eb]">
+          <span
+            className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 ${
+              pbjReview?.reviewedAt
+                ? "bg-[#f0fdf4] text-[#16a34a] border-[#bbf7d0]"
+                : "bg-white text-[#6b7280] border-[#e5e7eb]"
+            }`}
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#111827]">
+                Review Pengadaan (Asman PBJ)
+              </span>
+              <span className="text-xs text-[#6b7280]">Non-approval</span>
+            </div>
+            {pbjReview?.reviewedAt ? (
+              <>
+                <p className="text-xs text-[#15803d] tabular-nums">
+                  Direview oleh {pbjReview.reviewedByName || "Asman PBJ"} ·{" "}
+                  {formatDateTime(pbjReview.reviewedAt)} WIB
+                </p>
+                {pbjReview.note && (
+                  <p className="text-xs text-[#4b5563] mt-1">{pbjReview.note}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-[#6b7280]">
+                Belum direview PBJ. PBJ tetap dapat melakukan validasi maupun revisi setelah persetujuan final.
+              </p>
+            )}
           </div>
-          <p className="text-xs text-gray-300 mt-1">
-            This TOR has been approved by all required approvers.
-          </p>
         </div>
-      )}
+      </div>
     </div>
   );
 }

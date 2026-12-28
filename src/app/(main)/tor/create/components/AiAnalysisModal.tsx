@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   X,
-  Sparkles,
+  FileSearch,
   AlertTriangle,
   AlertCircle,
   CheckCircle2,
@@ -90,63 +90,58 @@ export default function AiAnalysisModal({
   const statusConfig =
     result?.status === "valid"
       ? {
-          label: "Siap Disubmit",
-          badgeClass: "bg-[#42ff6b]/20 text-[#42ff6b] border-[#42ff6b]/40",
-          borderAccent: "border-[#42ff6b]/40",
-          icon: <CheckCircle2 className="w-5 h-5 text-[#42ff6b]" />,
+          label: "Siap Diajukan",
+          badgeClass: "bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]",
+          icon: <CheckCircle2 className="w-4 h-4 text-[#16a34a]" />,
         }
       : result?.status === "critical_issues"
       ? {
           label: "Perlu Perbaikan Penting",
-          badgeClass: "bg-red-500/20 text-red-300 border-red-500/40",
-          borderAccent: "border-red-500/40",
-          icon: <AlertCircle className="w-5 h-5 text-red-400" />,
+          badgeClass: "bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]",
+          icon: <AlertCircle className="w-4 h-4 text-[#dc2626]" />,
         }
       : {
           label: "Disarankan Revisi",
-          badgeClass: "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
-          borderAccent: "border-yellow-500/40",
-          icon: <AlertTriangle className="w-5 h-5 text-yellow-400" />,
+          badgeClass: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
+          icon: <AlertTriangle className="w-4 h-4 text-[#d97706]" />,
         };
 
   if (isMinimized) {
     return (
-      <div className="fixed bottom-5 right-5 z-40 w-[380px] max-w-[calc(100vw-2rem)] text-white">
-        <div
-          className={`neu-card rounded-2xl border ${
-            error ? "border-red-500/40" : statusConfig.borderAccent
-          } shadow-2xl overflow-hidden flex flex-col`}
-        >
-          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-black/30 border-b border-white/10">
+      <div className="fixed bottom-5 right-5 z-40 w-[380px] max-w-[calc(100vw-2rem)] text-[#111827]">
+        <div className="bg-white rounded-xl border border-[#e5e7eb] shadow-lg overflow-hidden flex flex-col">
+          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-[#f9fafb] border-b border-[#e5e7eb]">
             <button
               type="button"
               onClick={() => setStickyExpanded((v) => !v)}
               className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
               title={stickyExpanded ? "Lipat daftar temuan" : "Tampilkan daftar temuan"}
             >
-              <Sparkles className="w-4 h-4 text-[#42ff6b] shrink-0" />
+              <FileSearch className="w-4 h-4 text-[#374151] shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-white truncate">
-                  Analisa AI {result ? `(${result.score}/100)` : ""}
+                <div className="text-xs font-semibold text-[#111827] truncate tabular-nums">
+                  Hasil Analisa {result ? `(${result.score}/100)` : ""}
                 </div>
-                <div className="text-[10px] text-gray-400 flex items-center gap-1.5">
+                <div className="text-xs text-[#6b7280] flex items-center gap-2 tabular-nums">
                   {analyzing ? (
                     <span>Menganalisa...</span>
                   ) : error ? (
-                    <span className="text-red-400">Analisa gagal</span>
+                    <span className="text-[#dc2626]">Analisa gagal</span>
                   ) : totalFindings === 0 ? (
-                    <span className="text-[#42ff6b]">Siap disubmit</span>
+                    <span className="text-[#15803d]">Siap diajukan</span>
                   ) : (
                     <>
                       {criticalCount > 0 && (
-                        <span className="text-red-300 font-medium">{criticalCount} Kritis</span>
+                        <span className="text-[#b91c1c] font-medium">
+                          {criticalCount} kritis
+                        </span>
                       )}
                       {warningCount > 0 && (
-                        <span className="text-yellow-300 font-medium">{warningCount} Peringatan</span>
+                        <span className="text-[#b45309] font-medium">
+                          {warningCount} peringatan
+                        </span>
                       )}
-                      {infoCount > 0 && (
-                        <span className="text-blue-300">{infoCount} Info</span>
-                      )}
+                      {infoCount > 0 && <span>{infoCount} catatan</span>}
                     </>
                   )}
                 </div>
@@ -157,8 +152,8 @@ export default function AiAnalysisModal({
               <button
                 type="button"
                 onClick={() => setStickyExpanded((v) => !v)}
-                className="p-1.5 rounded-lg neu-btn text-gray-300 hover:text-white cursor-pointer"
-                title={stickyExpanded ? "Perkecil" : "Lihat daftar temuan"}
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#e5e7eb] hover:text-[#111827] cursor-pointer"
+                aria-label={stickyExpanded ? "Lipat panel" : "Buka panel"}
               >
                 {stickyExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5" />
@@ -169,8 +164,8 @@ export default function AiAnalysisModal({
               <button
                 type="button"
                 onClick={onRestore}
-                className="p-1.5 rounded-lg neu-btn text-[#42ff6b] hover:text-white cursor-pointer"
-                title="Buka tampilan penuh"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#e5e7eb] hover:text-[#111827] cursor-pointer"
+                aria-label="Perbesar panel analisa"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
@@ -178,8 +173,8 @@ export default function AiAnalysisModal({
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-red-300 disabled:opacity-40 cursor-pointer"
-                title="Tutup panel analisa"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#fee2e2] hover:text-[#dc2626] disabled:opacity-40 cursor-pointer"
+                aria-label="Tutup panel analisa"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -188,31 +183,34 @@ export default function AiAnalysisModal({
 
           {stickyExpanded && (
             <>
-              <div className="p-3 overflow-y-auto max-h-[45vh] space-y-2 bg-[#1c1c1c]/95">
+              <div className="p-3 overflow-y-auto max-h-[45vh] space-y-2 bg-white">
                 {analyzing ? (
-                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-300">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#42ff6b]" />
-                    <span>Sedang menganalisa ulang...</span>
+                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#6b7280]">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Menganalisa ulang dokumen...</span>
                   </div>
                 ) : error ? (
-                  <p className="text-xs text-red-300 leading-relaxed p-1">{error}</p>
+                  <p className="text-xs text-[#b91c1c] leading-relaxed p-1">{error}</p>
                 ) : result && result.findings.length > 0 ? (
                   result.findings.map((item, idx) => {
                     const dotColor =
                       item.severity === "critical"
-                        ? "bg-red-400"
+                        ? "bg-[#dc2626]"
                         : item.severity === "warning"
-                        ? "bg-yellow-400"
-                        : "bg-blue-400";
+                        ? "bg-[#d97706]"
+                        : "bg-[#2563eb]";
                     return (
                       <div
                         key={`sticky-finding-${idx}`}
-                        className="neu-inset-sm p-2.5 rounded-xl border border-white/5 space-y-1"
+                        className="p-3 rounded-lg bg-[#f9fafb] border border-[#e5e7eb] space-y-1"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 min-w-0">
-                            <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${dotColor}`} />
-                            <span className="text-xs font-semibold text-white leading-snug">
+                            <span
+                              className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${dotColor}`}
+                              aria-hidden="true"
+                            />
+                            <span className="text-xs font-medium text-[#111827] leading-snug">
                               {item.title}
                             </span>
                           </div>
@@ -220,40 +218,41 @@ export default function AiAnalysisModal({
                             <button
                               type="button"
                               onClick={() => onRevise(item.tabId)}
-                              className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-[#42ff6b]/20 text-[10px] text-[#42ff6b] shrink-0 flex items-center gap-0.5 cursor-pointer"
-                              title={`Lompat ke ${item.tabLabel || item.tabId}`}
+                              className="px-2 py-0.5 rounded bg-white border border-[#e5e7eb] hover:bg-[#f3f4f6] text-xs text-[#374151] shrink-0 flex items-center gap-0.5 cursor-pointer"
                             >
-                              <span>{item.tabLabel?.replace(/^Tab \d+:\s*/, "") || item.tabId}</span>
-                              <ArrowUpRight className="w-2.5 h-2.5" />
+                              <span>
+                                {item.tabLabel?.replace(/^Tab \d+:\s*/, "") || item.tabId}
+                              </span>
+                              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                             </button>
                           )}
                         </div>
-                        <p className="text-[11px] text-gray-300 leading-relaxed pl-4">
+                        <p className="text-xs text-[#4b5563] leading-relaxed pl-4">
                           {item.detail}
                         </p>
                         {item.suggestion && (
-                          <p className="text-[11px] text-[#42ff6b]/85 leading-relaxed pl-4">
-                            <strong>Saran:</strong> {item.suggestion}
+                          <p className="text-xs text-[#15803d] leading-relaxed pl-4">
+                            Saran: {item.suggestion}
                           </p>
                         )}
                       </div>
                     );
                   })
                 ) : (
-                  <div className="py-4 text-center text-xs text-[#42ff6b]">
-                    Tidak ada temuan. Dokumen siap disubmit!
+                  <div className="py-4 text-center text-xs text-[#15803d]">
+                    Tidak ada temuan. Dokumen siap diajukan.
                   </div>
                 )}
               </div>
 
-              <div className="px-3 py-2.5 border-t border-white/10 bg-black/30 flex items-center justify-between gap-2">
+              <div className="px-3 py-2.5 border-t border-[#e5e7eb] bg-[#f9fafb] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={onRetry}
                   disabled={analyzing || submitting}
-                  className="neu-btn px-2.5 py-1.5 text-[11px] text-gray-200 hover:text-white flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  className="h-8 px-2.5 bg-white border border-[#e5e7eb] rounded-lg text-xs text-[#374151] hover:bg-[#f3f4f6] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   Analisa Ulang
                 </button>
 
@@ -261,14 +260,14 @@ export default function AiAnalysisModal({
                   type="button"
                   onClick={onProceedSubmit}
                   disabled={analyzing || submitting}
-                  className="neu-btn-accent px-3.5 py-1.5 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  className="h-8 px-3 bg-[#111827] text-white hover:bg-[#1f2937] rounded-lg text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   {submitting ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
                   ) : (
-                    <Send className="w-3 h-3" />
+                    <Send className="w-3 h-3" aria-hidden="true" />
                   )}
-                  {submitting ? "Mengirim..." : "Langsung Submit"}
+                  {submitting ? "Mengirim..." : "Langsung Ajukan"}
                 </button>
               </div>
             </>
@@ -279,42 +278,47 @@ export default function AiAnalysisModal({
   }
 
   return (
-    <div className="neu-modal fixed inset-0 z-50 flex items-center justify-center p-4 text-white">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 text-[#111827]"
+    >
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40"
         onClick={() => {
           if (!submitting) onMinimize();
         }}
+        aria-hidden="true"
       />
 
       <div
-        className="relative neu-card max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-white/10"
+        className="relative bg-white max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden rounded-xl border border-[#e5e7eb] shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl neu-inset-sm flex items-center justify-center text-[#42ff6b]">
-              <Sparkles className="w-5 h-5" />
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e7eb] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#f3f4f6] flex items-center justify-center text-[#111827]">
+              <FileSearch className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">
-                Analisa Validasi AI Sebelum Submit
+              <h2 className="text-base font-semibold text-[#111827]">
+                Hasil Analisa Dokumen TOR
               </h2>
-              <p className="text-xs text-gray-400">
-                Pemeriksaan otomatis Tab 1–6 (konsistensi angka, kelengkapan, dan typo)
+              <p className="text-xs text-[#6b7280]">
+                Pemeriksaan Tab 1 sampai Tab 6 sebelum pengajuan
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             {!analyzing && (
               <button
                 type="button"
                 onClick={onMinimize}
                 disabled={submitting}
-                className="p-1.5 rounded-lg neu-btn text-gray-300 hover:text-[#42ff6b] disabled:opacity-40 cursor-pointer"
-                title="Minimize ke panel sticky sambil revisi"
-                aria-label="Minimize modal"
+                className="w-8 h-8 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] disabled:opacity-40 cursor-pointer"
+                title="Perkecil ke pojok kanan bawah saat revisi"
+                aria-label="Perkecil panel analisa"
               >
                 <Minimize2 className="w-4 h-4" />
               </button>
@@ -323,178 +327,166 @@ export default function AiAnalysisModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="p-1.5 rounded-lg neu-btn text-gray-400 hover:text-white disabled:opacity-40 cursor-pointer"
-              title="Tutup"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] disabled:opacity-40 cursor-pointer"
               aria-label="Tutup modal"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
+        <div className="p-5 overflow-y-auto flex-1 space-y-5">
           {analyzing && (
-            <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="relative">
-                <Loader2 className="w-12 h-12 animate-spin text-[#42ff6b]" />
-                <Sparkles className="w-5 h-5 text-[#42ff6b] absolute -top-1 -right-1 animate-pulse" />
-              </div>
-              <div className="space-y-1.5 max-w-md">
-                <h3 className="text-base font-semibold text-white">
-                  AI sedang menganalisa dokumen TOR Anda...
+            <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+              <Loader2 className="w-8 h-8 animate-spin text-[#111827]" />
+              <div className="space-y-1 max-w-md">
+                <h3 className="text-sm font-semibold text-[#111827]">
+                  Menganalisa dokumen TOR...
                 </h3>
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Memeriksa konsistensi RAB & PPN, periode jadwal pelaksanaan, kelengkapan
-                  lembar pengesahan & lampiran, serta typo penulisan di Tab 1–6.
+                <p className="text-xs text-[#6b7280] leading-relaxed">
+                  Memeriksa konsistensi angka RAB, jadwal pelaksanaan, kelengkapan pengesahan dan lampiran, serta salah ketik.
                 </p>
               </div>
             </div>
           )}
 
           {!analyzing && error && (
-            <div className="neu-inset-sm p-5 border border-red-500/30 rounded-xl space-y-3">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-red-300">
-                    Analisa AI Tidak Dapat Dijalankan
-                  </h3>
-                  <p className="text-xs text-gray-300 leading-relaxed">{error}</p>
-                  <p className="text-[11px] text-gray-400 pt-1">
-                    Anda tetap dapat mengulangi analisa, kembali merevisi dokumen, atau langsung
-                    melanjutkan submit tanpa analisa AI.
-                  </p>
-                </div>
+            <div className="p-4 bg-[#fef2f2] border border-[#fecaca] rounded-lg flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-[#dc2626] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-[#991b1b]">
+                  Analisa tidak dapat dijalankan
+                </h3>
+                <p className="text-xs text-[#b91c1c] leading-relaxed">{error}</p>
+                <p className="text-xs text-[#6b7280] pt-1">
+                  Anda tetap bisa mencoba ulang, kembali merevisi dokumen, atau langsung mengajukan tanpa analisa.
+                </p>
               </div>
             </div>
           )}
 
           {!analyzing && !error && result && (
             <>
-              <div className="neu-inset-sm p-5 rounded-xl space-y-3 border border-white/5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 bg-[#f9fafb] border border-[#e5e7eb] rounded-lg space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     {statusConfig.icon}
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusConfig.badgeClass}`}
+                      className={`px-2 py-0.5 rounded-md text-xs font-medium border ${statusConfig.badgeClass}`}
                     >
                       {statusConfig.label}
                     </span>
-                    <span className="text-xs text-gray-400">
-                      Skor Kesiapan:{" "}
-                      <strong className="text-white font-semibold">{result.score}/100</strong>
+                    <span className="text-xs text-[#6b7280] tabular-nums">
+                      Skor:{" "}
+                      <strong className="text-[#111827] font-semibold">
+                        {result.score}/100
+                      </strong>
                     </span>
                   </div>
 
-                  <span className="px-2.5 py-1 rounded-lg bg-white/5 text-[11px] font-mono text-gray-300 uppercase">
-                    {result.provider} • {result.model}
+                  <span className="text-xs font-mono text-[#6b7280] uppercase">
+                    {result.provider} / {result.model}
                   </span>
                 </div>
 
-                <p className="text-sm text-gray-200 leading-relaxed">{result.summary}</p>
+                <p className="text-sm text-[#374151] leading-relaxed">{result.summary}</p>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                  <span className="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-500/25">
+                <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                  <span className="text-[#b91c1c]">
                     Kritis: <strong>{criticalCount}</strong>
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-yellow-500/15 text-yellow-300 border border-yellow-500/25">
+                  <span className="text-[#b45309]">
                     Peringatan: <strong>{warningCount}</strong>
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                  <span className="text-[#4b5563]">
                     Catatan: <strong>{infoCount}</strong>
                   </span>
                 </div>
               </div>
 
               {groupedFindings.length === 0 ? (
-                <div className="neu-inset-sm p-6 rounded-xl text-center space-y-2 border border-[#42ff6b]/20">
-                  <CheckCircle2 className="w-10 h-10 text-[#42ff6b] mx-auto" />
-                  <h3 className="text-sm font-semibold text-white">
-                    Tidak Ditemukan Kesalahan atau Inkonsistensi
+                <div className="p-6 rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] text-center space-y-1.5">
+                  <CheckCircle2 className="w-8 h-8 text-[#16a34a] mx-auto" />
+                  <h3 className="text-sm font-semibold text-[#15803d]">
+                    Tidak ditemukan kesalahan atau inkonsistensi
                   </h3>
-                  <p className="text-xs text-gray-400">
-                    Dokumen TOR Anda terlihat konsisten dan siap untuk disubmit ke tahap approval.
+                  <p className="text-xs text-[#166534]">
+                    Dokumen TOR siap diajukan ke tahap persetujuan.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-white tracking-wide uppercase">
-                    Temuan Utama & Analisis Validasi
+                  <h3 className="text-sm font-semibold text-[#111827]">
+                    Temuan Validasi
                   </h3>
 
                   {groupedFindings.map((group, gIdx) => (
-                    <div key={group.category} className="space-y-2.5">
-                      <h4 className="text-sm font-semibold text-[#42ff6b]">
+                    <div key={group.category} className="space-y-2">
+                      <h4 className="text-xs font-semibold text-[#4b5563]">
                         {gIdx + 1}. {group.category}
                       </h4>
 
-                      <div className="space-y-2.5">
+                      <div className="divide-y divide-[#e5e7eb] border border-[#e5e7eb] rounded-lg overflow-hidden bg-white">
                         {group.items.map((item, idx) => {
-                          const sevStyle =
+                          const sev =
                             item.severity === "critical"
                               ? {
-                                  border: "border-red-500/30",
-                                  badge: "bg-red-500/20 text-red-300",
+                                  badge: "bg-[#fef2f2] text-[#b91c1c]",
                                   label: "Kritis",
-                                  icon: <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />,
+                                  icon: <AlertCircle className="w-4 h-4 text-[#dc2626] shrink-0 mt-0.5" />,
                                 }
                               : item.severity === "warning"
                               ? {
-                                  border: "border-yellow-500/30",
-                                  badge: "bg-yellow-500/20 text-yellow-300",
+                                  badge: "bg-[#fffbeb] text-[#b45309]",
                                   label: "Peringatan",
-                                  icon: <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />,
+                                  icon: <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" />,
                                 }
                               : {
-                                  border: "border-blue-500/30",
-                                  badge: "bg-blue-500/20 text-blue-300",
-                                  label: "Info",
-                                  icon: <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />,
+                                  badge: "bg-[#eff6ff] text-[#1d4ed8]",
+                                  label: "Catatan",
+                                  icon: <Info className="w-4 h-4 text-[#2563eb] shrink-0 mt-0.5" />,
                                 };
 
                           return (
                             <div
                               key={`${group.category}-${idx}`}
-                              className={`neu-inset-sm p-4 rounded-xl border ${sevStyle.border} space-y-2`}
+                              className="p-3.5 hover:bg-[#f9fafb] transition-colors flex items-start justify-between gap-3"
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-start gap-2.5">
-                                  {sevStyle.icon}
-                                  <div className="space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="text-sm font-semibold text-white">
-                                        {item.title}
-                                      </span>
-                                      <span
-                                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${sevStyle.badge}`}
-                                      >
-                                        {sevStyle.label}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-gray-300 leading-relaxed">
-                                      {item.detail}
-                                    </p>
-                                    {item.suggestion && (
-                                      <p className="text-xs text-[#42ff6b]/90 leading-relaxed pt-0.5">
-                                        <strong>Saran:</strong> {item.suggestion}
-                                      </p>
-                                    )}
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                {sev.icon}
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-medium text-[#111827]">
+                                      {item.title}
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-xs font-medium ${sev.badge}`}
+                                    >
+                                      {sev.label}
+                                    </span>
                                   </div>
+                                  <p className="text-xs text-[#4b5563] leading-relaxed">
+                                    {item.detail}
+                                  </p>
+                                  {item.suggestion && (
+                                    <p className="text-xs text-[#15803d] leading-relaxed">
+                                      Saran: {item.suggestion}
+                                    </p>
+                                  )}
                                 </div>
-
-                                {item.tabId && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onRevise(item.tabId)}
-                                    disabled={submitting}
-                                    className="neu-btn px-2.5 py-1.5 text-[11px] text-gray-200 hover:text-[#42ff6b] shrink-0 flex items-center gap-1 cursor-pointer"
-                                    title={`Buka ${item.tabLabel || item.tabId} dan minimize panel analisa`}
-                                  >
-                                    <span>{item.tabLabel || item.tabId}</span>
-                                    <ArrowUpRight className="w-3 h-3" />
-                                  </button>
-                                )}
                               </div>
+
+                              {item.tabId && (
+                                <button
+                                  type="button"
+                                  onClick={() => onRevise(item.tabId)}
+                                  disabled={submitting}
+                                  className="h-7 px-2.5 bg-white border border-[#e5e7eb] rounded-md text-xs text-[#374151] hover:bg-[#f3f4f6] shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <span>{item.tabLabel || item.tabId}</span>
+                                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
                           );
                         })}
@@ -507,48 +499,48 @@ export default function AiAnalysisModal({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-black/20">
+        <div className="px-5 py-3.5 border-t border-[#e5e7eb] bg-[#f9fafb] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div>
             {!analyzing && (
               <button
                 type="button"
                 onClick={onRetry}
                 disabled={submitting}
-                className="neu-btn px-3.5 py-2 text-xs text-gray-300 hover:text-white flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                className="h-9 px-3 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Analisa Ulang
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onRevise()}
               disabled={submitting}
-              className="neu-btn px-4 py-2.5 text-xs font-semibold text-yellow-300 border border-yellow-500/30 hover:text-yellow-200 flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+              className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#111827] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <PencilLine className="w-4 h-4" />
-              Revisi / Perbaiki Dulu
+              <PencilLine className="w-4 h-4" aria-hidden="true" />
+              Revisi Dulu
             </button>
 
             <button
               type="button"
               onClick={onProceedSubmit}
               disabled={analyzing || submitting}
-              className="neu-btn-accent px-5 py-2.5 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+              className="h-9 px-4 bg-[#111827] text-white hover:bg-[#1f2937] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4" aria-hidden="true" />
               )}
               {submitting
                 ? "Mengirim..."
                 : error
-                ? "Tetap Submit Tanpa Analisa"
-                : "Langsung Submit"}
+                ? "Ajukan Tanpa Analisa"
+                : "Langsung Ajukan"}
             </button>
           </div>
         </div>

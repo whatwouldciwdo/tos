@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  FileText,
-  CheckCircle2,
-  Clock,
-  FileEdit,
-  Timer,
-  ShieldAlert,
-} from "lucide-react";
+import { FileText, CheckCircle2, Clock, FileEdit, Timer } from "lucide-react";
+import { formatNumber } from "@/lib/format";
 
 export interface OverallTorStats {
   total: number;
@@ -22,112 +16,66 @@ interface OverallTorSummaryProps {
 }
 
 export default function OverallTorSummary({ stats }: OverallTorSummaryProps) {
+  const cards = [
+    {
+      label: "Total TOR",
+      value: formatNumber(stats.total),
+      meta: "Seluruh bidang",
+      icon: FileText,
+      iconColor: "text-[#374151]",
+    },
+    {
+      label: "Disetujui",
+      value: formatNumber(stats.completed),
+      meta: "Final approved",
+      icon: CheckCircle2,
+      iconColor: "text-[#16a34a]",
+    },
+    {
+      label: "Sedang Review",
+      value: formatNumber(stats.inProgress),
+      meta: "Dalam persetujuan",
+      icon: Clock,
+      iconColor: "text-[#2563eb]",
+    },
+    {
+      label: "Draft",
+      value: formatNumber(stats.drafts),
+      meta: "Belum diajukan",
+      icon: FileEdit,
+      iconColor: "text-[#6b7280]",
+    },
+    {
+      label: "Rata-rata Selesai",
+      value: stats.avgDurationFormatted,
+      meta: "Dari submit ke selesai",
+      icon: Timer,
+      iconColor: "text-[#4b5563]",
+    },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-[#42ff6b]">
-            <FileText size={18} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-white tracking-wide">
-                Ringkasan Jumlah TOR Keseluruhan
-              </h3>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#42ff6b]/15 text-[#42ff6b] border border-[#42ff6b]/30">
-                <ShieldAlert size={11} />
-                ADMIN ONLY
-              </span>
+    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      {cards.map((card, idx) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.label}
+            className={`bg-white border border-[#e5e7eb] rounded-xl px-3.5 py-2.5 ${
+              idx === 4 ? "col-span-2 lg:col-span-1" : ""
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#6b7280]">{card.label}</span>
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${card.iconColor}`} aria-hidden="true" />
             </div>
-            <p className="text-xs text-gray-400">
-              Statistik agregat seluruh dokumen TOR dari semua bidang di sistem.
-            </p>
-          </div>
-        </div>
-
-        <div className="neu-inset-sm px-3.5 py-1.5 self-start sm:self-auto rounded-lg">
-          <span className="text-xs text-gray-300">
-            Total Sistem: <strong className="text-[#42ff6b] font-bold">{stats.total} Dokumen</strong>
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="neu-card-sm p-4 relative overflow-hidden group hover:border-blue-500/40 transition">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              Total TOR
-            </span>
-            <div className="w-8 h-8 rounded-full neu-inset-sm flex items-center justify-center text-blue-400">
-              <FileText size={16} />
+            <div className="mt-1 text-xl font-semibold text-[#111827] tabular-nums truncate">
+              {card.value}
             </div>
+            <p className="text-[11px] text-[#6b7280]">{card.meta}</p>
           </div>
-          <div className="text-2xl font-bold text-white tracking-tight">
-            {stats.total}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Keseluruhan Dokumen</p>
-        </div>
-
-        <div className="neu-card-sm p-4 relative overflow-hidden group hover:border-[#42ff6b]/40 transition border-[#42ff6b]/20">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[#42ff6b] uppercase tracking-wider">
-              TOR Selesai
-            </span>
-            <div className="w-8 h-8 rounded-full neu-inset-sm flex items-center justify-center text-[#42ff6b]">
-              <CheckCircle2 size={16} />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-[#42ff6b] tracking-tight">
-            {stats.completed}
-          </div>
-          <p className="text-[11px] text-emerald-400/80 mt-1">Final Approved</p>
-        </div>
-
-        <div className="neu-card-sm p-4 relative overflow-hidden group hover:border-amber-500/40 transition">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-              Sedang Review
-            </span>
-            <div className="w-8 h-8 rounded-full neu-inset-sm flex items-center justify-center text-amber-400">
-              <Clock size={16} />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-amber-400 tracking-tight">
-            {stats.inProgress}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Tahap Persetujuan</p>
-        </div>
-
-        <div className="neu-card-sm p-4 relative overflow-hidden group hover:border-gray-500/40 transition">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              Draft
-            </span>
-            <div className="w-8 h-8 rounded-full neu-inset-sm flex items-center justify-center text-gray-400">
-              <FileEdit size={16} />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-gray-300 tracking-tight">
-            {stats.drafts}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Belum Disubmit</p>
-        </div>
-
-        <div className="neu-card-sm p-4 relative overflow-hidden col-span-2 sm:col-span-1 group hover:border-purple-500/40 transition">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-purple-400 uppercase tracking-wider">
-              Rata-rata Selesai
-            </span>
-            <div className="w-8 h-8 rounded-full neu-inset-sm flex items-center justify-center text-purple-400">
-              <Timer size={16} />
-            </div>
-          </div>
-          <div className="text-xl font-bold text-purple-300 tracking-tight">
-            {stats.avgDurationFormatted}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Durasi dari Submit</p>
-        </div>
-      </div>
+        );
+      })}
     </div>
   );
 }

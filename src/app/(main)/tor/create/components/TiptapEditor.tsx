@@ -518,7 +518,7 @@ const MenuBar = ({ editor, promptModal }: any) => {
   };
 
   return (
-    <div className="border-b-2 border-gray-300 bg-gradient-to-b from-gray-50 to-gray-100 p-3 flex flex-wrap gap-2 items-center shadow-sm">
+    <div className="sticky top-14 lg:top-0 z-20 rounded-t-lg border-b border-[#e5e7eb] bg-[#f9fafb] p-3 flex flex-wrap gap-2 items-center">
       <input
         ref={fileInputRef}
         type="file"
@@ -1185,11 +1185,13 @@ export default function TiptapEditor({
             {label} {required && <span className="text-red-500">*</span>}
           </label>
         )}
-        <div className={`border rounded-lg overflow-hidden shadow-sm ${
-          readOnly ? "border-gray-200 bg-gray-50 pointer-events-none" : "border-gray-300 bg-white"
+        <div className={`border rounded-lg ${
+          readOnly ? "border-[#e5e7eb] bg-[#f9fafb] pointer-events-none" : "border-[#d1d5db] bg-white"
         }`}>
           {!readOnly && <MenuBar editor={editor} promptModal={promptModal} />}
-          <EditorContent editor={editor} />
+          <div className="rounded-b-lg">
+            <EditorContent editor={editor} />
+          </div>
         </div>
       </div>
       

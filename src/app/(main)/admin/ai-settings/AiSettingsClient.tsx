@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Sparkles,
   Save,
   PlugZap,
   Eye,
@@ -215,7 +214,7 @@ export default function AiSettingsClient() {
 
       setTestResult({
         success: true,
-        message: data.reply || "Koneksi AI berhasil!",
+        message: data.reply || "Koneksi AI berhasil.",
         latencyMs: data.latencyMs,
         model: data.model,
       });
@@ -234,9 +233,9 @@ export default function AiSettingsClient() {
 
   if (loading) {
     return (
-      <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12 flex items-center justify-center">
-        <div className="flex items-center gap-3 text-gray-300">
-          <Loader2 className="w-5 h-5 animate-spin text-[#42ff6b]" />
+      <div className="min-h-screen bg-[#f6f7f9] text-[#111827] flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-[#6b7280]">
+          <Loader2 className="w-4 h-4 animate-spin" />
           <span>Memuat pengaturan AI...</span>
         </div>
       </div>
@@ -244,77 +243,78 @@ export default function AiSettingsClient() {
   }
 
   return (
-    <div className="min-h-screen neu-bg text-white px-6 py-10 md:px-12">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <header className="neu-card p-6 md:p-7 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-[#42ff6b] mb-2 transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Kembali ke Super Admin Panel
-            </Link>
-            <h1 className="text-2xl md:text-3xl font-semibold flex items-center gap-2.5">
-              <Sparkles className="w-7 h-7 text-[#42ff6b]" />
-              Pengaturan AI Analisa TOR
-            </h1>
-            <p className="text-sm text-gray-300 mt-1">
-              Konfigurasi provider AI (Gemini, ChatGPT, Claude, atau LLM Lokal) untuk menganalisa
-              kelengkapan, inkonsistensi angka, dan typo pada TOR (Tab 1–6) sebelum disubmit.
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+      <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
+        <div className="flex items-center gap-2 text-sm">
+          <Link href="/admin" className="text-[#6b7280] hover:text-[#111827]">
+            Admin
+          </Link>
+          <span className="text-[#d1d5db]">/</span>
+          <h1 className="font-semibold text-[#111827]">Pengaturan AI</h1>
+        </div>
+      </header>
 
-          <div className="neu-inset-sm px-4 py-3 flex items-center gap-3 shrink-0">
-            <div>
-              <div className="text-xs font-semibold text-white">Analisa Pre-Submit</div>
-              <div className="text-[11px] text-gray-400">
-                {isEnabled ? "Aktif saat klik Submit" : "Dinonaktifkan"}
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-sm text-[#4b5563] hover:text-[#111827]"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Kembali ke Admin</span>
+          </Link>
+
+          <div className="flex items-center gap-3 bg-white border border-[#e5e7eb] rounded-lg px-3.5 py-2">
+            <div className="text-xs">
+              <div className="font-medium text-[#111827]">Analisa Pre-Submit</div>
+              <div className="text-[#6b7280]">
+                {isEnabled ? "Aktif" : "Nonaktif"}
               </div>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={isEnabled}
+              aria-label="Aktifkan analisa AI"
               onClick={() => setIsEnabled((v) => !v)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                isEnabled ? "bg-[#42ff6b]" : "bg-gray-600"
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
+                isEnabled ? "bg-[#111827]" : "bg-[#d1d5db]"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-black transition-transform ${
-                  isEnabled ? "translate-x-6" : "translate-x-1"
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                  isEnabled ? "translate-x-4.5" : "translate-x-1"
                 }`}
               />
             </button>
           </div>
-        </header>
+        </div>
 
         {feedback && (
           <div
-            className={`neu-card p-4 border flex items-start gap-3 ${
+            className={`px-4 py-3 rounded-lg border flex items-start gap-2.5 text-sm ${
               feedback.type === "success"
-                ? "border-[#42ff6b]/40 text-[#42ff6b]"
-                : "border-red-500/40 text-red-400"
+                ? "bg-[#f0fdf4] border-[#bbf7d0] text-[#15803d]"
+                : "bg-[#fef2f2] border-[#fecaca] text-[#b91c1c]"
             }`}
           >
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             ) : (
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             )}
-            <p className="text-sm">{feedback.message}</p>
+            <span>{feedback.message}</span>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-6">
-          <section className="neu-card p-6 space-y-4">
+        <form onSubmit={handleSave} className="max-w-4xl space-y-5">
+          <section className="bg-white border border-[#e5e7eb] rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-[#42ff6b]" />
-              <h2 className="text-base font-semibold">1. Pilih Provider AI</h2>
+              <Cpu className="w-4 h-4 text-[#4b5563]" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-[#111827]">Provider AI</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {providerList.map((pid) => {
                 const p = presets?.[pid];
                 if (!p) return null;
@@ -324,28 +324,28 @@ export default function AiSettingsClient() {
                     key={pid}
                     type="button"
                     onClick={() => handleSelectProvider(pid)}
-                    className={`text-left p-4 rounded-xl transition-all cursor-pointer border ${
+                    className={`text-left p-4 rounded-lg border transition-colors cursor-pointer ${
                       selected
-                        ? "neu-inset-sm border-[#42ff6b]/70 bg-[#42ff6b]/5"
-                        : "neu-btn border-white/5 hover:border-white/15"
+                        ? "border-[#111827] bg-[#f9fafb]"
+                        : "border-[#e5e7eb] bg-white hover:bg-[#f9fafb]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm text-white">{p.label}</span>
+                      <span className="font-medium text-sm text-[#111827]">{p.label}</span>
                       <div className="flex items-center gap-1.5">
                         {pid === "gemini" && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#42ff6b]/20 text-[#42ff6b]">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-[#f3f4f6] text-[#374151]">
                             Default
                           </span>
                         )}
                         {envAvailability[pid] && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300">
-                            ENV Key
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-[#eff6ff] text-[#1d4ed8]">
+                            ENV
                           </span>
                         )}
                       </div>
                     </div>
-                    <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[#6b7280] mt-1 leading-relaxed">
                       {p.description}
                     </p>
                   </button>
@@ -354,16 +354,16 @@ export default function AiSettingsClient() {
             </div>
           </section>
 
-          <section className="neu-card p-6 space-y-5">
+          <section className="bg-white border border-[#e5e7eb] rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#42ff6b]" />
-              <h2 className="text-base font-semibold">
-                2. Model & Kredensial ({activePreset?.label})
+              <KeyRound className="w-4 h-4 text-[#4b5563]" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-[#111827]">
+                Model dan Kredensial ({activePreset?.label})
               </h2>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-300">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[#374151]">
                 Nama Model
               </label>
               <input
@@ -372,20 +372,20 @@ export default function AiSettingsClient() {
                 onChange={(e) => setModel(e.target.value)}
                 placeholder={activePreset?.defaultModel || "gemini-3.5-flash-lite"}
                 required
-                className="w-full px-4 py-2.5 rounded-xl neu-inset-sm bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#42ff6b]"
+                className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
               />
               {activePreset && activePreset.suggestedModels.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-[11px] text-gray-400">Rekomendasi:</span>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-xs text-[#6b7280]">Pilihan:</span>
                   {activePreset.suggestedModels.map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setModel(m)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition cursor-pointer ${
+                      className={`px-2 py-1 rounded-md text-xs font-mono border cursor-pointer ${
                         model === m
-                          ? "bg-[#42ff6b] text-black font-semibold"
-                          : "neu-btn text-gray-300 hover:text-white"
+                          ? "bg-[#111827] text-white border-[#111827]"
+                          : "bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f3f4f6]"
                       }`}
                     >
                       {m}
@@ -395,15 +395,15 @@ export default function AiSettingsClient() {
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-300">
+                <label className="block text-xs font-medium text-[#374151]">
                   API Key{" "}
                   {provider === "local" ? (
-                    <span className="text-gray-500">(Opsional untuk LLM Lokal)</span>
+                    <span className="text-[#6b7280]">(opsional)</span>
                   ) : (
-                    <span className="text-gray-400">
-                      (Fallback env: <code className="text-[#42ff6b]">{activePreset?.envKeyName}</code>)
+                    <span className="text-[#6b7280]">
+                      (fallback env: <code>{activePreset?.envKeyName}</code>)
                     </span>
                   )}
                 </label>
@@ -417,10 +417,10 @@ export default function AiSettingsClient() {
                         setClearApiKey(true);
                         setApiKeyInput("");
                       }}
-                      className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[#dc2626] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Trash2 className="w-3 h-3" />
-                      Hapus API Key tersimpan
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Hapus key tersimpan
                     </button>
                   )}
               </div>
@@ -435,86 +435,65 @@ export default function AiSettingsClient() {
                   }}
                   placeholder={
                     storedMeta.provider === provider && storedMeta.hasApiKey && !clearApiKey
-                      ? `Tersimpan (${storedMeta.maskedApiKey}) — kosongkan jika tidak ingin mengubah`
+                      ? `Tersimpan (${storedMeta.maskedApiKey}) - kosongkan jika tetap`
                       : provider === "local"
-                      ? "Kosongkan jika Ollama/vLLM lokal tidak memakai API key"
+                      ? "Kosongkan jika endpoint lokal tidak memakai API key"
                       : `Masukkan API Key ${activePreset?.label || ""}`
                   }
-                  className="w-full px-4 py-2.5 pr-11 rounded-xl neu-inset-sm bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#42ff6b]"
+                  className="w-full h-10 px-3 pr-10 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer"
-                  aria-label="Toggle API key visibility"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#111827] cursor-pointer"
+                  aria-label="Tampilkan API key"
                 >
                   {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
 
-              <div className="text-[11px] text-gray-400">
-                {clearApiKey ? (
-                  <span className="text-yellow-400">
-                    API Key di database akan dihapus saat disimpan.
-                  </span>
-                ) : storedMeta.provider === provider && storedMeta.apiKeySource === "database" ? (
-                  <span className="text-[#42ff6b]">
-                    Status: Menggunakan API Key tersimpan di database ({storedMeta.maskedApiKey}).
-                  </span>
-                ) : envAvailability[provider] ? (
-                  <span className="text-blue-300">
-                    Status: Tersedia API Key dari environment variable ({activePreset?.envKeyName}).
-                  </span>
-                ) : provider === "local" ? (
-                  <span>Status: Tidak wajib untuk Ollama / LM Studio lokal.</span>
-                ) : (
-                  <span className="text-yellow-400">
-                    Status: Belum ada API Key untuk {activePreset?.label}. Masukkan API Key agar analisa dapat berjalan.
-                  </span>
-                )}
-              </div>
+              <p className="text-xs text-[#6b7280]">
+                {clearApiKey
+                  ? "API Key di database akan dihapus saat disimpan."
+                  : storedMeta.provider === provider && storedMeta.apiKeySource === "database"
+                  ? `Menggunakan API Key database (${storedMeta.maskedApiKey}).`
+                  : envAvailability[provider]
+                  ? `Tersedia dari environment variable (${activePreset?.envKeyName}).`
+                  : provider === "local"
+                  ? "Opsional untuk Ollama / LM Studio lokal."
+                  : `Belum ada API Key untuk ${activePreset?.label}.`}
+              </p>
             </div>
 
             {(provider === "local" || provider === "openai" || provider === "claude") && (
-              <div className="space-y-2">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-gray-300">
-                  <Server className="w-3.5 h-3.5 text-gray-400" />
-                  Base URL Endpoint{" "}
-                  {provider === "local" ? (
-                    <span className="text-[#42ff6b]">(Wajib untuk LLM Lokal)</span>
-                  ) : (
-                    <span className="text-gray-500">(Opsional — default resmi)</span>
-                  )}
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#374151]">
+                  <Server className="w-3.5 h-3.5 text-[#6b7280]" aria-hidden="true" />
+                  <span>Base URL Endpoint</span>
                 </label>
                 <input
                   type="url"
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder={activePreset?.defaultBaseUrl || "http://localhost:11434/v1"}
-                  className="w-full px-4 py-2.5 rounded-xl neu-inset-sm bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#42ff6b]"
+                  className="w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
                 />
-                {provider === "local" && (
-                  <p className="text-[11px] text-gray-400">
-                    Contoh: <code className="text-gray-300">http://localhost:11434/v1</code> (Ollama),{" "}
-                    <code className="text-gray-300">http://localhost:1234/v1</code> (LM Studio), atau IP server GPU internal PLN.
-                  </p>
-                )}
               </div>
             )}
           </section>
 
-          <section className="neu-card p-6 space-y-5">
+          <section className="bg-white border border-[#e5e7eb] rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[#42ff6b]" />
-              <h2 className="text-base font-semibold">3. Parameter & Aturan Validasi Tambahan</h2>
+              <Sliders className="w-4 h-4 text-[#4b5563]" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-[#111827]">
+                Parameter dan Instruksi Tambahan
+              </h2>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <label className="font-medium text-gray-300">
-                  Temperature (Tingkat Ketelitian)
-                </label>
-                <span className="font-mono text-[#42ff6b] font-semibold">
+                <label className="font-medium text-[#374151]">Temperature</label>
+                <span className="font-mono font-semibold text-[#111827] tabular-nums">
                   {temperature.toFixed(1)}
                 </span>
               </div>
@@ -525,85 +504,84 @@ export default function AiSettingsClient() {
                 step={0.1}
                 value={temperature}
                 onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                className="w-full accent-[#42ff6b] cursor-pointer"
+                className="w-full accent-[#111827] cursor-pointer"
               />
-              <p className="text-[11px] text-gray-400">
-                Nilai rendah (0.0–0.3) direkomendasikan agar analisa lebih faktual, konsisten, dan tidak berhalusinasi.
+              <p className="text-xs text-[#6b7280]">
+                Nilai rendah (0.0 sampai 0.3) menghasilkan validasi yang lebih konsisten.
               </p>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-300">
-                Instruksi Validasi Tambahan Khusus Unit / Perusahaan (Opsional)
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[#374151]">
+                Instruksi Tambahan Khusus Unit (opsional)
               </label>
               <textarea
                 rows={4}
                 value={customInstructions}
                 onChange={(e) => setCustomInstructions(e.target.value)}
-                placeholder="Contoh: Pastikan istilah overhaul konsisten (OH MI+), cek PPN 11%, dan pastikan syarat K3 / CSMS tercantum pada persyaratan penyedia."
-                className="w-full px-4 py-3 rounded-xl neu-inset-sm bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#42ff6b]"
+                placeholder="Contoh: pastikan istilah overhaul konsisten, cek PPN 11%, dan syarat K3 tercantum."
+                className="w-full px-3 py-2.5 bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
               />
             </div>
           </section>
 
           {testResult && (
             <div
-              className={`neu-card p-4 border flex items-start gap-3 ${
+              className={`p-4 rounded-lg border flex items-start gap-2.5 text-sm ${
                 testResult.success
-                  ? "border-[#42ff6b]/40 bg-[#42ff6b]/5"
-                  : "border-red-500/40 bg-red-500/5"
+                  ? "bg-[#f0fdf4] border-[#bbf7d0] text-[#15803d]"
+                  : "bg-[#fef2f2] border-[#fecaca] text-[#b91c1c]"
               }`}
             >
               {testResult.success ? (
-                <CheckCircle2 className="w-5 h-5 text-[#42ff6b] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               )}
-              <div className="text-sm space-y-1">
-                <div className="font-semibold text-white">
+              <div className="space-y-0.5">
+                <div className="font-medium">
                   {testResult.success
-                    ? `Koneksi Berhasil (${testResult.model} • ${testResult.latencyMs} ms)`
-                    : "Pengujian Koneksi Gagal"}
+                    ? `Koneksi berhasil (${testResult.model}, ${testResult.latencyMs} ms)`
+                    : "Pengujian koneksi gagal"}
                 </div>
-                <p className="text-xs text-gray-300">{testResult.message}</p>
+                <p className="text-xs">{testResult.message}</p>
               </div>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="text-xs text-gray-400">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#6b7280] tabular-nums">
               {storedMeta.updatedAt && (
                 <span>
-                  Terakhir diperbarui:{" "}
-                  {new Date(storedMeta.updatedAt).toLocaleString("id-ID")}
+                  Terakhir diperbarui: {new Date(storedMeta.updatedAt).toLocaleString("id-ID")}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleTestConnection}
                 disabled={testing || saving}
-                className="neu-btn px-4 py-2.5 text-xs font-semibold text-blue-300 hover:text-blue-200 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="h-9 px-3.5 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {testing ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <PlugZap className="w-4 h-4" />
+                  <PlugZap className="w-4 h-4" aria-hidden="true" />
                 )}
-                {testing ? "Menguji Koneksi..." : "Uji Koneksi AI"}
+                {testing ? "Menguji..." : "Uji Koneksi"}
               </button>
 
               <button
                 type="submit"
                 disabled={saving || testing}
-                className="neu-btn-accent px-5 py-2.5 text-xs font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="h-9 px-4 bg-[#111827] text-white hover:bg-[#1f2937] rounded-lg text-sm font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Save className="w-4 h-4" />
+                  <Save className="w-4 h-4" aria-hidden="true" />
                 )}
                 {saving ? "Menyimpan..." : "Simpan Pengaturan"}
               </button>
