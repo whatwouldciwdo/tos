@@ -10,8 +10,6 @@ import {
   Plus,
   Search,
   FileText,
-  SlidersHorizontal,
-  ScrollText,
   ArrowUpRight,
   CheckCircle2,
   RotateCcw,
@@ -21,7 +19,15 @@ import {
   Clock,
   ClipboardCheck,
   Maximize2,
+  FolderKanban,
+  LayoutDashboard,
+  Files,
+  FileCheck2,
+  FileEdit,
+  BadgeCheck,
+  FilePlus2,
 } from "lucide-react";
+import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
 import { isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
@@ -33,13 +39,51 @@ type PageProps = {
   }>;
 };
 
-const ACTIVITY_LABELS: Record<string, { label: string; icon: typeof Send; className: string }> = {
-  SUBMIT: { label: "Diajukan", icon: Send, className: "text-[#2563eb] bg-[#eff6ff]" },
-  APPROVE: { label: "Disetujui", icon: CheckCircle2, className: "text-[#16a34a] bg-[#f0fdf4]" },
-  REVISE: { label: "Revisi", icon: RotateCcw, className: "text-[#d97706] bg-[#fffbeb]" },
-  REJECT: { label: "Ditolak", icon: XCircle, className: "text-[#dc2626] bg-[#fef2f2]" },
-  EXPORT: { label: "Ekspor", icon: Download, className: "text-[#374151] bg-[#f3f4f6]" },
-  REVIEW: { label: "Review PBJ", icon: ClipboardCheck, className: "text-[#0369a1] bg-[#f0f9ff]" },
+const ACTIVITY_LABELS: Record<
+  string,
+  {
+    label: string;
+    icon: typeof Send;
+    pillClass: string;
+    dotClass: string;
+  }
+> = {
+  SUBMIT: {
+    label: "Diajukan",
+    icon: Send,
+    pillClass: "bg-[#eff6ff] text-[#2563eb]",
+    dotClass: "bg-[#2563eb]",
+  },
+  APPROVE: {
+    label: "Disetujui",
+    icon: CheckCircle2,
+    pillClass: "bg-[#f0fdf4] text-[#15803d]",
+    dotClass: "bg-[#16a34a]",
+  },
+  REVISE: {
+    label: "Perlu Revisi",
+    icon: RotateCcw,
+    pillClass: "bg-[#fef2f2] text-[#dc2626]",
+    dotClass: "bg-[#dc2626]",
+  },
+  REJECT: {
+    label: "Ditolak",
+    icon: XCircle,
+    pillClass: "bg-[#fef2f2] text-[#dc2626]",
+    dotClass: "bg-[#dc2626]",
+  },
+  EXPORT: {
+    label: "Ekspor",
+    icon: Download,
+    pillClass: "bg-[#f4f4f5] text-[#3f3f46]",
+    dotClass: "bg-[#71717a]",
+  },
+  REVIEW: {
+    label: "Review PBJ",
+    icon: ClipboardCheck,
+    pillClass: "bg-[#f0f9ff] text-[#0369a1]",
+    dotClass: "bg-[#0284c7]",
+  },
 };
 
 export default async function TorListPage({ searchParams }: PageProps) {
@@ -89,10 +133,8 @@ export default async function TorListPage({ searchParams }: PageProps) {
   if (isSuperAdmin) {
     approveTorWhere = { statusStage: { not: "DRAFT" }, isFinalApproved: false };
   } else if (isPbjUser) {
-    // Asman PBJ sees non-DRAFT TORs waiting for PBJ review (including final-approved TORs)
     approveTorWhere = { statusStage: { not: "DRAFT" }, pbjReviewedAt: null };
   } else if (dbUser?.positionId) {
-    // Fetch active in-flight TORs and match accurately against each TOR's effective workflow (template or custom)
     approveTorWhere = {
       statusStage: { notIn: ["DRAFT", "REVISE"] },
       isFinalApproved: false,
@@ -129,14 +171,13 @@ export default async function TorListPage({ searchParams }: PageProps) {
             ],
           },
       include: {
-        tor: { select: { id: true, title: true } },
+        tor: { select: { id: true, title: true, number: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 6,
+      take: 5,
     }),
   ]);
 
-  // Preload template workflows for all involved bidangs so both pending matching & list progress bars are exact.
   const involvedBidangIds = [
     ...new Set([
       ...allMineTors.map((t) => t.bidangId),
@@ -278,7 +319,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
     };
   }
 
-  // Real status breakdown for segmented horizontal bar
+  // Real status breakdown
   const breakdownTotal = analyticsSourceTors.length;
   const breakdownApproved = analyticsSourceTors.filter((t) => t.isFinalApproved).length;
   const breakdownRevise = analyticsSourceTors.filter(
@@ -300,33 +341,33 @@ export default async function TorListPage({ searchParams }: PageProps) {
       label: "Disetujui",
       count: breakdownApproved,
       pct: pct(breakdownApproved),
-      barClass: "bg-[#16a34a]",
-      dotClass: "bg-[#16a34a]",
-    },
-    {
-      label: "Sedang Review",
-      count: breakdownReview,
-      pct: pct(breakdownReview),
       barClass: "bg-[#2563eb]",
       dotClass: "bg-[#2563eb]",
     },
     {
-      label: "Perlu Revisi",
+      label: "Review",
+      count: breakdownReview,
+      pct: pct(breakdownReview),
+      barClass: "bg-[#f97316]",
+      dotClass: "bg-[#f97316]",
+    },
+    {
+      label: "Revisi",
       count: breakdownRevise,
       pct: pct(breakdownRevise),
-      barClass: "bg-[#d97706]",
-      dotClass: "bg-[#d97706]",
+      barClass: "bg-[#ef4444]",
+      dotClass: "bg-[#ef4444]",
     },
     {
       label: "Draft",
       count: breakdownDraft,
       pct: pct(breakdownDraft),
-      barClass: "bg-[#d1d5db]",
-      dotClass: "bg-[#d1d5db]",
+      barClass: "bg-[#d4d4d8]",
+      dotClass: "bg-[#d4d4d8]",
     },
   ];
 
-  // Real per-bidang distribution for vertical bar chart
+  // Real per-bidang distribution for hatched vertical bar chart
   const bidangCountsMap = new Map<string, { name: string; total: number; done: number }>();
   analyticsSourceTors.forEach((t) => {
     const rawName = (t.bidang?.name || "Lainnya").replace(/^Bidang\s+/i, "");
@@ -337,7 +378,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
   });
   const bidangBars = Array.from(bidangCountsMap.values())
     .sort((a, b) => b.total - a.total)
-    .slice(0, 5);
+    .slice(0, 4);
   const maxBidangTotal = Math.max(1, ...bidangBars.map((b) => b.total));
 
   // Real actionable items for right rail ("Menunggu Aksi")
@@ -345,7 +386,7 @@ export default async function TorListPage({ searchParams }: PageProps) {
     number,
     { id: number; title: string; kind: "approve" | "revise"; date: Date | string }
   >();
-  pendingApprovalTors.forEach((t) => {
+  pendingApprovalTors.forEach((t: any) => {
     actionItemsMap.set(t.id, {
       id: t.id,
       title: t.title || "Tanpa Judul",
@@ -380,6 +421,8 @@ export default async function TorListPage({ searchParams }: PageProps) {
     .slice(0, 2)
     .toUpperCase();
 
+  const shortBidangName = bidangName.replace(/^Bidang\s+/i, "");
+
   const buildViewHref = (nextView: "mine" | "approve" | "drafts") => {
     const p = new URLSearchParams();
     if (nextView !== "mine") p.set("view", nextView);
@@ -388,8 +431,17 @@ export default async function TorListPage({ searchParams }: PageProps) {
     return qs ? `/tor?${qs}` : "/tor";
   };
 
+  const showSummaryDashboard = view === "mine" && !searchQuery;
+
+  const barPalettes = [
+    { bar: "bg-[#22c55e] text-white", chip: "bg-[#dcfce7] text-[#15803d]" },
+    { bar: "bg-[#f59e0b] text-white", chip: "bg-[#fef3c7] text-[#b45309]" },
+    { bar: "bg-[#2563eb] text-white", chip: "bg-[#dbeafe] text-[#1d4ed8]" },
+    { bar: "bg-[#e4e4e7] text-[#18181b]", chip: "bg-[#f4f4f5] text-[#52525b]" },
+  ];
+
   return (
-    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex bg-white text-[#111827]">
       <Sidebar
         userName={userName}
         userEmail={dbUser?.email || ""}
@@ -402,26 +454,36 @@ export default async function TorListPage({ searchParams }: PageProps) {
           mine: allMineTors.length,
           approve: pendingApprovalTors.length,
           drafts: stats.drafts,
+          revise: stats.revise,
+          done: stats.completed,
         }}
       />
 
       <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
-        {/* Top bar */}
-        <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-2 text-sm min-w-0">
-            <span className="text-[#6b7280]">TOR System</span>
-            <span className="text-[#d1d5db]">/</span>
-            <h1 className="font-semibold text-[#111827] truncate">Dashboard</h1>
-          </div>
+        {/* Top bar aligned with sidebar header (h-16) */}
+        <header className="hidden lg:flex h-16 px-6 bg-white border-b border-[#ececef] items-center justify-between gap-4 sticky top-0 z-20">
+          <PageBreadcrumb
+            items={[
+              { label: "TOR System", href: "/tor", icon: FolderKanban },
+              {
+                label:
+                  view === "approve"
+                    ? "Perlu Persetujuan"
+                    : view === "drafts"
+                    ? "Draft Saya"
+                    : "Dashboard",
+                icon: LayoutDashboard,
+              },
+            ]}
+          />
 
-          <form action="/tor" method="get" className="w-full max-w-sm">
-            {view !== "mine" && <input type="hidden" name="view" value={view} />}
+          <form action="/tor/list" method="get" className="w-full max-w-sm">
             <label htmlFor="topbar-search" className="sr-only">
               Cari TOR
             </label>
             <div className="relative">
               <Search
-                className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#a1a1aa] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -429,610 +491,714 @@ export default async function TorListPage({ searchParams }: PageProps) {
                 name="q"
                 type="search"
                 defaultValue={searchQuery}
-                placeholder="Cari judul, nomor, atau bidang..."
-                className="w-full h-9 pl-9 pr-3 text-sm bg-[#f9fafb] border border-[#e5e7eb] rounded-lg text-[#111827] placeholder:text-[#9ca3af] focus:bg-white focus:border-[#111827] focus:outline-none"
+                placeholder="Cari judul, ID dokumen, atau bidang..."
+                className="w-full h-9 pl-9 pr-3 text-sm bg-[#f9fafb] border border-[#ececef] rounded-xl text-[#111827] placeholder:text-[#a1a1aa] focus:bg-white focus:border-[#111827] focus:outline-none"
               />
             </div>
           </form>
 
           <Link
             href="/tor/create"
-            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
+            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-xl hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Buat TOR</span>
           </Link>
         </header>
 
-        {/* Main workspace + right rail */}
-        <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col xl:flex-row gap-4 items-start">
+        {/* Main workspace + unified right profile panel */}
+        <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col xl:flex-row gap-5 items-start">
           {/* Primary column */}
-          <main className="flex-1 min-w-0 w-full space-y-3.5">
-            {/* Heading + mobile primary action */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-3">
-                <h2 className="text-lg font-semibold text-[#111827]">
+          <main className="flex-1 min-w-0 w-full space-y-4">
+            {/* Sub-header + Tessera-style underline tabs with icons */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-[#111827]">
                   {view === "approve"
                     ? "Perlu Persetujuan"
                     : view === "drafts"
                     ? "Draft Saya"
                     : "Ringkasan TOR"}
                 </h2>
-                <span className="text-xs text-[#6b7280] tabular-nums">
-                  {formatDateTime(new Date())} WIB
-                </span>
-              </div>
-              <Link
-                href="/tor/create"
-                className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Buat TOR</span>
-              </Link>
-            </div>
-
-            {/* Underline view tabs */}
-            <div className="border-b border-[#e5e7eb] flex items-center gap-5 overflow-x-auto">
-              {[
-                { id: "mine" as const, label: "Semua TOR", count: allMineTors.length },
-                {
-                  id: "approve" as const,
-                  label: "Perlu Persetujuan",
-                  count: pendingApprovalTors.length,
-                },
-                { id: "drafts" as const, label: "Draft Saya", count: stats.drafts },
-              ].map((tab) => {
-                const active = view === tab.id;
-                return (
-                  <Link
-                    key={tab.id}
-                    href={buildViewHref(tab.id)}
-                    className={`pb-2 text-sm whitespace-nowrap border-b-2 -mb-px flex items-center gap-1.5 transition-colors ${
-                      active
-                        ? "border-[#111827] text-[#111827] font-medium"
-                        : "border-transparent text-[#6b7280] hover:text-[#111827]"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span className="text-xs tabular-nums text-[#6b7280]">
-                      {tab.count}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Overview KPI strip */}
-            <section aria-label="Statistik TOR">
-              {isSuperAdmin && overallStats ? (
-                <OverallTorSummary stats={overallStats} />
-              ) : (
-                <DashboardStats
-                  stats={{
-                    total: stats.total,
-                    pending: stats.pending + stats.revise,
-                    drafts: stats.drafts,
-                    completed: stats.completed,
-                  }}
-                />
-              )}
-            </section>
-
-            {/* Workload status strip */}
-            <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[
-                {
-                  label: "Draft",
-                  value: breakdownDraft,
-                  ring: "border-[#d1d5db] text-[#4b5563]",
-                },
-                {
-                  label: "Sedang Review",
-                  value: breakdownReview,
-                  ring: "border-[#2563eb] text-[#1d4ed8]",
-                },
-                {
-                  label: "Perlu Revisi",
-                  value: breakdownRevise,
-                  ring: "border-[#d97706] text-[#b45309]",
-                },
-                {
-                  label: "Disetujui",
-                  value: breakdownApproved,
-                  ring: "border-[#16a34a] text-[#15803d]",
-                },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="bg-white border border-[#e5e7eb] rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0"
-                >
-                  <span
-                    className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-semibold tabular-nums shrink-0 ${item.ring}`}
-                  >
-                    {item.value}
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#71717a] tabular-nums">
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    {formatDateTime(new Date())} WIB
                   </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#111827] truncate">
-                      {item.label}
+                  <Link
+                    href="/tor/create"
+                    className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Buat TOR</span>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="border-b border-[#ececef] flex items-center gap-5 overflow-x-auto">
+                {[
+                  {
+                    id: "mine" as const,
+                    label: "Ringkasan",
+                    href: buildViewHref("mine"),
+                    icon: LayoutDashboard,
+                    active: view === "mine",
+                  },
+                  {
+                    id: "approve" as const,
+                    label: "Perlu Persetujuan",
+                    href: buildViewHref("approve"),
+                    icon: FileCheck2,
+                    active: view === "approve",
+                    count: pendingApprovalTors.length,
+                  },
+                  {
+                    id: "drafts" as const,
+                    label: "Draft Saya",
+                    href: buildViewHref("drafts"),
+                    icon: FileEdit,
+                    active: view === "drafts",
+                    count: stats.drafts,
+                  },
+                  {
+                    id: "list" as const,
+                    label: "Semua TOR",
+                    href: "/tor/list",
+                    icon: Files,
+                    active: false,
+                    count: allMineTors.length,
+                  },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <Link
+                      key={tab.id}
+                      href={tab.href}
+                      className={`pb-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px flex items-center gap-1.5 transition-colors ${
+                        tab.active
+                          ? "border-[#111827] text-[#111827] font-semibold"
+                          : "border-transparent text-[#71717a] hover:text-[#111827]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{tab.label}</span>
+                      {typeof tab.count === "number" && tab.count > 0 && (
+                        <span className="text-[11px] tabular-nums text-[#71717a]">
+                          {tab.count}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {showSummaryDashboard ? (
+              <>
+                {/* Overview KPI strip */}
+                <section aria-label="Ringkasan Statistik" className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-[#18181b]">
+                      Overview
+                    </h3>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-[#ececef] text-[11px] font-medium text-[#52525b]">
+                      {isSuperAdmin ? "Seluruh Bidang" : shortBidangName}
+                    </span>
+                  </div>
+                  {isSuperAdmin && overallStats ? (
+                    <OverallTorSummary stats={overallStats} />
+                  ) : (
+                    <DashboardStats
+                      stats={{
+                        total: stats.total,
+                        pending: stats.pending + stats.revise,
+                        drafts: stats.drafts,
+                        completed: stats.completed,
+                      }}
+                    />
+                  )}
+                </section>
+
+                {/* Unified Workload / Status Strip (1 rounded container with vertical dividers) */}
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-[#18181b]">
+                      Status Dokumen
+                    </h3>
+                    <span className="text-[11px] text-[#71717a] tabular-nums">
+                      {breakdownTotal - breakdownApproved} dokumen aktif
+                    </span>
+                  </div>
+                  <div className="bg-white border border-[#ececef] rounded-2xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ececef] overflow-hidden">
+                    {[
+                      {
+                        label: "Draft",
+                        value: breakdownDraft,
+                        href: "/tor/list?status=draft",
+                        ringClass: "border-dashed border-[#a1a1aa] text-[#3f3f46]",
+                      },
+                      {
+                        label: "Sedang Review",
+                        value: breakdownReview,
+                        href: "/tor/list",
+                        ringClass: "border-dashed border-[#2563eb] text-[#1d4ed8]",
+                      },
+                      {
+                        label: "Perlu Revisi",
+                        value: breakdownRevise,
+                        href: "/tor/list?status=revise",
+                        ringClass: "border-dashed border-[#f97316] text-[#c2410c]",
+                      },
+                      {
+                        label: "Disetujui",
+                        value: breakdownApproved,
+                        href: "/tor/list?status=done",
+                        ringClass: "border-dashed border-[#16a34a] text-[#15803d]",
+                      },
+                    ].map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className="px-4 py-3 flex items-center gap-3 hover:bg-[#fafafa] transition-colors min-w-0"
+                      >
+                        <span
+                          className={`w-9 h-9 rounded-full border-2 flex items-center justify-center text-xs font-semibold tabular-nums shrink-0 ${item.ringClass}`}
+                        >
+                          {item.value}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#111827] truncate">
+                            {item.label}
+                          </div>
+                          <div className="text-[11px] text-[#71717a] tabular-nums">
+                            {pct(item.value)}% dari total
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Two side-by-side Tessera-style Analytics Cards */}
+                <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Left: Komposisi Status TOR (matching Cycle capacity with drop lines & hatched track) */}
+                  <div className="bg-white border border-[#ececef] rounded-2xl p-4 flex flex-col justify-between gap-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#111827]">
+                          Komposisi Status TOR
+                        </h3>
+                        <p className="text-xs text-[#71717a]">
+                          {isSuperAdmin ? "Distribusi seluruh bidang" : "Distribusi dokumen Anda"}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#fafafa] border border-[#ececef] text-[11px] font-medium text-[#52525b] tabular-nums">
+                        {breakdownTotal} dokumen
+                      </span>
                     </div>
-                    <div className="text-[11px] text-[#6b7280] tabular-nums">
-                      {pct(item.value)}% total
+
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[28px] leading-none font-semibold text-[#111827] tabular-nums">
+                        {breakdownTotal}
+                      </span>
+                      <span className="text-xs text-[#71717a]">Total dokumen TOR</span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {/* Percentage labels with subtle vertical drop lines */}
+                      <div className="grid grid-cols-4 gap-2">
+                        {statusSegments.map((seg) => (
+                          <div key={seg.label} className="space-y-1">
+                            <div className="text-xs tabular-nums">
+                              <span className="font-semibold text-[#111827]">
+                                {seg.pct}%
+                              </span>{" "}
+                              <span className="text-[#a1a1aa] text-[11px]">
+                                {seg.count}
+                              </span>
+                            </div>
+                            <div className="h-9 border-l border-[#ececef] ml-0.5" />
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Segmented rounded bar over hatched track */}
+                      <div
+                        className="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5 p-[1px]"
+                        style={{
+                          backgroundImage:
+                            "repeating-linear-gradient(-45deg, #f4f4f5 0 4px, #e4e4e7 4px 6px)",
+                        }}
+                      >
+                        {breakdownTotal > 0
+                          ? statusSegments.map((seg) =>
+                              seg.count > 0 ? (
+                                <div
+                                  key={seg.label}
+                                  className={`h-full rounded-full ${seg.barClass}`}
+                                  style={{
+                                    width: `${(seg.count / breakdownTotal) * 100}%`,
+                                  }}
+                                  title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
+                                />
+                              ) : null
+                            )
+                          : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#52525b]">
+                        {statusSegments.map((seg) => (
+                          <span
+                            key={seg.label}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${seg.dotClass}`}
+                              aria-hidden="true"
+                            />
+                            <span>{seg.label}</span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </section>
 
-            {/* Collapsible TOR List */}
-            <section className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#111827]">
-                  Daftar TOR
-                  {searchQuery ? (
-                    <span className="font-normal text-[#6b7280] ml-2">
-                      Hasil untuk &quot;{searchQuery}&quot; ({torListSafe.length})
-                    </span>
-                  ) : (
-                    <span className="font-normal text-[#6b7280] ml-2 tabular-nums">
-                      ({torListSafe.length})
-                    </span>
-                  )}
-                </h3>
-                <div className="flex items-center gap-3">
-                  {searchQuery && (
-                    <Link
-                      href={view === "mine" ? "/tor" : `/tor?view=${view}`}
-                      className="text-xs font-medium text-[#2563eb] hover:underline"
-                    >
-                      Reset pencarian
-                    </Link>
-                  )}
-                  <Link
-                    href={
-                      view === "drafts"
-                        ? "/tor/list?status=draft"
-                        : "/tor/list"
-                    }
-                    className="h-7 px-2.5 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827] text-xs font-medium rounded-lg inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <Maximize2 className="w-3 h-3" aria-hidden="true" />
-                    <span>Perluas</span>
-                  </Link>
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden xl:max-h-[210px] overflow-y-auto">
-                {torListSafe.length > 0 ? (
-                  torListSafe.map((tor: any) => (
-                    <TorListItem
-                      key={tor.id}
-                      tor={tor}
-                      isCreator={tor.creatorUserId === sessionUser.id}
-                      canClone={tor.creatorUserId === sessionUser.id || isSuperAdmin}
-                      isPbjReviewer={isPbjUser || isSuperAdmin}
-                      view={view}
-                      workflowSteps={torWorkflowStepsMap[tor.id] || []}
-                    />
-                  ))
-                ) : (
-                  <div className="px-6 py-6 text-center space-y-2">
-                    <FileText
-                      className="w-6 h-6 text-[#9ca3af] mx-auto"
-                      aria-hidden="true"
-                    />
-                    <div className="space-y-0.5">
-                      <h4 className="text-sm font-semibold text-[#111827]">
-                        {searchQuery
-                          ? "Tidak ada TOR yang cocok"
-                          : view === "approve"
-                          ? "Tidak ada TOR menunggu persetujuan"
-                          : view === "drafts"
-                          ? "Belum ada draft TOR"
-                          : "Belum ada TOR"}
-                      </h4>
-                      <p className="text-xs text-[#6b7280] max-w-sm mx-auto">
-                        {searchQuery
-                          ? "Coba kata kunci lain atau hapus filter pencarian."
-                          : view === "approve"
-                          ? "Semua dokumen yang perlu persetujuan Anda sudah selesai diproses."
-                          : "Mulai dengan membuat dokumen TOR baru."}
-                      </p>
+                  {/* Right: Distribusi TOR per Bidang (matching Team performance hatched columns) */}
+                  <div className="bg-white border border-[#ececef] rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#111827]">
+                          Distribusi TOR per Bidang
+                        </h3>
+                        <p className="text-xs text-[#71717a]">
+                          Proporsi dokumen berdasarkan bidang
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#fafafa] border border-[#ececef] text-[11px] font-medium text-[#52525b] tabular-nums">
+                        {bidangBars.length} bidang
+                      </span>
                     </div>
-                    {!searchQuery && view !== "approve" && (
-                      <div className="pt-0.5">
-                        <Link
-                          href="/tor/create"
-                          className="h-8 px-3.5 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Buat TOR Pertama</span>
-                        </Link>
+
+                    {bidangBars.length > 0 ? (
+                      <div className="space-y-2.5">
+                        <div className="grid grid-flow-col auto-cols-fr gap-3 h-[142px] pt-2">
+                          {bidangBars.map((bar, idx) => {
+                            const heightPct = Math.max(
+                              22,
+                              Math.round((bar.total / maxBidangTotal) * 100)
+                            );
+                            const sharePct =
+                              breakdownTotal > 0
+                                ? Math.round((bar.total / breakdownTotal) * 100)
+                                : 0;
+                            const palette = barPalettes[idx % barPalettes.length];
+                            return (
+                              <div
+                                key={bar.name}
+                                className="h-full rounded-xl p-1 flex flex-col justify-end relative overflow-hidden"
+                                style={{
+                                  backgroundImage:
+                                    "repeating-linear-gradient(-45deg, #f8f9fa 0 5px, #eceef2 5px 7px)",
+                                }}
+                                title={`${bar.name}: ${bar.total} TOR (${bar.done} disetujui)`}
+                              >
+                                <div
+                                  className={`w-full rounded-lg px-2 py-1.5 flex items-end justify-between transition-all ${palette.bar}`}
+                                  style={{ height: `${heightPct}%` }}
+                                >
+                                  <span className="text-[11px] font-semibold tabular-nums leading-none">
+                                    {sharePct}%
+                                  </span>
+                                  <span className="text-[10px] opacity-85 tabular-nums leading-none">
+                                    {bar.total}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="grid grid-flow-col auto-cols-fr gap-3">
+                          {bidangBars.map((bar, idx) => {
+                            const palette = barPalettes[idx % barPalettes.length];
+                            const initial = bar.name.charAt(0).toUpperCase();
+                            return (
+                              <div
+                                key={bar.name}
+                                className="flex items-center justify-center gap-1.5 min-w-0"
+                                title={bar.name}
+                              >
+                                <span
+                                  className={`w-5 h-5 rounded-full text-[10px] font-semibold flex items-center justify-center shrink-0 ${palette.chip}`}
+                                >
+                                  {initial}
+                                </span>
+                                <span className="text-[11px] font-medium text-[#3f3f46] truncate">
+                                  {bar.name}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="h-[142px] flex items-center justify-center text-xs text-[#71717a] bg-[#fafafa] rounded-xl">
+                        Belum ada data TOR untuk ditampilkan.
                       </div>
                     )}
                   </div>
-                )}
-              </div>
-            </section>
+                </section>
 
-            {/* Recent real activity */}
-            <section className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-[#e5e7eb] flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#111827]">
-                  Aktivitas Terbaru
-                </h3>
-                {isSuperAdmin && (
-                  <Link
-                    href="/admin"
-                    className="text-xs font-medium text-[#4b5563] hover:text-[#111827] inline-flex items-center gap-1"
-                  >
-                    <span>Lihat semua</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
+                {/* Recent Activity (matching Tessera Recent activity with tinted dot pills) */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-[#18181b]">
+                      Aktivitas Terbaru
+                    </h3>
+                    <Link
+                      href="/tor/list"
+                      className="text-xs font-medium text-[#52525b] hover:text-[#111827] inline-flex items-center gap-1"
+                    >
+                      <span>Lihat semua TOR</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
 
-              {recentActivityRaw.length > 0 ? (
-                <div className="divide-y divide-[#e5e7eb] xl:max-h-[160px] overflow-y-auto">
-                  {recentActivityRaw.map((entry) => {
-                    const meta = ACTIVITY_LABELS[entry.action] || ACTIVITY_LABELS.SUBMIT;
-                    const Icon = meta.icon;
-                    return (
-                      <Link
-                        key={entry.id}
-                        href={`/tor/${entry.torId}`}
-                        className="px-4 py-2 flex items-center justify-between gap-3 hover:bg-[#f9fafb] transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${meta.className}`}
-                          >
-                            <Icon className="w-3 h-3" aria-hidden="true" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs text-[#111827] truncate">
-                              <span className="font-medium">
-                                {entry.actedByNameSnapshot}
-                              </span>{" "}
-                              <span className="text-[#6b7280]">
-                                ({meta.label.toLowerCase()})
-                              </span>{" "}
-                              <span className="font-medium">
-                                {entry.tor?.title || `TOR #${entry.torId}`}
+                  <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden">
+                    {recentActivityRaw.length > 0 ? (
+                      <div className="divide-y divide-[#f4f4f5]">
+                        {recentActivityRaw.map((entry) => {
+                          const meta =
+                            ACTIVITY_LABELS[entry.action] || ACTIVITY_LABELS.SUBMIT;
+                          const actorInitials = (entry.actedByNameSnapshot || "U")
+                            .split(" ")
+                            .filter(Boolean)
+                            .map((w) => w[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase();
+
+                          return (
+                            <Link
+                              key={entry.id}
+                              href={`/tor/${entry.torId}`}
+                              className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#fafafa] transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-7 h-7 rounded-full bg-[#f4f4f5] text-[#3f3f46] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                                  {actorInitials}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-xs text-[#111827] truncate">
+                                    <span className="font-semibold">
+                                      {entry.actedByNameSnapshot}
+                                    </span>{" "}
+                                    <span className="text-[#71717a]">
+                                      {meta.label.toLowerCase()}
+                                    </span>{" "}
+                                    <span className="font-medium">
+                                      {entry.tor?.title || `TOR #${entry.torId}`}
+                                    </span>
+                                  </p>
+                                  <p className="text-[11px] text-[#71717a] tabular-nums truncate">
+                                    {formatRelativeTime(entry.createdAt)} ·{" "}
+                                    {entry.actedByPositionSnapshot}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 ${meta.pillClass}`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`}
+                                  aria-hidden="true"
+                                />
+                                <span>{meta.label}</span>
                               </span>
-                            </p>
-                            <p className="text-[11px] text-[#6b7280] tabular-nums">
-                              {formatRelativeTime(entry.createdAt)} ·{" "}
-                              {entry.actedByPositionSnapshot}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-xs text-[#6b7280] shrink-0 hidden sm:inline">
-                          {meta.label}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="px-4 py-4 text-center text-xs text-[#6b7280]">
-                  Belum ada aktivitas approval yang tercatat.
-                </div>
-              )}
-            </section>
-
-            {/* Real-data analytics cards placed at bottom below Aktivitas Terbaru */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* Segmented status composition */}
-              <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex flex-col justify-between gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-semibold text-[#111827]">
-                      Komposisi Status TOR
-                    </h3>
-                    <p className="text-[11px] text-[#6b7280]">
-                      {isSuperAdmin ? "Seluruh bidang" : "Dokumen Anda"}
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-[#6b7280] tabular-nums">
-                    {breakdownTotal} dokumen
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-4">
-                  <div className="text-xl font-semibold text-[#111827] tabular-nums">
-                    {breakdownTotal}{" "}
-                    <span className="text-xs font-normal text-[#6b7280]">total TOR</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-[11px] tabular-nums">
-                    {statusSegments.map((seg) => (
-                      <div key={seg.label} className="text-right">
-                        <span className="font-semibold text-[#111827]">{seg.pct}%</span>{" "}
-                        <span className="text-[#6b7280]">({seg.count})</span>
+                            </Link>
+                          );
+                        })}
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="h-2.5 w-full bg-[#f3f4f6] rounded-full overflow-hidden flex">
-                    {breakdownTotal > 0
-                      ? statusSegments.map((seg) =>
-                          seg.count > 0 ? (
-                            <div
-                              key={seg.label}
-                              className={`h-full ${seg.barClass}`}
-                              style={{ width: `${(seg.count / breakdownTotal) * 100}%` }}
-                              title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
-                            />
-                          ) : null
-                        )
-                      : null}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-[#4b5563]">
-                    {statusSegments.map((seg) => (
-                      <span key={seg.label} className="inline-flex items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${seg.dotClass}`}
-                          aria-hidden="true"
-                        />
-                        <span>{seg.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Per-bidang vertical bar chart */}
-              <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex flex-col justify-between gap-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-semibold text-[#111827]">
-                      Distribusi TOR per Bidang
-                    </h3>
-                    <p className="text-[11px] text-[#6b7280]">
-                      Jumlah dokumen berdasarkan bidang
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-[#6b7280] tabular-nums">
-                    {bidangBars.length} bidang
-                  </span>
-                </div>
-
-                {bidangBars.length > 0 ? (
-                  <div className="grid grid-flow-col auto-cols-fr gap-2.5 items-end h-20 pt-3 border-b border-[#e5e7eb]">
-                    {bidangBars.map((bar, idx) => {
-                      const heightPct = Math.max(
-                        14,
-                        Math.round((bar.total / maxBidangTotal) * 100)
-                      );
-                      const barColors = [
-                        "bg-[#2563eb]",
-                        "bg-[#16a34a]",
-                        "bg-[#d97706]",
-                        "bg-[#4b5563]",
-                        "bg-[#6b7280]",
-                      ];
-                      return (
-                        <div
-                          key={bar.name}
-                          className="h-full flex flex-col items-center justify-end gap-1 min-w-0"
-                          title={`${bar.name}: ${bar.total} TOR (${bar.done} disetujui)`}
-                        >
-                          <span className="text-[11px] font-semibold text-[#111827] tabular-nums leading-none">
-                            {bar.total}
-                          </span>
-                          <div
-                            className={`w-full max-w-[44px] rounded-t ${barColors[idx % barColors.length]}`}
-                            style={{ height: `${heightPct}%` }}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="h-20 flex items-center justify-center text-xs text-[#6b7280] bg-[#f9fafb] rounded-lg">
-                    Belum ada data TOR untuk ditampilkan.
-                  </div>
-                )}
-
-                {bidangBars.length > 0 && (
-                  <div className="grid grid-flow-col auto-cols-fr gap-2.5">
-                    {bidangBars.map((bar) => (
-                      <div key={bar.name} className="text-center min-w-0">
-                        <div
-                          className="text-[11px] font-medium text-[#374151] truncate"
-                          title={bar.name}
-                        >
-                          {bar.name}
-                        </div>
-                        <div className="text-[11px] text-[#6b7280] tabular-nums">
-                          {bar.done} selesai
-                        </div>
+                    ) : (
+                      <div className="px-4 py-6 text-center text-xs text-[#71717a]">
+                        Belum ada aktivitas approval yang tercatat.
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
-            </section>
+                </section>
+              </>
+            ) : (
+              /* Focused TOR list when viewing Perlu Persetujuan, Draft Saya, or search results */
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-[#111827]">
+                    Daftar TOR
+                    <span className="font-normal text-[#71717a] ml-1.5 tabular-nums">
+                      ({torListSafe.length})
+                    </span>
+                  </h3>
+                  <Link
+                    href={view === "drafts" ? "/tor/list?status=draft" : "/tor/list"}
+                    className="h-7 px-2.5 bg-white border border-[#ececef] text-[#3f3f46] hover:bg-[#f4f4f5] text-xs font-medium rounded-lg inline-flex items-center gap-1.5"
+                  >
+                    <Maximize2 className="w-3 h-3" aria-hidden="true" />
+                    <span>Buka Halaman Penuh</span>
+                  </Link>
+                </div>
+
+                <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden">
+                  {torListSafe.length > 0 ? (
+                    torListSafe.map((tor: any) => (
+                      <TorListItem
+                        key={tor.id}
+                        tor={tor}
+                        isCreator={tor.creatorUserId === sessionUser.id}
+                        canClone={tor.creatorUserId === sessionUser.id || isSuperAdmin}
+                        isPbjReviewer={isPbjUser || isSuperAdmin}
+                        view={view}
+                        workflowSteps={torWorkflowStepsMap[tor.id] || []}
+                      />
+                    ))
+                  ) : (
+                    <div className="px-6 py-10 text-center space-y-2.5">
+                      <FileText
+                        className="w-7 h-7 text-[#a1a1aa] mx-auto"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-0.5">
+                        <h4 className="text-sm font-semibold text-[#111827]">
+                          {view === "approve"
+                            ? "Tidak ada TOR menunggu persetujuan"
+                            : "Belum ada draft TOR"}
+                        </h4>
+                        <p className="text-xs text-[#71717a] max-w-sm mx-auto">
+                          {view === "approve"
+                            ? "Semua dokumen yang perlu persetujuan Anda sudah selesai diproses."
+                            : "Mulai dengan membuat dokumen TOR baru."}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
           </main>
 
-          {/* Right profile & summary rail */}
-          <aside className="w-full xl:w-80 shrink-0 space-y-3">
-            <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
-              <div className="h-10 bg-[#f3f4f6] border-b border-[#e5e7eb]" />
-              <div className="px-4 pb-3.5">
-                <div className="w-10 h-10 rounded-full bg-[#111827] text-white text-xs font-semibold flex items-center justify-center -mt-5 border-2 border-white">
+          {/* Unified Right Profile & Summary Panel (matching Image 3) */}
+          <aside className="w-full xl:w-[320px] shrink-0">
+            <div className="bg-white border border-[#ececef] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+              {/* Soft pastel top cover */}
+              <div
+                className="h-24 relative"
+                style={{
+                  background:
+                    "linear-gradient(125deg, #fde2e4 0%, #e0e7ff 45%, #fbcfe8 80%, #fef3c7 100%)",
+                }}
+              >
+                <Link
+                  href="/tor/create"
+                  title="Buat TOR Baru"
+                  aria-label="Buat TOR Baru"
+                  className="absolute top-3 right-3 w-7 h-7 rounded-lg bg-white/85 backdrop-blur-sm border border-white flex items-center justify-center text-[#52525b] hover:text-[#111827] shadow-sm"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="px-5 pb-5">
+                {/* Overlapping avatar */}
+                <div className="w-16 h-16 rounded-full bg-[#18181b] text-white text-lg font-semibold flex items-center justify-center -mt-8 border-4 border-white shadow-sm relative z-10">
                   {initials}
                 </div>
-                <div className="mt-2">
-                  <h3 className="text-sm font-semibold text-[#111827]">
-                    {userName}
-                  </h3>
-                  {dbUser?.username && (
-                    <p className="text-xs text-[#6b7280]">@{dbUser.username}</p>
-                  )}
-                  <p className="text-xs text-[#4b5563] mt-1">{positionName}</p>
-                  <p className="text-[11px] text-[#6b7280]">{bidangName}</p>
+
+                {/* Identity */}
+                <div className="mt-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-[16px] font-semibold text-[#111827] truncate">
+                      {userName}
+                    </h3>
+                    <BadgeCheck
+                      className="w-4 h-4 text-[#2563eb] shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    {dbUser?.username && (
+                      <span className="text-xs text-[#71717a]">
+                        @{dbUser.username}
+                      </span>
+                    )}
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#f0fdf4] text-[#15803d] text-[10px] font-medium">
+                      Aktif
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#71717a] mt-1 truncate" title={positionName}>
+                    {positionName}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-[#e5e7eb]">
-                  <div className="bg-[#f9fafb] rounded-lg px-2.5 py-2">
-                    <div className="text-[11px] text-[#6b7280]">Total TOR</div>
-                    <div className="text-sm font-semibold text-[#111827] tabular-nums">
-                      {completionTotal}
+                {/* 3 compact quick buttons (matching Message | Assign | Share) */}
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <Link
+                    href="/tor/create"
+                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    <span>Buat</span>
+                  </Link>
+                  <Link
+                    href="/tor/list"
+                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <Files className="w-3 h-3" aria-hidden="true" />
+                    <span>Semua</span>
+                  </Link>
+                  <Link
+                    href="/tor?view=approve"
+                    className="h-8 px-2 rounded-lg border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[11px] font-medium text-[#18181b] inline-flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <FileCheck2 className="w-3 h-3" aria-hidden="true" />
+                    <span>Approval</span>
+                  </Link>
+                </div>
+
+                {/* 2 info tiles (matching Joined | Timezone) */}
+                <div className="grid grid-cols-2 gap-2.5 mt-4">
+                  <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
+                    <div className="text-[11px] text-[#71717a]">Bidang</div>
+                    <div
+                      className="text-xs font-semibold text-[#111827] mt-0.5 truncate"
+                      title={bidangName}
+                    >
+                      {shortBidangName}
                     </div>
                   </div>
-                  <div className="bg-[#f9fafb] rounded-lg px-2.5 py-2">
-                    <div className="text-[11px] text-[#6b7280]">Perlu Review</div>
-                    <div className="text-sm font-semibold text-[#111827] tabular-nums">
-                      {pendingApprovalTors.length}
+                  <div className="bg-[#f8f9fb] rounded-xl p-3 min-w-0">
+                    <div className="text-[11px] text-[#71717a]">Total TOR</div>
+                    <div className="text-xs font-semibold text-[#111827] mt-0.5 tabular-nums">
+                      {completionTotal} dokumen
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[#6b7280]">Progres selesai</span>
+                {/* Ticked progress card (matching Image 3) */}
+                <div className="mt-3 bg-[#f8f9fb] rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#71717a]">Progres selesai</span>
                     <span className="font-semibold text-[#111827] tabular-nums">
                       {completionPct}%
                     </span>
                   </div>
-                  <div className="h-1.5 bg-[#f3f4f6] rounded-full overflow-hidden">
+                  <div
+                    className="h-2 rounded-full overflow-hidden flex items-center"
+                    style={{
+                      backgroundImage:
+                        "repeating-linear-gradient(90deg, #e4e4e7 0 2px, transparent 2px 5px)",
+                    }}
+                  >
                     <div
-                      className="h-full bg-[#111827] rounded-full"
-                      style={{ width: `${completionPct}%` }}
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.max(completionPct, completionPct > 0 ? 6 : 0)}%`,
+                        background:
+                          "linear-gradient(90deg, #f43f5e 0%, #a855f7 50%, #3b82f6 100%)",
+                      }}
                     />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Menunggu Aksi (real DB items) */}
-            <div className="bg-white border border-[#e5e7eb] rounded-xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between gap-2 px-1">
-                <h3 className="text-xs font-semibold text-[#111827]">
-                  Menunggu Aksi
-                </h3>
-                {actionItems.length > 0 && (
-                  <span className="text-[11px] text-[#6b7280] tabular-nums">
-                    {actionItems.length}
-                  </span>
-                )}
-              </div>
-
-              {actionItems.length > 0 ? (
-                <div className="space-y-0.5 max-h-[140px] overflow-y-auto">
-                  {actionItems.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/tor/${item.id}`}
-                      className="p-1.5 rounded-lg flex items-start gap-2 hover:bg-[#f3f4f6] transition-colors"
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
-                          item.kind === "approve"
-                            ? "bg-[#eff6ff] text-[#2563eb]"
-                            : "bg-[#fffbeb] text-[#d97706]"
-                        }`}
-                      >
-                        {item.kind === "approve" ? (
-                          <Clock className="w-3 h-3" aria-hidden="true" />
-                        ) : (
-                          <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                        )}
+                {/* Menunggu Aksi (matching Upcoming) */}
+                <div className="mt-5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-semibold text-[#111827]">
+                      Menunggu Aksi
+                    </h4>
+                    {actionItems.length > 0 && (
+                      <span className="text-[11px] text-[#71717a] tabular-nums">
+                        {actionItems.length}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-[#111827] truncate">
-                          {item.title}
-                        </p>
-                        <p className="text-[11px] text-[#6b7280] tabular-nums">
-                          {item.kind === "approve" ? "Perlu approval" : "Perlu revisi"} ·{" "}
-                          {formatDate(item.date)}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
+                    )}
+                  </div>
+
+                  {actionItems.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {actionItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={`/tor/${item.id}`}
+                          className="p-2 -mx-2 rounded-xl flex items-center gap-2.5 hover:bg-[#f8f9fb] transition-colors"
+                        >
+                          <span
+                            className={`w-8 h-8 rounded-lg border border-[#ececef] flex items-center justify-center shrink-0 ${
+                              item.kind === "approve"
+                                ? "bg-[#eff6ff] text-[#2563eb]"
+                                : "bg-[#fffbeb] text-[#d97706]"
+                            }`}
+                          >
+                            {item.kind === "approve" ? (
+                              <Clock className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-[#111827] truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-[#71717a] tabular-nums truncate">
+                              {item.kind === "approve"
+                                ? "Perlu approval"
+                                : "Perlu revisi"}{" "}
+                              · {formatDate(item.date)}
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#71717a]">
+                      Tidak ada dokumen yang menunggu tindakan.
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="px-1 text-xs text-[#6b7280]">
-                  Tidak ada dokumen yang menunggu tindakan.
-                </p>
-              )}
-            </div>
 
-            {/* Ringkasan singkat (real counts, no gradient, no sparkles) */}
-            <div className="bg-white border border-[#e5e7eb] rounded-xl p-3.5 space-y-2.5">
-              <div className="space-y-0.5">
-                <h3 className="text-xs font-semibold text-[#111827]">
-                  Ringkasan Hari Ini
-                </h3>
-                <p className="text-[11px] text-[#4b5563] leading-relaxed tabular-nums">
-                  {pendingApprovalTors.length} menunggu persetujuan, {breakdownRevise} perlu
-                  revisi, dan {breakdownDraft} masih draft.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <Link
-                  href="/tor?view=approve"
-                  className="h-7 px-2.5 bg-white border border-[#e5e7eb] text-[#111827] hover:bg-[#f3f4f6] text-[11px] font-medium rounded-lg inline-flex items-center"
+                {/* Bottom summary card (matching Your week, summarized — real counts only) */}
+                <div
+                  className="mt-5 rounded-xl p-4 border border-[#ececef] space-y-3"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, #f8fafc 0%, #f5f3ff 60%, #e0e7ff 100%)",
+                  }}
                 >
-                  Lihat Persetujuan
-                </Link>
-                <Link
-                  href="/tor?view=drafts"
-                  className="h-7 px-2.5 bg-white border border-[#e5e7eb] text-[#4b5563] hover:bg-[#f3f4f6] text-[11px] font-medium rounded-lg inline-flex items-center"
-                >
-                  Lihat Draft
-                </Link>
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#e5e7eb] rounded-xl p-3.5 space-y-1.5">
-              <h3 className="text-xs font-semibold text-[#111827] px-1">
-                Akses Cepat
-              </h3>
-              <div className="space-y-0.5">
-                <Link
-                  href="/tor/create"
-                  className="h-8 px-2 rounded-lg flex items-center justify-between text-xs text-[#374151] hover:bg-[#f3f4f6] transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <Plus className="w-3.5 h-3.5 text-[#6b7280]" aria-hidden="true" />
-                    Buat TOR Baru
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#9ca3af]" aria-hidden="true" />
-                </Link>
-                {isSuperAdmin && (
-                  <>
+                  <div className="w-8 h-8 rounded-lg bg-white border border-[#ececef] shadow-xs flex items-center justify-center text-[#111827]">
+                    <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold text-[#111827]">
+                      Ringkasan Hari Ini
+                    </h4>
+                    <p className="text-xs text-[#52525b] leading-relaxed tabular-nums">
+                      {pendingApprovalTors.length} menunggu persetujuan,{" "}
+                      {breakdownRevise} perlu revisi, dan {breakdownDraft} masih
+                      draft.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Link
-                      href="/admin/ai-settings"
-                      className="h-8 px-2 rounded-lg flex items-center justify-between text-xs text-[#374151] hover:bg-[#f3f4f6] transition-colors"
+                      href="/tor/list"
+                      className="h-8 px-3 bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-medium rounded-lg inline-flex items-center justify-center"
                     >
-                      <span className="flex items-center gap-2">
-                        <SlidersHorizontal
-                          className="w-3.5 h-3.5 text-[#6b7280]"
-                          aria-hidden="true"
-                        />
-                        Pengaturan AI
-                      </span>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#9ca3af]" aria-hidden="true" />
+                      Lihat Semua TOR
                     </Link>
                     <Link
-                      href="/admin/logs"
-                      className="h-8 px-2 rounded-lg flex items-center justify-between text-xs text-[#374151] hover:bg-[#f3f4f6] transition-colors"
+                      href="/tor/list?status=draft"
+                      className="h-8 px-3 bg-white border border-[#e4e4e7] text-[#3f3f46] hover:bg-[#fafafa] text-xs font-medium rounded-lg inline-flex items-center justify-center"
                     >
-                      <span className="flex items-center gap-2">
-                        <ScrollText
-                          className="w-3.5 h-3.5 text-[#6b7280]"
-                          aria-hidden="true"
-                        />
-                        Log Login
-                      </span>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#9ca3af]" aria-hidden="true" />
+                      Draft
                     </Link>
-                  </>
-                )}
+                  </div>
+                </div>
               </div>
             </div>
           </aside>

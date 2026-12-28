@@ -272,7 +272,7 @@ export default function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen bg-white text-[#111827]">
       <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
         <div className="flex items-center gap-2 text-sm">
           <Link href="/admin" className="text-[#6b7280] hover:text-[#111827]">

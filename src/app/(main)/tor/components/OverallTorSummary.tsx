@@ -22,35 +22,40 @@ export default function OverallTorSummary({ stats }: OverallTorSummaryProps) {
       value: formatNumber(stats.total),
       meta: "Seluruh bidang",
       icon: FileText,
-      iconColor: "text-[#374151]",
+      iconBg: "bg-[#eff6ff] text-[#2563eb]",
+      metaColor: "text-[#16a34a]",
     },
     {
       label: "Disetujui",
       value: formatNumber(stats.completed),
       meta: "Final approved",
       icon: CheckCircle2,
-      iconColor: "text-[#16a34a]",
+      iconBg: "bg-[#f0fdf4] text-[#16a34a]",
+      metaColor: "text-[#16a34a]",
     },
     {
       label: "Sedang Review",
       value: formatNumber(stats.inProgress),
       meta: "Dalam persetujuan",
       icon: Clock,
-      iconColor: "text-[#2563eb]",
+      iconBg: "bg-[#fef2f2] text-[#dc2626]",
+      metaColor: "text-[#6b7280]",
     },
     {
       label: "Draft",
       value: formatNumber(stats.drafts),
       meta: "Belum diajukan",
       icon: FileEdit,
-      iconColor: "text-[#6b7280]",
+      iconBg: "bg-[#f5f3ff] text-[#7c3aed]",
+      metaColor: "text-[#6b7280]",
     },
     {
       label: "Rata-rata Selesai",
       value: stats.avgDurationFormatted,
-      meta: "Dari submit ke selesai",
+      meta: "Submit ke final",
       icon: Timer,
-      iconColor: "text-[#4b5563]",
+      iconBg: "bg-[#fffbeb] text-[#d97706]",
+      metaColor: "text-[#6b7280]",
     },
   ];
 
@@ -61,18 +66,26 @@ export default function OverallTorSummary({ stats }: OverallTorSummaryProps) {
         return (
           <div
             key={card.label}
-            className={`bg-white border border-[#e5e7eb] rounded-xl px-3.5 py-2.5 ${
+            className={`bg-white border border-[#ececef] rounded-2xl px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.02)] ${
               idx === 4 ? "col-span-2 lg:col-span-1" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#6b7280]">{card.label}</span>
-              <Icon className={`w-3.5 h-3.5 shrink-0 ${card.iconColor}`} aria-hidden="true" />
+              <span className="text-xs font-medium text-[#52525b] truncate">
+                {card.label}
+              </span>
+              <span
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${card.iconBg}`}
+              >
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
             </div>
-            <div className="mt-1 text-xl font-semibold text-[#111827] tabular-nums truncate">
+            <div className="mt-1.5 text-[24px] leading-tight font-semibold text-[#111827] tabular-nums truncate">
               {card.value}
             </div>
-            <p className="text-[11px] text-[#6b7280]">{card.meta}</p>
+            <p className={`mt-1 text-[11px] font-medium ${card.metaColor}`}>
+              {card.meta}
+            </p>
           </div>
         );
       })}

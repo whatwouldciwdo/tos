@@ -56,7 +56,7 @@ export default function DashboardClient({
   const canCreate = roles.includes("CREATOR");
 
   return (
-    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex bg-white text-[#111827]">
       <aside className="w-16 bg-[#f3f4f6] border-r border-[#e5e7eb] flex flex-col items-center justify-between py-4">
         <div className="w-9 h-9 rounded-full bg-[#111827] flex items-center justify-center text-white text-xs font-semibold">
           {initials}

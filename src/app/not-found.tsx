@@ -6,7 +6,7 @@ import { Home, ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827] px-6">
+    <div className="min-h-screen flex items-center justify-center bg-white text-[#111827] px-6">
       <div className="max-w-md w-full bg-white border border-[#e5e7eb] rounded-xl p-8 text-center space-y-5">
         <div className="flex justify-center">
           <Image

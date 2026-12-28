@@ -82,7 +82,7 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
 
   if (!dbUser || !dbUser.position) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+      <div className="min-h-screen flex items-center justify-center bg-white text-[#111827]">
         <p>User position not found. Please contact administrator.</p>
       </div>
     );
@@ -188,7 +188,7 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
     } as any as TorFormData;
 
     return (
-      <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+      <div className="min-h-screen flex bg-white text-[#111827]">
         <Sidebar
           userName={dbUser.name}
           userEmail={dbUser.email}
@@ -222,7 +222,7 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex bg-white text-[#111827]">
       <Sidebar
         userName={dbUser.name}
         userEmail={dbUser.email}

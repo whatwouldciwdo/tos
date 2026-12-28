@@ -4,7 +4,7 @@ import BidangForm from "../BidangForm";
 
 export default function NewBidangPage() {
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen bg-white text-[#111827]">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
         <Link
           href="/admin/bidang"

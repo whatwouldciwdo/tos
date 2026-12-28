@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { cleanPrisma } from "@/lib/prisma-clean";
-import { Home, Edit, User, Calendar, Wallet, Activity, Building2, Hash } from "lucide-react";
+import { Home, Edit, User, Calendar, Wallet, Activity, Building2, Hash, FolderKanban, Files, FileText } from "lucide-react";
+import PageBreadcrumb from "@/components/PageBreadcrumb";
 import ApprovalProgressBar from "../components/ApprovalProgressBar";
 import TorStatusBadge from "../components/TorStatusBadge";
 import ApprovalHistoryTimeline from "../components/ApprovalHistoryTimeline";
@@ -86,7 +87,7 @@ export default async function TorDetailPage({ params }: PageProps) {
 
   if (!torRaw) {
     return (
-      <div className="min-h-screen bg-[#f6f7f9] text-[#111827] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-white text-[#111827] flex items-center justify-center p-6">
         <div className="bg-white border border-[#e5e7eb] rounded-xl p-8 text-center max-w-md w-full space-y-4">
           <h2 className="text-lg font-semibold">TOR tidak ditemukan</h2>
           <p className="text-sm text-[#6b7280]">
@@ -187,7 +188,7 @@ export default async function TorDetailPage({ params }: PageProps) {
   const showApprovalHistory = Boolean(tor.history && tor.history.length > 0);
 
   return (
-    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex bg-white text-[#111827]">
       <Sidebar
         userName={dbUser?.name || sessionUser.name}
         userEmail={dbUser?.email || ""}
@@ -199,16 +200,14 @@ export default async function TorDetailPage({ params }: PageProps) {
       />
 
       <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
-        <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-2 text-sm min-w-0">
-            <Link href="/tor" className="text-[#6b7280] hover:text-[#111827]">
-              TOR System
-            </Link>
-            <span className="text-[#d1d5db]">/</span>
-            <span className="font-semibold text-[#111827] truncate">
-              {tor.number || `TOR #${id}`}
-            </span>
-          </div>
+        <header className="hidden lg:flex h-16 px-6 bg-white border-b border-[#ececef] items-center justify-between gap-4 sticky top-0 z-20">
+          <PageBreadcrumb
+            items={[
+              { label: "TOR System", href: "/tor", icon: FolderKanban },
+              { label: "Semua TOR", href: "/tor/list", icon: Files },
+              { label: tor.number || `TOR #${id}`, icon: FileText },
+            ]}
+          />
           <div className="flex items-center gap-2 shrink-0">
             <TorStatusBadge
               status={tor.statusStage}

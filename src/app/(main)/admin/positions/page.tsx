@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Briefcase, Plus, Shield } from "lucide-react";
+import PageBreadcrumb from "@/components/PageBreadcrumb";
 
 export default async function PositionsListPage() {
   const positions = await prisma.position.findMany({
@@ -9,15 +10,14 @@ export default async function PositionsListPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
-      <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
-        <div className="flex items-center gap-2 text-sm">
-          <Link href="/admin" className="text-[#6b7280] hover:text-[#111827]">
-            Admin
-          </Link>
-          <span className="text-[#d1d5db]">/</span>
-          <h1 className="font-semibold text-[#111827]">Jabatan</h1>
-        </div>
+    <div className="min-h-screen bg-white text-[#111827]">
+      <header className="hidden lg:flex h-16 px-6 bg-white border-b border-[#ececef] items-center justify-between gap-4 sticky top-0 z-20">
+        <PageBreadcrumb
+          items={[
+            { label: "Admin", href: "/admin", icon: Shield },
+            { label: "Jabatan", icon: Briefcase },
+          ]}
+        />
         <Link
           href="/admin/positions/new"
           className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"

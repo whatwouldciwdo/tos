@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { cleanPrisma } from "@/lib/prisma-clean";
 import Sidebar from "../../components/Sidebar";
 import TorListItem from "../TorListItem";
-import { FileText, Plus, Search } from "lucide-react";
+import { FileText, Files, FolderKanban, Plus, Search } from "lucide-react";
+import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { isPbjPosition } from "@/lib/pbj";
 import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
 
@@ -202,7 +203,7 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
   ];
 
   return (
-    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex bg-white text-[#111827]">
       <Sidebar
         userName={userName}
         userEmail={dbUser?.email || ""}
@@ -215,19 +216,32 @@ export default async function TorFullListPage({ searchParams }: PageProps) {
           mine: allTors.length,
           approve: pendingApproveCount,
           drafts: countsByStatus.draft,
+          revise: countsByStatus.revise,
+          done: countsByStatus.done,
         }}
       />
 
       <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
         {/* Top bar */}
-        <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-2 text-sm min-w-0">
-            <Link href="/tor" className="text-[#6b7280] hover:text-[#111827]">
-              Dashboard
-            </Link>
-            <span className="text-[#d1d5db]">/</span>
-            <h1 className="font-semibold text-[#111827] truncate">Semua TOR</h1>
-          </div>
+        <header className="hidden lg:flex h-16 px-6 bg-white border-b border-[#ececef] items-center justify-between gap-4 sticky top-0 z-20">
+          <PageBreadcrumb
+            items={[
+              { label: "TOR System", href: "/tor", icon: FolderKanban },
+              ...(statusFilter === "all"
+                ? [{ label: "Semua TOR", icon: Files }]
+                : [
+                    { label: "Semua TOR", href: "/tor/list", icon: Files },
+                    {
+                      label:
+                        statusFilter === "revise"
+                          ? "Revisi"
+                          : statusFilter === "done"
+                          ? "TOR Selesai"
+                          : "Draft",
+                    },
+                  ]),
+            ]}
+          />
 
           <form action="/tor/list" method="get" className="w-full max-w-md">
             {statusFilter !== "all" && (

@@ -286,7 +286,7 @@ export default function TorFormLayout({
     
     setIsReloading(true);
     try {
-      console.log('🔄 Reloading data from database...');
+      console.log('ðŸ”„ Reloading data from database...');
       const response = await fetch(`/api/tor/${torId}`);
       
       if (!response.ok) {
@@ -358,7 +358,7 @@ export default function TorFormLayout({
       
       lastSaveDataRef.current = JSON.stringify(reloadedFormData);
       
-      console.log('✅ Data reloaded successfully');
+      console.log('âœ… Data reloaded successfully');
     } catch (error: any) {
       console.error('Failed to reload data:', error);
       alertModal.showAlert(
@@ -372,7 +372,7 @@ export default function TorFormLayout({
 
   const handleSave = useCallback(async (isAutoSave = false) => {
     if (isViewOnly) {
-      console.log('⚠️ Save skipped: view-only mode');
+      console.log('âš ï¸ Save skipped: view-only mode');
       return;
     }
     
@@ -474,7 +474,7 @@ export default function TorFormLayout({
       
       // Redirect to edit mode after first save to prevent duplicate creation.
       if (isCreatingNew) {
-        console.log(`✅ TOR created with ID ${savedTor.id}, redirecting to edit mode...`);
+        console.log(`âœ… TOR created with ID ${savedTor.id}, redirecting to edit mode...`);
         if (!isAutoSave) {
           alertModal.showAlert('ToR created successfully! Redirecting...', 'success');
         }
@@ -485,7 +485,7 @@ export default function TorFormLayout({
       setFormData(savedFormData);
 
       setLastSaved(new Date());
-      console.log('✅ ToR saved successfully at:', new Date().toISOString());
+      console.log('âœ… ToR saved successfully at:', new Date().toISOString());
       
       if (!isAutoSave) {
         alertModal.showAlert('ToR saved successfully!', 'success');
@@ -493,10 +493,10 @@ export default function TorFormLayout({
           setTabEditingState(prev => ({ ...prev, [activeTab]: false }));
         }
       } else {
-        console.log('💾 Auto-saved at', new Date().toLocaleTimeString());
+        console.log('ðŸ’¾ Auto-saved at', new Date().toLocaleTimeString());
       }
     } catch (error: any) {
-      console.error("❌ Save error:", error);
+      console.error("âŒ Save error:", error);
       if (!isAutoSave) {
         alertModal.showAlert(error.message || "Failed to save ToR", 'error');
       }
@@ -519,7 +519,7 @@ export default function TorFormLayout({
     }
 
     saveTimeoutRef.current = setTimeout(() => {
-      console.log('⏰ Triggering auto-save...');
+      console.log('â° Triggering auto-save...');
       handleSave(true);
     }, 3000);
 
@@ -827,7 +827,7 @@ export default function TorFormLayout({
     
     setIsExporting(true);
     try {
-      console.log('📥 Starting export...');
+      console.log('ðŸ“¥ Starting export...');
       
       const response = await fetch(`/api/tor/${torId}/export`);
       
@@ -846,13 +846,13 @@ export default function TorFormLayout({
         }
       }
       
-      console.log('✅ Export successful!');
+      console.log('âœ… Export successful!');
       saveAs(blob, filename);
       
-      console.log('🔄 Reloading data after export...');
+      console.log('ðŸ”„ Reloading data after export...');
       await reloadData();
     } catch (error) {
-      console.error('❌ Export error:', error);
+      console.error('âŒ Export error:', error);
       alertModal.showAlert('Failed to export ToR', 'error');
     } finally {
       setIsExporting(false);
@@ -957,7 +957,7 @@ export default function TorFormLayout({
   };
 
   return (
-    <div className={isViewOnly ? "text-[#111827]" : "min-h-screen bg-[#f6f7f9] px-4 sm:px-6 py-6 text-[#111827]"}>
+    <div className={isViewOnly ? "text-[#111827]" : "min-h-screen bg-white px-4 sm:px-6 py-6 text-[#111827]"}>
       <div className={`${isViewOnly ? "" : "max-w-[1440px] mx-auto"} space-y-5`}>
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-xl font-semibold text-[#111827]">
@@ -985,7 +985,7 @@ export default function TorFormLayout({
                   {formData.program || formData.title || "Tanpa Judul"}
                 </div>
                 <div className="text-xs text-[#6b7280]">
-                  Bidang: {activeBidangDisplayName} · Pembuat: {creatorName || "-"}
+                  Bidang: {activeBidangDisplayName} Â· Pembuat: {creatorName || "-"}
                 </div>
                 {positionOptions.length > 0 && (
                   <div className="pt-1.5 flex flex-wrap items-center gap-2">
@@ -999,8 +999,8 @@ export default function TorFormLayout({
                       <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
                         {formData.workflowMode === "CUSTOM"
-                          ? `Alur Custom (${activeWorkflowSteps.length} tahap · Final: ${activeFinalApproverName})`
-                          : `Template Bidang (${activeWorkflowSteps.length} tahap · Final: ${activeFinalApproverName})`}
+                          ? `Alur Custom (${activeWorkflowSteps.length} tahap Â· Final: ${activeFinalApproverName})`
+                          : `Template Bidang (${activeWorkflowSteps.length} tahap Â· Final: ${activeFinalApproverName})`}
                       </span>
                     </span>
                     <button

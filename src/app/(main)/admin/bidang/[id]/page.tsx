@@ -13,7 +13,7 @@ export default async function EditBidangPage({ params }: PageProps) {
 
   if (Number.isNaN(id)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+      <div className="min-h-screen flex items-center justify-center bg-white text-[#111827]">
         <p className="text-sm">ID bidang tidak valid.</p>
       </div>
     );
@@ -22,14 +22,14 @@ export default async function EditBidangPage({ params }: PageProps) {
   const bidang = await prisma.bidang.findUnique({ where: { id } });
   if (!bidang) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+      <div className="min-h-screen flex items-center justify-center bg-white text-[#111827]">
         <p className="text-sm">Bidang tidak ditemukan.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen bg-white text-[#111827]">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
         <Link
           href="/admin/bidang"

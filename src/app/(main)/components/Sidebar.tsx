@@ -1,25 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  LayoutGrid,
-  FileText,
+  Home,
+  FilePlus2,
+  Files,
+  RotateCcw,
+  CheckCircle2,
+  Clock,
   FileCheck2,
-  FileEdit,
-  Plus,
-  Search,
   Shield,
   SlidersHorizontal,
   ScrollText,
   Building2,
   Briefcase,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  User as UserIcon,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronDown,
   Menu,
   X,
 } from "lucide-react";
@@ -29,6 +30,8 @@ export interface SidebarCounts {
   mine?: number;
   approve?: number;
   drafts?: number;
+  revise?: number;
+  done?: number;
 }
 
 type SidebarProps = {
@@ -55,12 +58,12 @@ export default function Sidebar({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState(searchParams?.get("q") || "");
+  const [docsOpen, setDocsOpen] = useState(true);
+  const [adminOpen, setAdminOpen] = useState(true);
 
   const [profileData, setProfileData] = useState({
     name: userName,
@@ -81,14 +84,10 @@ export default function Sidebar({
   }, [userName, userUsername, userEmail, userPosition, userBidang]);
 
   useEffect(() => {
-    setSearchValue(searchParams?.get("q") || "");
-  }, [searchParams]);
-
-  useEffect(() => {
     try {
-      const saved = localStorage.getItem("tos-sidebar-panel-open");
-      if (saved === "false") {
-        setIsPanelOpen(false);
+      const saved = localStorage.getItem("tos-sidebar-collapsed");
+      if (saved === "true") {
+        setCollapsed(true);
       }
     } catch {
       // Ignore storage errors
@@ -97,28 +96,23 @@ export default function Sidebar({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (!isPanelOpen) setIsPanelOpen(true);
-        setTimeout(() => searchInputRef.current?.focus(), 50);
-      }
       if (e.key === "Escape" && mobileOpen) {
         setMobileOpen(false);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [isPanelOpen, mobileOpen]);
+  }, [mobileOpen]);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname, searchParams]);
 
-  const togglePanel = () => {
-    setIsPanelOpen((prev) => {
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("tos-sidebar-panel-open", String(next));
+        localStorage.setItem("tos-sidebar-collapsed", String(next));
       } catch {
         // Ignore storage errors
       }
@@ -137,18 +131,6 @@ export default function Sidebar({
         .toUpperCase(),
     [profileData.name]
   );
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchValue.trim();
-    const params = new URLSearchParams();
-    const currentStatus = searchParams?.get("status");
-    if (pathname === "/tor/list" && currentStatus) params.set("status", currentStatus);
-    if (q) params.set("q", q);
-    const queryString = params.toString();
-    router.push(queryString ? `/tor/list?${queryString}` : "/tor/list");
-    setMobileOpen(false);
-  };
 
   const handleLogout = async () => {
     try {
@@ -190,278 +172,404 @@ export default function Sidebar({
   const statusParam = searchParams?.get("status");
   const isTorDashboard = pathname === "/tor";
   const isTorListPage = pathname === "/tor/list";
-  const isAdminSection = pathname?.startsWith("/admin");
 
-  const torLinks = [
+  const isDashboardActive = isTorDashboard && (!viewParam || viewParam === "mine");
+  const isCreateActive = pathname === "/tor/create";
+  const isAllTorActive =
+    isTorListPage && (!statusParam || statusParam === "all");
+  const isReviseActive = isTorListPage && statusParam === "revise";
+  const isDoneActive = isTorListPage && statusParam === "done";
+  const isDraftActive =
+    (isTorListPage && statusParam === "draft") ||
+    (isTorDashboard && viewParam === "drafts");
+  const isApproveActive = isTorDashboard && viewParam === "approve";
+
+  const torBranchItems = [
     {
-      label: "Dashboard",
-      href: "/tor",
-      icon: LayoutGrid,
-      active: isTorDashboard && (!viewParam || viewParam === "mine"),
+      label: "Revisi",
+      href: "/tor/list?status=revise",
+      icon: RotateCcw,
+      active: isReviseActive,
+      count: counts?.revise,
     },
     {
-      label: "Semua TOR",
-      href: "/tor/list",
-      icon: FileText,
-      active: isTorListPage && statusParam !== "draft",
-      count: counts?.mine,
+      label: "TOR Selesai",
+      href: "/tor/list?status=done",
+      icon: CheckCircle2,
+      active: isDoneActive,
+      count: counts?.done,
     },
     {
-      label: "Perlu Persetujuan",
-      href: "/tor?view=approve",
-      icon: FileCheck2,
-      active: isTorDashboard && viewParam === "approve",
-      count: counts?.approve && counts.approve > 0 ? counts.approve : undefined,
-      exception: Boolean(counts?.approve && counts.approve > 0),
-    },
-    {
-      label: "Draft Saya",
+      label: "Draft",
       href: "/tor/list?status=draft",
-      icon: FileEdit,
-      active:
-        (isTorListPage && statusParam === "draft") ||
-        (isTorDashboard && viewParam === "drafts"),
-      count: counts?.drafts && counts.drafts > 0 ? counts.drafts : undefined,
+      icon: Clock,
+      active: isDraftActive,
+      count: counts?.drafts,
     },
   ];
 
-  const adminLinks = [
+  const adminItems = [
     {
       label: "Ringkasan Admin",
       href: "/admin",
       icon: Shield,
       active: pathname === "/admin",
+      tileClass: "bg-[#18181b] text-white",
     },
     {
       label: "Pengaturan AI",
       href: "/admin/ai-settings",
       icon: SlidersHorizontal,
       active: pathname?.startsWith("/admin/ai-settings"),
-    },
-    {
-      label: "Log Login",
-      href: "/admin/logs",
-      icon: ScrollText,
-      active: pathname?.startsWith("/admin/logs"),
+      tileClass: "bg-[#2563eb] text-white",
     },
     {
       label: "Bidang",
       href: "/admin/bidang",
       icon: Building2,
       active: pathname?.startsWith("/admin/bidang"),
+      tileClass: "bg-[#ea580c] text-white",
     },
     {
       label: "Jabatan",
       href: "/admin/positions",
       icon: Briefcase,
       active: pathname?.startsWith("/admin/positions"),
+      tileClass: "bg-[#16a34a] text-white",
+    },
+    {
+      label: "Log Login",
+      href: "/admin/logs",
+      icon: ScrollText,
+      active: pathname?.startsWith("/admin/logs"),
+      tileClass: "bg-[#475569] text-white",
     },
   ];
 
-  const railLinks = [
-    {
-      label: "Dashboard",
-      href: "/tor",
-      icon: LayoutGrid,
-      active: isTorDashboard,
-    },
-    {
-      label: "Semua TOR",
-      href: "/tor/list",
-      icon: FileText,
-      active:
-        isTorListPage ||
-        (pathname?.startsWith("/tor/") &&
-          pathname !== "/tor/create" &&
-          !isTorListPage),
-    },
-    ...(canCreate
-      ? [
-          {
-            label: "Buat TOR",
-            href: "/tor/create",
-            icon: Plus,
-            active: pathname === "/tor/create",
-          },
-        ]
-      : []),
-    ...(isSuperAdmin
-      ? [
-          {
-            label: "Admin",
-            href: "/admin",
-            icon: Shield,
-            active: isAdminSection,
-          },
-        ]
-      : []),
-  ];
+  const renderSidebarBody = (isCompact: boolean, isMobile = false) => (
+    <div className="flex flex-col h-full bg-white text-[#111827] select-none">
+      {/* Header brand + collapse square button */}
+      <div
+        className={`h-16 px-4 flex items-center shrink-0 ${
+          isCompact ? "justify-center" : "justify-between gap-2"
+        }`}
+      >
+        {!isCompact && (
+          <Link href="/tor" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg overflow-hidden border border-[#e5e7eb] bg-white flex items-center justify-center shrink-0">
+              <Image
+                src="/pln-tos-logo.jpg"
+                alt="TOS"
+                width={28}
+                height={28}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <span className="text-[17px] font-semibold tracking-tight text-[#111827] truncate">
+              TOR System
+            </span>
+          </Link>
+        )}
 
-  const renderPanelContent = (isMobile = false) => (
-    <div className="flex flex-col h-full bg-white text-[#111827]">
-      <div className="h-14 px-4 flex items-center justify-between border-b border-[#e5e7eb] shrink-0">
-        <span className="text-sm font-semibold text-[#111827] truncate">
-          {isAdminSection ? "Admin" : "TOR System"}
-        </span>
         {isMobile ? (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Tutup menu"
-            className="w-8 h-8 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white border border-[#e5e7eb] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center justify-center text-[#6b7280] hover:text-[#111827] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         ) : (
           <button
             type="button"
-            onClick={togglePanel}
-            aria-label="Perkecil panel navigasi"
-            title="Perkecil panel navigasi"
-            className="w-8 h-8 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
+            onClick={toggleCollapsed}
+            aria-label={isCompact ? "Perluas sidebar" : "Perkecil sidebar"}
+            title={isCompact ? "Perluas sidebar" : "Perkecil sidebar"}
+            className="w-8 h-8 rounded-lg bg-white border border-[#e5e7eb] shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center justify-center text-[#6b7280] hover:text-[#111827] transition-colors cursor-pointer shrink-0"
           >
-            <PanelLeftClose className="w-4 h-4" />
+            {isCompact ? (
+              <ChevronsRight className="w-4 h-4" />
+            ) : (
+              <ChevronsLeft className="w-4 h-4" />
+            )}
           </button>
         )}
       </div>
 
-      <div className="p-3 flex-1 overflow-y-auto space-y-5">
-        <form onSubmit={handleSearchSubmit}>
-          <label htmlFor={isMobile ? "sidebar-search-mobile" : "sidebar-search"} className="sr-only">
-            Cari TOR
-          </label>
-          <div className="relative">
-            <Search
-              className="w-3.5 h-3.5 text-[#9ca3af] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+      {/* Scrollable navigation */}
+      <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+        {/* Primary top links */}
+        <nav aria-label="Utama" className="space-y-1">
+          <Link
+            href="/tor"
+            title="Dashboard"
+            className={`h-10 rounded-xl flex items-center gap-3 text-[14px] transition-colors ${
+              isCompact ? "justify-center px-0" : "px-3"
+            } ${
+              isDashboardActive
+                ? "bg-[#ececef] text-[#111827] font-medium"
+                : "text-[#18181b] hover:bg-[#f0f0f3]"
+            }`}
+          >
+            <Home
+              className={`w-[18px] h-[18px] shrink-0 ${
+                isDashboardActive ? "text-[#111827]" : "text-[#71717a]"
+              }`}
+              strokeWidth={1.8}
               aria-hidden="true"
             />
-            <input
-              ref={isMobile ? undefined : searchInputRef}
-              id={isMobile ? "sidebar-search-mobile" : "sidebar-search"}
-              type="search"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Cari TOR"
-              className="w-full h-9 pl-8 pr-11 text-sm bg-white border border-[#e5e7eb] rounded-lg text-[#111827] placeholder:text-[#9ca3af] hover:border-[#d1d5db] focus:border-[#111827] focus:outline-none"
-            />
-            <span
-              aria-hidden="true"
-              className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-medium text-[#6b7280] bg-[#f3f4f6] rounded absolute right-2 top-1/2 -translate-y-1/2"
-            >
-              Ctrl K
-            </span>
-          </div>
-        </form>
+            {!isCompact && <span className="truncate">Dashboard</span>}
+          </Link>
 
-        <nav aria-label="Navigasi utama" className="space-y-1">
-          {torLinks.map((item) => {
-            const Icon = item.icon;
-            return (
+          {canCreate && (
+            <Link
+              href="/tor/create"
+              title="Buat TOR Baru"
+              className={`h-10 rounded-xl flex items-center gap-3 text-[14px] transition-colors ${
+                isCompact ? "justify-center px-0" : "px-3"
+              } ${
+                isCreateActive
+                  ? "bg-[#ececef] text-[#111827] font-medium"
+                  : "text-[#18181b] hover:bg-[#f0f0f3]"
+              }`}
+            >
+              <FilePlus2
+                className={`w-[18px] h-[18px] shrink-0 ${
+                  isCreateActive ? "text-[#111827]" : "text-[#71717a]"
+                }`}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              {!isCompact && <span className="truncate">Buat TOR</span>}
+            </Link>
+          )}
+        </nav>
+
+        {/* Section: Dokumen TOR (with Fintrack curved tree branches) */}
+        <div className="space-y-1.5">
+          {!isCompact && (
+            <button
+              type="button"
+              onClick={() => setDocsOpen((prev) => !prev)}
+              className="px-3 py-1 flex items-center gap-1.5 text-[12.5px] font-medium text-[#71717a] hover:text-[#18181b] transition-colors cursor-pointer"
+            >
+              <span>Dokumen TOR</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  docsOpen ? "rotate-0" : "-rotate-90"
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
+          {(docsOpen || isCompact) && (
+            <div className="space-y-0.5">
+              {/* Parent: Semua TOR */}
               <Link
-                key={item.href}
-                href={item.href}
-                className={`h-9 px-2.5 rounded-lg flex items-center justify-between gap-2 text-sm transition-colors ${
-                  item.active
-                    ? "bg-[#f3f4f6] text-[#111827] font-medium"
-                    : "text-[#4b5563] hover:bg-[#f9fafb] hover:text-[#111827]"
+                href="/tor/list"
+                title="Semua TOR"
+                className={`h-10 rounded-xl flex items-center justify-between gap-2 text-[14px] transition-colors ${
+                  isCompact ? "justify-center px-0" : "px-3"
+                } ${
+                  isAllTorActive
+                    ? "bg-[#ececef] text-[#111827] font-medium"
+                    : "text-[#18181b] hover:bg-[#f0f0f3]"
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      item.active ? "text-[#111827]" : "text-[#9ca3af]"
+                <span className="flex items-center gap-3 min-w-0">
+                  <Files
+                    className={`w-[18px] h-[18px] shrink-0 ${
+                      isAllTorActive ? "text-[#111827]" : "text-[#71717a]"
                     }`}
+                    strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  {!isCompact && <span className="truncate">Semua TOR</span>}
                 </span>
-                {typeof item.count === "number" && (
-                  <span
-                    className={`px-1.5 py-0.5 text-xs tabular-nums rounded ${
-                      item.exception
-                        ? "bg-[#fef3c7] text-[#92400e] font-medium"
-                        : "text-[#6b7280]"
-                    }`}
-                  >
-                    {item.count}
+                {!isCompact && typeof counts?.mine === "number" && (
+                  <span className="text-[13px] text-[#71717a] tabular-nums">
+                    {counts.mine}
                   </span>
                 )}
               </Link>
-            );
-          })}
-        </nav>
 
-        {canCreate && (
-          <div className="pt-3 border-t border-[#f3f4f6]">
-            <Link
-              href="/tor/create"
-              className="h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-[#4b5563] hover:bg-[#f9fafb] hover:text-[#111827] transition-colors"
-            >
-              <Plus className="w-4 h-4 text-[#9ca3af]" aria-hidden="true" />
-              <span>Buat TOR Baru</span>
-            </Link>
-          </div>
-        )}
+              {/* Curved tree sub-items (only when expanded) */}
+              {!isCompact && (
+                <div className="relative pl-5 pt-0.5 space-y-0.5">
+                  {/* Vertical trunk line */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-[21px] top-0 bottom-5 w-px bg-[#e4e4e7]"
+                  />
+                  {torBranchItems.map((sub) => {
+                    const SubIcon = sub.icon;
+                    return (
+                      <div key={sub.href} className="relative pl-4">
+                        {/* Curved branch connector */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-[1px] top-0 h-[21px] w-3.5 border-l border-b border-[#e4e4e7] rounded-bl-lg"
+                        />
+                        <Link
+                          href={sub.href}
+                          className={`h-9 px-2.5 rounded-xl flex items-center justify-between gap-2 text-[13.5px] transition-colors ${
+                            sub.active
+                              ? "bg-[#ececef] text-[#111827] font-medium"
+                              : "text-[#18181b] hover:bg-[#f0f0f3]"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <SubIcon
+                              className={`w-4 h-4 shrink-0 ${
+                                sub.active ? "text-[#111827]" : "text-[#71717a]"
+                              }`}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{sub.label}</span>
+                          </span>
+                          {typeof sub.count === "number" && (
+                            <span className="text-[13px] text-[#71717a] tabular-nums">
+                              {sub.count}
+                            </span>
+                          )}
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
-        {isSuperAdmin && (
-          <div className="pt-3 border-t border-[#f3f4f6] space-y-1">
-            <div className="px-2.5 pb-1 text-xs font-medium text-[#9ca3af]">
-              Administrasi
-            </div>
-            <nav aria-label="Navigasi admin" className="space-y-1">
-              {adminLinks.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm transition-colors ${
-                      item.active
-                        ? "bg-[#f3f4f6] text-[#111827] font-medium"
-                        : "text-[#4b5563] hover:bg-[#f9fafb] hover:text-[#111827]"
+              {/* Sibling below tree: Perlu Persetujuan */}
+              <Link
+                href="/tor?view=approve"
+                title="Perlu Persetujuan"
+                className={`h-10 rounded-xl flex items-center justify-between gap-2 text-[14px] transition-colors ${
+                  isCompact ? "justify-center px-0" : "px-3 mt-1"
+                } ${
+                  isApproveActive
+                    ? "bg-[#ececef] text-[#111827] font-medium"
+                    : "text-[#18181b] hover:bg-[#f0f0f3]"
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <FileCheck2
+                    className={`w-[18px] h-[18px] shrink-0 ${
+                      isApproveActive ? "text-[#111827]" : "text-[#71717a]"
                     }`}
-                  >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        item.active ? "text-[#111827]" : "text-[#9ca3af]"
-                      }`}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  {!isCompact && (
+                    <span className="truncate">Perlu Persetujuan</span>
+                  )}
+                </span>
+                {!isCompact && counts?.approve && counts.approve > 0 ? (
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[12.5px] text-[#71717a] tabular-nums">
+                      {counts.approve}
+                    </span>
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#ef4444]"
                       aria-hidden="true"
                     />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+                  </span>
+                ) : null}
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Section: Administrasi (with colored rounded-square icon tiles matching reference) */}
+        {isSuperAdmin && (
+          <div className="space-y-1.5">
+            {!isCompact && (
+              <button
+                type="button"
+                onClick={() => setAdminOpen((prev) => !prev)}
+                className="px-3 py-1 flex items-center gap-1.5 text-[12.5px] font-medium text-[#71717a] hover:text-[#18181b] transition-colors cursor-pointer"
+              >
+                <span>Administrasi</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    adminOpen ? "rotate-0" : "-rotate-90"
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+
+            {(adminOpen || isCompact) && (
+              <nav aria-label="Administrasi" className="space-y-1">
+                {adminItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={item.label}
+                      className={`h-10 rounded-xl flex items-center gap-3 text-[14px] transition-colors ${
+                        isCompact ? "justify-center px-0" : "px-3"
+                      } ${
+                        item.active
+                          ? "bg-[#ececef] text-[#111827] font-medium"
+                          : "text-[#18181b] hover:bg-[#f0f0f3]"
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-[7px] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.08)] ${item.tileClass}`}
+                      >
+                        <Icon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                      </span>
+                      {!isCompact && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
           </div>
         )}
       </div>
 
-      <div className="p-3 border-t border-[#e5e7eb] space-y-1 shrink-0">
+      {/* Footer: user profile & logout */}
+      <div className="p-3 border-t border-[#ececef] space-y-1 shrink-0 bg-white">
         <button
           type="button"
           onClick={() => setShowProfileModal(true)}
-          className="w-full h-10 px-2.5 rounded-lg flex items-center gap-2.5 text-left hover:bg-[#f3f4f6] transition-colors cursor-pointer"
+          title={profileData.name}
+          className={`w-full h-10 rounded-xl flex items-center gap-2.5 text-left hover:bg-[#f0f0f3] transition-colors cursor-pointer ${
+            isCompact ? "justify-center px-0" : "px-2.5"
+          }`}
         >
-          <span className="w-7 h-7 rounded-full bg-[#111827] text-white text-xs font-medium flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-lg bg-[#18181b] text-white text-xs font-semibold flex items-center justify-center shrink-0">
             {initials}
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-[#111827] truncate">
-              {profileData.name}
+          {!isCompact && (
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium text-[#111827] truncate">
+                {profileData.name}
+              </span>
+              <span className="block text-[11px] text-[#71717a] truncate">
+                {profileData.bidang !== "-"
+                  ? profileData.bidang
+                  : profileData.position}
+              </span>
             </span>
-            <span className="block text-xs text-[#6b7280] truncate">
-              {profileData.bidang !== "-" ? profileData.bidang : profileData.position}
-            </span>
-          </span>
+          )}
         </button>
 
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-sm text-[#4b5563] hover:bg-[#fef2f2] hover:text-[#dc2626] transition-colors cursor-pointer"
+          title="Keluar"
+          className={`w-full h-9 rounded-xl flex items-center gap-2.5 text-[13.5px] text-[#52525b] hover:bg-[#fef2f2] hover:text-[#dc2626] transition-colors cursor-pointer ${
+            isCompact ? "justify-center px-0" : "px-2.5"
+          }`}
         >
           <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Keluar</span>
+          {!isCompact && <span>Keluar</span>}
         </button>
       </div>
     </div>
@@ -469,14 +577,14 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Mobile trigger button (fixed top-left inside mobile header bar) */}
+      {/* Mobile fixed top bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-white border-b border-[#e5e7eb] z-30 flex items-center justify-between px-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Buka menu navigasi"
-            className="w-10 h-10 -ml-2 rounded-lg flex items-center justify-center text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
+            className="w-9 h-9 -ml-1.5 rounded-lg flex items-center justify-center text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -484,12 +592,12 @@ export default function Sidebar({
             <Image
               src="/pln-tos-logo.jpg"
               alt="TOR Online System"
-              width={28}
-              height={28}
+              width={26}
+              height={26}
               className="rounded-md object-contain shrink-0"
             />
             <span className="text-sm font-semibold text-[#111827] truncate">
-              TOR Online System
+              TOR System
             </span>
           </Link>
         </div>
@@ -497,99 +605,27 @@ export default function Sidebar({
           type="button"
           onClick={() => setShowProfileModal(true)}
           aria-label="Profil pengguna"
-          className="w-8 h-8 rounded-full bg-[#111827] text-white text-xs font-medium flex items-center justify-center shrink-0 cursor-pointer"
+          className="w-8 h-8 rounded-lg bg-[#18181b] text-white text-xs font-semibold flex items-center justify-center shrink-0 cursor-pointer"
         >
           {initials}
         </button>
       </div>
 
-      {/* Desktop spacer matching exact dual-rail width to avoid layout shift */}
+      {/* Desktop spacer matching exact sidebar width */}
       <div
         aria-hidden="true"
         className={`hidden lg:block shrink-0 transition-[width] duration-200 ${
-          isPanelOpen ? "w-[296px]" : "w-14"
+          collapsed ? "w-[68px]" : "w-[256px]"
         }`}
       />
 
-      {/* Desktop dual-rail sidebar */}
-      <aside className="hidden lg:flex fixed top-0 left-0 h-screen z-40">
-        {/* Icon rail */}
-        <div className="w-14 h-full bg-[#f3f4f6] border-r border-[#e5e7eb] flex flex-col items-center justify-between py-3 shrink-0">
-          <div className="flex flex-col items-center gap-2">
-            <Link
-              href="/tor"
-              aria-label="TOR Online System"
-              className="w-9 h-9 rounded-lg overflow-hidden border border-[#e5e7eb] bg-white flex items-center justify-center mb-1"
-            >
-              <Image
-                src="/pln-tos-logo.jpg"
-                alt="TOR Online System"
-                width={32}
-                height={32}
-                className="object-contain"
-              />
-            </Link>
-
-            {railLinks.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={item.label}
-                  aria-label={item.label}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
-                    item.active
-                      ? "bg-[#e5e7eb] text-[#111827]"
-                      : "text-[#6b7280] hover:bg-[#e5e7eb]/70 hover:text-[#111827]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              );
-            })}
-
-            {!isPanelOpen && (
-              <button
-                type="button"
-                onClick={togglePanel}
-                title="Buka panel navigasi"
-                aria-label="Buka panel navigasi"
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6b7280] hover:bg-[#e5e7eb]/70 hover:text-[#111827] mt-1 cursor-pointer"
-              >
-                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowProfileModal(true)}
-              title="Pengaturan Profil"
-              aria-label="Pengaturan Profil"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6b7280] hover:bg-[#e5e7eb]/70 hover:text-[#111827] cursor-pointer"
-            >
-              <UserIcon className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Keluar"
-              aria-label="Keluar"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6b7280] hover:bg-[#fee2e2] hover:text-[#dc2626] cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {/* Secondary navigation panel */}
-        {isPanelOpen && (
-          <div className="w-60 h-full border-r border-[#e5e7eb] shrink-0">
-            {renderPanelContent(false)}
-          </div>
-        )}
+      {/* Desktop single clean sidebar */}
+      <aside
+        className={`hidden lg:block fixed top-0 left-0 h-screen z-40 border-r border-[#ececef] transition-[width] duration-200 ${
+          collapsed ? "w-[68px]" : "w-[256px]"
+        }`}
+      >
+        {renderSidebarBody(collapsed, false)}
       </aside>
 
       {/* Mobile slide-over drawer */}
@@ -600,8 +636,8 @@ export default function Sidebar({
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative w-72 max-w-[85vw] h-full bg-white border-r border-[#e5e7eb] z-10">
-            {renderPanelContent(true)}
+          <div className="relative w-72 max-w-[85vw] h-full border-r border-[#ececef] z-10">
+            {renderSidebarBody(false, true)}
           </div>
         </div>
       )}

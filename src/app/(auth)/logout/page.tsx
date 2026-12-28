@@ -23,7 +23,7 @@ export default function LogoutPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-[#111827]">
+    <div className="min-h-screen flex items-center justify-center bg-white text-[#111827]">
       <div className="text-center space-y-3">
         <div className="w-8 h-8 border-2 border-[#111827] border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-sm text-[#6b7280]">Keluar dari sistem...</p>
