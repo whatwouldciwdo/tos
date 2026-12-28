@@ -94,21 +94,19 @@ export default async function CreateTorPage({ searchParams }: PageProps) {
     );
   }
 
-  // Only allow approver positions (must have APPROVAL_* role, never CREATOR / SUPER_ADMIN / PBJ)
+  // Allow all active positions (including Asman/Creator positions), excluding only Super Admin and PBJ
   const positionOptions: PositionOption[] = positionsRaw
     .filter((p) => {
       const roleNames = (p.positionRoles || []).map((pr) =>
         pr.role.name.toUpperCase()
       );
-      const isCreatorPosition = roleNames.includes("CREATOR");
       const isAdminPosition =
         roleNames.includes("SUPER_ADMIN") ||
         p.name.toUpperCase() === "SUPER ADMIN";
-      const hasApprovalRole = roleNames.some((r) => r.startsWith("APPROVAL_"));
-      if (isCreatorPosition || isAdminPosition || isPbjPosition(p.name)) {
+      if (isAdminPosition || isPbjPosition(p.name)) {
         return false;
       }
-      return hasApprovalRole;
+      return true;
     })
     .map((p) => ({
       id: p.id,

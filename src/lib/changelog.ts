@@ -32,7 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         type: "perbaikan",
-        text: "Tombol Buat TOR kini dinonaktifkan untuk akun non-Creator, jabatan Creator disaring keluar dari pilihan approver Custom Workflow, dan komentar per field mendukung Custom Workflow.",
+        text: "Tombol Buat TOR kini dinonaktifkan untuk akun non-Creator, filter approver Custom Workflow mengecualikan PBJ/Super Admin (jabatan Asman/Creator tetap dapat dipilih), dan komentar per field mendukung Custom Workflow.",
       },
     ],
   },

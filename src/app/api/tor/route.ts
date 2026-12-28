@@ -133,15 +133,14 @@ export async function POST(req: NextRequest) {
       const hasInvalidApprover = selectedPositions.some((p) => {
         const roles = p.positionRoles.map((pr) => pr.role.name.toUpperCase());
         return (
-          roles.includes("CREATOR") ||
           roles.includes("SUPER_ADMIN") ||
-          isPbjPosition(p.name) ||
-          !roles.some((r) => r.startsWith("APPROVAL_"))
+          p.name.toUpperCase() === "SUPER ADMIN" ||
+          isPbjPosition(p.name)
         );
       });
       if (hasInvalidApprover) {
         return errorResponse(
-          "Jabatan Creator atau PBJ tidak boleh dimasukkan sebagai Approver di Custom Workflow.",
+          "Jabatan Super Admin atau PBJ tidak boleh dimasukkan sebagai Approver di Custom Workflow.",
           400,
           "INVALID_CUSTOM_APPROVER"
         );
