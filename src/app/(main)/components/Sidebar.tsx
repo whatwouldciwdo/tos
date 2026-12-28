@@ -141,12 +141,12 @@ export default function Sidebar({
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchValue.trim();
-    const currentView = searchParams?.get("view");
     const params = new URLSearchParams();
-    if (currentView && pathname === "/tor") params.set("view", currentView);
+    const currentStatus = searchParams?.get("status");
+    if (pathname === "/tor/list" && currentStatus) params.set("status", currentStatus);
     if (q) params.set("q", q);
     const queryString = params.toString();
-    router.push(queryString ? `/tor?${queryString}` : "/tor");
+    router.push(queryString ? `/tor/list?${queryString}` : "/tor/list");
     setMobileOpen(false);
   };
 
@@ -187,15 +187,23 @@ export default function Sidebar({
   };
 
   const viewParam = searchParams?.get("view");
+  const statusParam = searchParams?.get("status");
   const isTorDashboard = pathname === "/tor";
+  const isTorListPage = pathname === "/tor/list";
   const isAdminSection = pathname?.startsWith("/admin");
 
   const torLinks = [
     {
-      label: "Semua TOR",
+      label: "Dashboard",
       href: "/tor",
       icon: LayoutGrid,
       active: isTorDashboard && (!viewParam || viewParam === "mine"),
+    },
+    {
+      label: "Semua TOR",
+      href: "/tor/list",
+      icon: FileText,
+      active: isTorListPage && statusParam !== "draft",
       count: counts?.mine,
     },
     {
@@ -208,9 +216,11 @@ export default function Sidebar({
     },
     {
       label: "Draft Saya",
-      href: "/tor?view=drafts",
+      href: "/tor/list?status=draft",
       icon: FileEdit,
-      active: isTorDashboard && viewParam === "drafts",
+      active:
+        (isTorListPage && statusParam === "draft") ||
+        (isTorDashboard && viewParam === "drafts"),
       count: counts?.drafts && counts.drafts > 0 ? counts.drafts : undefined,
     },
   ];
@@ -250,10 +260,20 @@ export default function Sidebar({
 
   const railLinks = [
     {
-      label: "Dashboard TOR",
+      label: "Dashboard",
       href: "/tor",
       icon: LayoutGrid,
-      active: isTorDashboard || (pathname?.startsWith("/tor/") && pathname !== "/tor/create"),
+      active: isTorDashboard,
+    },
+    {
+      label: "Semua TOR",
+      href: "/tor/list",
+      icon: FileText,
+      active:
+        isTorListPage ||
+        (pathname?.startsWith("/tor/") &&
+          pathname !== "/tor/create" &&
+          !isTorListPage),
     },
     ...(canCreate
       ? [

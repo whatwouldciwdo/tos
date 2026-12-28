@@ -20,6 +20,7 @@ import {
   Download,
   Clock,
   ClipboardCheck,
+  Maximize2,
 } from "lucide-react";
 import { formatDate, formatDateTime, formatDuration, formatRelativeTime } from "@/lib/format";
 import { isPbjPosition } from "@/lib/pbj";
@@ -577,14 +578,27 @@ export default async function TorListPage({ searchParams }: PageProps) {
                     </span>
                   )}
                 </h3>
-                {searchQuery && (
+                <div className="flex items-center gap-3">
+                  {searchQuery && (
+                    <Link
+                      href={view === "mine" ? "/tor" : `/tor?view=${view}`}
+                      className="text-xs font-medium text-[#2563eb] hover:underline"
+                    >
+                      Reset pencarian
+                    </Link>
+                  )}
                   <Link
-                    href={view === "mine" ? "/tor" : `/tor?view=${view}`}
-                    className="text-xs font-medium text-[#2563eb] hover:underline"
+                    href={
+                      view === "drafts"
+                        ? "/tor/list?status=draft"
+                        : "/tor/list"
+                    }
+                    className="h-7 px-2.5 bg-white border border-[#e5e7eb] text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827] text-xs font-medium rounded-lg inline-flex items-center gap-1.5 transition-colors"
                   >
-                    Reset pencarian
+                    <Maximize2 className="w-3 h-3" aria-hidden="true" />
+                    <span>Perluas</span>
                   </Link>
-                )}
+                </div>
               </div>
 
               <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden xl:max-h-[210px] overflow-y-auto">

@@ -1,0 +1,405 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { cleanPrisma } from "@/lib/prisma-clean";
+import Sidebar from "../../components/Sidebar";
+import TorListItem from "../TorListItem";
+import { FileText, Plus, Search } from "lucide-react";
+import { isPbjPosition } from "@/lib/pbj";
+import { resolveEffectiveWorkflowSteps } from "@/lib/workflow";
+
+type StatusFilter = "all" | "revise" | "done" | "draft";
+
+type PageProps = {
+  searchParams?: Promise<{
+    status?: string;
+    q?: string;
+  }>;
+};
+
+export default async function TorFullListPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const sessionUser = await getCurrentUser();
+
+  const rawStatus = (params?.status || "all").toLowerCase();
+  const statusFilter: StatusFilter =
+    rawStatus === "revise" || rawStatus === "done" || rawStatus === "draft"
+      ? rawStatus
+      : "all";
+  const searchQuery = (params?.q || "").trim();
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: sessionUser.id },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      positionId: true,
+      isSuperAdmin: true,
+      position: {
+        select: {
+          name: true,
+          bidangId: true,
+          bidang: { select: { name: true } },
+          positionRoles: { include: { role: true } },
+        },
+      },
+    },
+  });
+
+  const hasSuperAdminRole = dbUser?.position?.positionRoles?.some(
+    (pr) =>
+      pr.role?.name?.toUpperCase() === "SUPER_ADMIN" ||
+      pr.role?.name?.toUpperCase() === "ADMIN"
+  );
+  const isSuperAdmin = Boolean(dbUser?.isSuperAdmin || hasSuperAdminRole);
+  const isPbjUser = isPbjPosition(dbUser?.position?.name);
+
+  const userName = dbUser?.name || "User";
+  const positionName = dbUser?.position?.name || "-";
+  const bidangName = dbUser?.position?.bidang?.name || "-";
+
+  const mineWhere = isSuperAdmin ? {} : { creatorUserId: sessionUser.id };
+
+  // Also count pending approvals for the sidebar badge
+  let approveTorWhere: any = null;
+  let filterCustomAndTemplateByPosition = false;
+  if (isSuperAdmin) {
+    approveTorWhere = { statusStage: { not: "DRAFT" }, isFinalApproved: false };
+  } else if (isPbjUser) {
+    approveTorWhere = { statusStage: { not: "DRAFT" }, pbjReviewedAt: null };
+  } else if (dbUser?.positionId) {
+    approveTorWhere = {
+      statusStage: { notIn: ["DRAFT", "REVISE"] },
+      isFinalApproved: false,
+    };
+    filterCustomAndTemplateByPosition = true;
+  }
+
+  const [allTors, rawPendingApprovalTors] = await Promise.all([
+    prisma.tor.findMany({
+      where: mineWhere,
+      include: {
+        bidang: true,
+        creator: { include: { position: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    approveTorWhere
+      ? prisma.tor.findMany({
+          where: approveTorWhere,
+        })
+      : Promise.resolve([] as any[]),
+  ]);
+
+  const involvedBidangIds = [
+    ...new Set([
+      ...allTors.map((t) => t.bidangId),
+      ...rawPendingApprovalTors.map((t: any) => t.bidangId),
+    ]),
+  ];
+
+  const workflows =
+    involvedBidangIds.length > 0
+      ? await prisma.workflow.findMany({
+          where: { bidangId: { in: involvedBidangIds } },
+          include: {
+            steps: {
+              orderBy: { stepNumber: "asc" },
+              include: { position: true },
+            },
+          },
+        })
+      : [];
+
+  const templateWorkflowStepsMap: Record<number, any[]> = {};
+  workflows.forEach((wf) => {
+    templateWorkflowStepsMap[wf.bidangId] = wf.steps;
+  });
+
+  const pendingApproveCount = filterCustomAndTemplateByPosition
+    ? rawPendingApprovalTors.filter((tor: any) => {
+        const effectiveSteps = resolveEffectiveWorkflowSteps(
+          tor,
+          templateWorkflowStepsMap[tor.bidangId] || []
+        );
+        const currentStep = effectiveSteps.find(
+          (s) => s.stepNumber === tor.currentStepNumber
+        );
+        if (!currentStep) return false;
+        return (
+          currentStep.positionId === dbUser?.positionId ||
+          Boolean(
+            dbUser?.position?.name &&
+              currentStep.positionName === dbUser.position.name
+          )
+        );
+      }).length
+    : rawPendingApprovalTors.length;
+
+  const countsByStatus = {
+    all: allTors.length,
+    revise: allTors.filter(
+      (t) => !t.isFinalApproved && t.statusStage === "REVISE"
+    ).length,
+    done: allTors.filter((t) => t.isFinalApproved).length,
+    draft: allTors.filter((t) => t.statusStage === "DRAFT").length,
+  };
+
+  let filteredTors = allTors;
+  if (statusFilter === "revise") {
+    filteredTors = allTors.filter(
+      (t) => !t.isFinalApproved && t.statusStage === "REVISE"
+    );
+  } else if (statusFilter === "done") {
+    filteredTors = allTors.filter((t) => t.isFinalApproved);
+  } else if (statusFilter === "draft") {
+    filteredTors = allTors.filter((t) => t.statusStage === "DRAFT");
+  }
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filteredTors = filteredTors.filter((t: any) => {
+      const title = (t.title || "").toLowerCase();
+      const number = (t.number || "").toLowerCase();
+      const bidang = (t.bidang?.name || "").toLowerCase();
+      const creator = (t.creator?.name || "").toLowerCase();
+      const workType = (t.workType || "").toLowerCase();
+      return (
+        title.includes(q) ||
+        number.includes(q) ||
+        bidang.includes(q) ||
+        creator.includes(q) ||
+        workType.includes(q)
+      );
+    });
+  }
+
+  const torWorkflowStepsMap: Record<number, any[]> = {};
+  filteredTors.forEach((tor: any) => {
+    torWorkflowStepsMap[tor.id] = resolveEffectiveWorkflowSteps(
+      tor,
+      templateWorkflowStepsMap[tor.bidangId] || []
+    );
+  });
+
+  const torListSafe = cleanPrisma(filteredTors);
+
+  const buildFilterHref = (nextStatus: StatusFilter) => {
+    const p = new URLSearchParams();
+    if (nextStatus !== "all") p.set("status", nextStatus);
+    if (searchQuery) p.set("q", searchQuery);
+    const qs = p.toString();
+    return qs ? `/tor/list?${qs}` : "/tor/list";
+  };
+
+  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
+    { id: "all", label: "Semua TOR", count: countsByStatus.all },
+    { id: "revise", label: "Revisi", count: countsByStatus.revise },
+    { id: "done", label: "TOR Selesai", count: countsByStatus.done },
+    { id: "draft", label: "Draft", count: countsByStatus.draft },
+  ];
+
+  return (
+    <div className="min-h-screen flex bg-[#f6f7f9] text-[#111827]">
+      <Sidebar
+        userName={userName}
+        userEmail={dbUser?.email || ""}
+        userUsername={dbUser?.username || ""}
+        userPosition={positionName}
+        userBidang={bidangName}
+        isSuperAdmin={isSuperAdmin}
+        canCreate={true}
+        counts={{
+          mine: allTors.length,
+          approve: pendingApproveCount,
+          drafts: countsByStatus.draft,
+        }}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
+        {/* Top bar */}
+        <header className="hidden lg:flex h-14 px-6 bg-white border-b border-[#e5e7eb] items-center justify-between gap-4 sticky top-0 z-20">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <Link href="/tor" className="text-[#6b7280] hover:text-[#111827]">
+              Dashboard
+            </Link>
+            <span className="text-[#d1d5db]">/</span>
+            <h1 className="font-semibold text-[#111827] truncate">Semua TOR</h1>
+          </div>
+
+          <form action="/tor/list" method="get" className="w-full max-w-md">
+            {statusFilter !== "all" && (
+              <input type="hidden" name="status" value={statusFilter} />
+            )}
+            <label htmlFor="tor-list-search" className="sr-only">
+              Cari TOR
+            </label>
+            <div className="relative">
+              <Search
+                className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="tor-list-search"
+                name="q"
+                type="search"
+                defaultValue={searchQuery}
+                placeholder="Cari judul, ID dokumen, bidang, atau jenis..."
+                className="w-full h-9 pl-9 pr-3 text-sm bg-[#f9fafb] border border-[#e5e7eb] rounded-lg text-[#111827] placeholder:text-[#9ca3af] focus:bg-white focus:border-[#111827] focus:outline-none"
+              />
+            </div>
+          </form>
+
+          <Link
+            href="/tor/create"
+            className="h-9 px-3.5 bg-[#111827] text-white text-sm font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Buat TOR</span>
+          </Link>
+        </header>
+
+        {/* Focused full-width TOR list */}
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-[#111827]">
+                Daftar Dokumen TOR
+              </h2>
+              <p className="text-xs text-[#6b7280] mt-0.5 tabular-nums">
+                Menampilkan {torListSafe.length} dari {allTors.length} dokumen TOR
+                {searchQuery ? ` untuk pencarian "${searchQuery}"` : ""}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {searchQuery && (
+                <Link
+                  href={
+                    statusFilter === "all"
+                      ? "/tor/list"
+                      : `/tor/list?status=${statusFilter}`
+                  }
+                  className="h-8 px-3 bg-white border border-[#e5e7eb] text-xs font-medium text-[#2563eb] rounded-lg hover:bg-[#f9fafb] inline-flex items-center"
+                >
+                  Reset pencarian
+                </Link>
+              )}
+              <Link
+                href="/tor/create"
+                className="lg:hidden h-8 px-3 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Buat TOR</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Filter tabs: SEMUA TOR | REVISI | TOR SELESAI | DRAFT */}
+          <div className="border-b border-[#e5e7eb] flex items-center gap-6 overflow-x-auto">
+            {filterTabs.map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <Link
+                  key={tab.id}
+                  href={buildFilterHref(tab.id)}
+                  className={`pb-2.5 text-sm whitespace-nowrap border-b-2 -mb-px flex items-center gap-2 transition-colors ${
+                    active
+                      ? "border-[#111827] text-[#111827] font-semibold"
+                      : "border-transparent text-[#6b7280] hover:text-[#111827]"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-xs tabular-nums ${
+                      active
+                        ? "bg-[#111827] text-white"
+                        : "bg-[#f3f4f6] text-[#6b7280]"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Mobile search bar */}
+          <form action="/tor/list" method="get" className="lg:hidden">
+            {statusFilter !== "all" && (
+              <input type="hidden" name="status" value={statusFilter} />
+            )}
+            <div className="relative">
+              <Search
+                className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                name="q"
+                type="search"
+                defaultValue={searchQuery}
+                placeholder="Cari judul, ID dokumen, bidang, atau jenis..."
+                className="w-full h-9 pl-9 pr-3 text-sm bg-white border border-[#e5e7eb] rounded-lg text-[#111827] placeholder:text-[#9ca3af] focus:border-[#111827] focus:outline-none"
+              />
+            </div>
+          </form>
+
+          {/* Full-height TOR list without inner height clamp */}
+          <section className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+            {torListSafe.length > 0 ? (
+              torListSafe.map((tor: any) => (
+                <TorListItem
+                  key={tor.id}
+                  tor={tor}
+                  isCreator={tor.creatorUserId === sessionUser.id}
+                  canClone={tor.creatorUserId === sessionUser.id || isSuperAdmin}
+                  isPbjReviewer={isPbjUser || isSuperAdmin}
+                  view={statusFilter === "draft" ? "drafts" : "mine"}
+                  workflowSteps={torWorkflowStepsMap[tor.id] || []}
+                />
+              ))
+            ) : (
+              <div className="px-6 py-14 text-center space-y-3">
+                <FileText
+                  className="w-8 h-8 text-[#9ca3af] mx-auto"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-[#111827]">
+                    {searchQuery
+                      ? "Tidak ada TOR yang cocok"
+                      : statusFilter === "revise"
+                      ? "Tidak ada TOR yang perlu revisi"
+                      : statusFilter === "done"
+                      ? "Belum ada TOR yang selesai disetujui"
+                      : statusFilter === "draft"
+                      ? "Belum ada draft TOR"
+                      : "Belum ada dokumen TOR"}
+                  </h3>
+                  <p className="text-xs text-[#6b7280] max-w-sm mx-auto">
+                    {searchQuery
+                      ? "Coba kata kunci lain atau hapus filter pencarian."
+                      : "Dokumen TOR yang sesuai kategori ini akan tampil di sini."}
+                  </p>
+                </div>
+                {!searchQuery && statusFilter !== "revise" && statusFilter !== "done" && (
+                  <div className="pt-1">
+                    <Link
+                      href="/tor/create"
+                      className="h-9 px-4 bg-[#111827] text-white text-xs font-medium rounded-lg hover:bg-[#1f2937] inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Buat TOR Baru</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}

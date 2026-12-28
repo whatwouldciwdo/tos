@@ -9,14 +9,41 @@ export interface ChangelogEntry {
   }[];
 }
 
-export const APP_VERSION = "1.4.0";
+export const APP_VERSION = "1.5.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.5.0",
+    date: "Desember 2026",
+    title: "Light UI Baru, Custom Workflow, Review PBJ & Clone TOR",
+    isLatest: true,
+    changes: [
+      {
+        type: "fitur",
+        text: "Pilihan Template Workflow Bidang atau Custom Workflow per TOR dengan pencarian jabatan & penentuan Final Approver, tersinkronisasi otomatis ke Tab 5 Lembar Pengesahan.",
+      },
+      {
+        type: "fitur",
+        text: "Revisi alur PBJ & link khusus Review PBJ (/tor/[id]/pbj-review): Asman PBJ berada di luar tanda tangan approval (final di MENG/Final Approver) namun tetap dapat memvalidasi maupun meminta revisi walau TOR sudah Final Approved.",
+      },
+      {
+        type: "fitur",
+        text: "ID Dokumen terstruktur otomatis (TOR-{BIDANG}-{JS/MT/JM}-{TAHUN}-{URUT}) serta fitur Clone / Duplikat TOR di dashboard creator untuk pengadaan berulang atau varian Jasa/Material.",
+      },
+      {
+        type: "peningkatan",
+        text: "Perombakan antarmuka Light UI menyeluruh (dual-rail sidebar, dashboard ringkas 1 layar penuh, halaman login baru dengan galeri WebP auto-scroll, dan toolbar editor sticky saat scroll).",
+      },
+      {
+        type: "perbaikan",
+        text: "Sinkronisasi kolom bulan/tahun Tahapan Pekerjaan dengan periode proyek Tab 1, perbaikan pemilih bidang untuk Super Admin, serta perbaikan error saat berpindah ke Tab 3.",
+      },
+    ],
+  },
   {
     version: "1.4.0",
     date: "Desember 2026",
     title: "AI Pre-Submit Analysis & Multi-Provider AI",
-    isLatest: true,
     changes: [
       {
         type: "fitur",
